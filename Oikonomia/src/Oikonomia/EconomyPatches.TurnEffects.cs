@@ -11,20 +11,20 @@ using HarmonyLib;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static partial class EconomyPatches
     {
         
@@ -53,9 +53,9 @@ namespace Oikonomia
         private static readonly string[] TradeLabels = { "增加", "恢复", "减少" };
 
         
-        
-        
-        
+
+
+
         private static readonly string[][] EdgeTerms = {
             
             new[] { "高就业",       "BaseGame.Situation_Economy_HighEmployment", "G" },
@@ -111,6 +111,8 @@ namespace Oikonomia
         private static bool _needsRebase;             
         private static bool _inSettle;                
         private static int _lastSettledTurn = -1;
+        private static int _lastScandalTurn = -1;
+        private static int _maxCapAppliedTurn = -1;   
 
         private static bool _hasSnapshot;
         private static int _snapTurn = -1;
@@ -130,11 +132,44 @@ namespace Oikonomia
         {
             try
             {
-                if (_flowInstance == null) return -1;
-                var v = Reflect.Prop(_flowInstance, "currentTurnNo");
+                object flow = _flowInstance;
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                if (flow == null)
+                {
+                    
+                    try { if (_tmInstance != null) flow = Reflect.Prop(_tmInstance, "GameFlowManager"); } catch { }
+                    
+                    if (flow == null) { try { if (Mega2.TmInstance != null) flow = Reflect.Prop(Mega2.TmInstance, "GameFlowManager"); } catch { } }
+                    if (flow != null && !_turnSrcLogged)
+                    {
+                        _turnSrcLogged = true;
+                        try { _log.LogInfo("[OI][turn] 回合号改走 TokenManager.GameFlowManager（_flowInstance 为空）"); } catch { }
+                    }
+                }
+                if (flow == null) return -1;
+                
+                var v = Reflect.Prop(flow, "CurrentTurnNo");
+                if (v == null) v = Reflect.Prop(flow, "currentTurnNo");
                 return v == null ? -1 : Reflect.ToInt(v);
             }
             catch { return -1; }
+        }
+
+
+        
+        internal static int CurrentIndicatorTierForCache()
+        {
+            try { return ReadIndicatorTier(); } catch { return -1; }
         }
 
         private static int ReadIndicatorTier()
@@ -148,14 +183,14 @@ namespace Oikonomia
         private static string _fixedCostsRaw;
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         internal static List<RuleDef> FixedCostList()
         {
             var raw = EconomyConfig.FixedCostsRaw ?? "";
@@ -190,12 +225,98 @@ namespace Oikonomia
                 var group = f.Length >= 4 ? f[3].Trim() : "";
                 list.Add(FixedCostDef(varName, shown, delta, group));
             }
+            
+            
+            
+            list.Add(new RuleDef
+            {
+                Kind = RuleKind.PerTurnCondition,
+                Id = "OI_MEC_Repayment",
+                Label = "对紧急融资的分期偿还",
+                Condition = "BaseGame.Sordland_HUDStat_GovernmentBudget_Max > 0",
+                Delta = -1,
+                Group = null,
+                Source = "Oikonomia.Builtin.MecRepayment"
+            });
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            list.Add(FixedCostDef(
+                TwoDecrees.SubsidyCondition,
+                TwoDecrees.SubsidyLabel,
+                TwoDecrees.SubsidyDelta,
+                "",
+                TwoDecrees.SubsidyPreviewCondition));   
+
+            
+            
+            
+            
+            
+            list.Add(new RuleDef
+            {
+                Kind = RuleKind.PerTurnCondition,
+                Id = "OI_AgriExports",
+                Label = TwoDecrees.ExportsLabel,
+                Condition = TwoDecrees.ExportsCondition,
+                PreviewCondition = TwoDecrees.ExportsPreviewCondition,   
+                Delta = TwoDecrees.ExportsDelta,
+                Group = RuleTable.KnownGroupForLabel(TwoDecrees.ExportsLabel),
+                Source = "Oikonomia.Builtin.AgriExports"
+            });
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            for (int ti = 0; ti < TaxCredit.CreditRulePolicies.Length; ti++)
+            {
+                string pol = TaxCredit.CreditRulePolicies[ti];
+                list.Add(new RuleDef
+                {
+                    Kind      = RuleKind.PerTurnCondition,
+                    Id        = TaxCredit.CreditRuleIds[ti],
+                    Label     = TaxCredit.CreditLabel,
+                    Condition = pol + " && " + TaxCredit.CreditOn,
+                    PreviewCondition = pol + " && " + TaxCredit.Signed,
+                    Delta     = TaxCredit.CreditDelta,
+                    Group     = TaxCredit.CreditLabel,
+                    Source    = "Oikonomia.Builtin.TaxCredit." + TaxCredit.IndustryLabels[ti]
+                });
+            }
+
             _fixedCosts = list; _fixedCostsRaw = raw;
             return list;
         }
 
         
-        private static RuleDef FixedCostDef(string varName, string label, int delta, string group)
+        private static RuleDef FixedCostDef(string varName, string label, int delta, string group,
+                                            string previewCondition = null)
         {
             return new RuleDef
             {
@@ -203,6 +324,7 @@ namespace Oikonomia
                 Id = varName,
                 Label = label,
                 Condition = varName,
+                PreviewCondition = previewCondition,
                 Delta = delta,
                 Group = !string.IsNullOrEmpty(group) ? group : RuleTable.KnownGroupForLabel(label),
                 Source = "Economy.PerTurn.FixedCosts"
@@ -274,11 +396,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static string Signed(int v)
         {
             return SettleMath.Signed(v);

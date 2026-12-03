@@ -12,17 +12,17 @@ namespace Oikonomia
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
     internal static class BudgetQuoteMatrix
     {
         internal static readonly string[] XStates = { "Crisis", "Unstable", "Stable", "Wealthy" };
@@ -95,9 +95,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         internal static BudgetQuote Select(int budget, int min, int max, int delta, int turn)
         {
             return Select(budget, min, max, delta, turn, 0);

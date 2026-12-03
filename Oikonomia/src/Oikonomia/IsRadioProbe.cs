@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
+using Suzerain.PatchBus;
 
 namespace Oikonomia
 {
@@ -33,18 +34,18 @@ namespace Oikonomia
         
         private static int _probeHooks;
         
-        
-        
-        
+
+
+
         private static int _probeLines;
         
         private const int ProbeLineCap = 500;
         
-        
-        
+
+
         private static int _probeRealTriggers;
         
-        
+
         private static int _probeLinesCapDropped;
         
         private static int _probeEmptyLines;
@@ -59,13 +60,13 @@ namespace Oikonomia
         private static readonly string[] ProbeMethodTokens =
             { "Setup", "Show", "Open", "Init", "Build", "Refresh", "Display", "Update" };
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static readonly string[] ProbeTypeNames =
         {
             "DecisionPanel", "PagedDecisionPanel", "DecisionData", "DecisionsData", "DecisionProperties",
@@ -75,8 +76,11 @@ namespace Oikonomia
         };
 
         
+        private const string BusOwnerIsRadio = "Oikonomia.IsRadioProbe";
+
         
-        
+
+
         internal static void InstallIsRadioProbe(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
             try
@@ -87,6 +91,9 @@ namespace Oikonomia
                     return;
                 }
                 if (asm == null) { _log.LogWarning("[OI][probe] 探针跳过：Assembly-CSharp 未加载"); return; }
+
+                
+                EnsurePatchBus();
 
                 
                 var sb = new StringBuilder();
@@ -124,10 +131,7 @@ namespace Oikonomia
                     return;
                 }
 
-                var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_IsRadioProbe), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                int hit = 0, tried = 0;
-                foreach (var t in panelTypes)
+                int hit = 0, tried = 0;                foreach (var t in panelTypes)
                 {
                     foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                     {
@@ -138,7 +142,11 @@ namespace Oikonomia
                         if (tried > 12) break;                              
                         try
                         {
-                            harmony.Patch(m, postfix: post);
+                            
+                            
+                            var target = m;
+                            BusPost(harmony, BusOwnerIsRadio, target, 100,
+                                ctx => Post_IsRadioProbe(ctx.Instance, target));
                             hit++;
                             _log.LogDebug("[OI][probe][B] 已挂 Postfix：" + t.Name + "." + m.Name
                                 + "(" + m.GetParameters().Length + " 参数)");
@@ -384,8 +392,8 @@ namespace Oikonomia
         
         private static int _probePageCapDropped;
         
-        
-        
+
+
         private static int _probePageDedupDropped;
         
         private static int _probePageTriggers;
@@ -395,18 +403,18 @@ namespace Oikonomia
         private static readonly Dictionary<string, int> _probePageByMethod = new Dictionary<string, int>(StringComparer.Ordinal);
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         private static void InstallIsRadioProbePageHooks(Harmony harmony, Assembly asm)
         {
             try
@@ -419,17 +427,14 @@ namespace Oikonomia
                     return;
                 }
 
-                var postSetup = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_ProbePagedSetup), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                var postMulti = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_ProbeMultipleChoicePage), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                var postRadio = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_ProbeIsRadioMultipleChoice), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-
                 int total = 0;
-                total += ProbePatchByName(harmony, postSetup, t, "Setup", "只读");
-                total += ProbePatchByName(harmony, postMulti, t, "SetupMultipleChoicePage", "只读");
-                total += ProbePatchByName(harmony, postRadio, t, "IsRadioMultipleChoice", "只读（放行真值）");
+                total += ProbePatchByName(harmony,
+                    (ctx, mi) => Post_ProbePagedSetup(ctx.Args, mi), t, "Setup", "只读");
+                total += ProbePatchByName(harmony,
+                    (ctx, mi) => Post_ProbeMultipleChoicePage(ctx.Args, mi), t, "SetupMultipleChoicePage", "只读");
+                total += ProbePatchByName(harmony,
+                    (ctx, mi) => Post_ProbeIsRadioMultipleChoice(ctx.Instance, ctx.Args, ctx.Result, mi),
+                    t, "IsRadioMultipleChoice", "只读（放行真值）");
 
                 if (total > 0)
                 {
@@ -448,7 +453,10 @@ namespace Oikonomia
         }
 
         
-        private static int ProbePatchByName(Harmony harmony, HarmonyMethod post, Type t, string name, string tag)
+
+
+        private static int ProbePatchByName(Harmony harmony, Action<PatchContext, MethodInfo> body,
+            Type t, string name, string tag)
         {
             int cand = 0, hit = 0;
             try
@@ -459,7 +467,8 @@ namespace Oikonomia
                     var m = ms[i];
                     if (m == null || !string.Equals(m.Name, name, StringComparison.Ordinal)) continue;
                     cand++;
-                    try { harmony.Patch(m, postfix: post); hit++; }
+                    var target = m;
+                    try { BusPost(harmony, BusOwnerIsRadio, target, 100, ctx => body(ctx, target)); hit++; }
                     catch (Exception e) { _log.LogWarning("[OI][probe][B2] 挂载失败（跳过）：" + name + " — " + e.Message); }
                 }
                 
@@ -489,10 +498,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static void Post_ProbeMultipleChoicePage(object[] __args, MethodBase __originalMethod)
         {
             try
@@ -520,11 +529,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static void Post_ProbeIsRadioMultipleChoice(object __instance, object[] __args, object __result, MethodBase __originalMethod)
         {
             try
@@ -560,11 +569,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static object MemberDiag(object o, string name, out string err)
         {
             err = null;
@@ -583,10 +592,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static string DescribeOptionsTypeForLog(object page, object props)
         {
             try
@@ -652,10 +661,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static int? CountOf(object v)
         {
             try
@@ -832,7 +841,7 @@ namespace Oikonomia
         }
 
         
-        
+
         private static string DeepId(object o)
         {
             try

@@ -39,7 +39,32 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root = Split-Path -Parent $PSScriptRoot            
 $suz  = Split-Path -Parent $root                    
-if (-not $Zip) { $Zip = Join-Path $suz '_releases\Carbon-Dioxide-Mod.zip' }
+if (-not $Zip) {
+    
+    
+    
+    
+    
+    
+    
+    $relDir = Join-Path $suz '_releases'
+    $cand = @()
+    if (Test-Path $relDir) {
+        $cand = @(Get-ChildItem -Path $relDir -Filter 'Carbon-Dioxide-Mod*.zip' -File -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -notmatch '-Native-Localization|-Injector|Hotfix|HotfixPatch' } |
+                  Sort-Object LastWriteTime -Descending)
+    }
+    if (-not $cand -or $cand.Count -eq 0) {
+        Write-Host '[BUNDLE_CHECK: FAIL] 未指定 -Zip，且 _releases 下找不到整合包（Carbon-Dioxide-Mod*.zip，已排除 -Native-Localization/-Injector/Hotfix）'
+        Write-Host '                   请用 -Zip <整合包路径> 显式指定。'
+        exit 2
+    }
+    $Zip = $cand[0].FullName
+    Write-Host ('   （未指定 -Zip，自动选用最新整合包：' + (Split-Path $Zip -Leaf) + '）')
+    if ($cand.Count -gt 1) {
+        Write-Host ('   候选 ' + $cand.Count + ' 个（按时间倒序，取第 1 个）：' + (($cand | ForEach-Object { $_.Name }) -join ' | '))
+    }
+}
 
 function Line($m, $color) { Write-Host $m -ForegroundColor $color }
 
@@ -51,17 +76,27 @@ $items = @(
     @{ ZipPath = 'BepInEx/plugins/Oikonomia.dll';             Kind = 'byte'
        Src = (Join-Path $root 'src\Oikonomia\bin\Release\Oikonomia.dll')
        Proj = 'Oikonomia' },
+    
+    @{ ZipPath = 'BepInEx/plugins/Suzerain.PatchBus.dll';     Kind = 'byte'
+       Src = (Join-Path $root 'src\Oikonomia\bin\Release\Suzerain.PatchBus.dll')
+       Proj = 'Oikonomia' },
     @{ ZipPath = 'BepInEx/plugins/HorrifyingBombardment.dll'; Kind = 'byte'
        Src = (Join-Path $suz 'Horrifying Bombardment\src\HorrifyingBombardment\bin\Release\HorrifyingBombardment.dll')
        Proj = 'Horrifying Bombardment' },
+    
+    
+    
+    
+    
+    
     @{ ZipPath = 'Suzerain-JSON Injector/SuzerainGUI.exe';    Kind = 'byte'
-       Src = (Join-Path $suz 'Suzerain-JSON Injector\SuzerainGUI.exe')
+       Src = (Join-Path $suz 'Suzerain-JSON Injector\Suzerain-JSON Injector 1.9.1\SuzerainGUI.exe')
        Proj = 'Suzerain-JSON Injector' },
     @{ ZipPath = 'Suzerain-JSON Injector/README.txt';         Kind = 'byte'; Optional = $true
-       Src = (Join-Path $suz 'Suzerain-JSON Injector\README.txt')
+       Src = (Join-Path $suz 'Suzerain-JSON Injector\Suzerain-JSON Injector 1.9.1\README.txt')
        Proj = 'Suzerain-JSON Injector' },
     @{ ZipPath = 'Suzerain-JSON Injector/bin/SuzerainTrainer.exe'; Kind = 'byte'; Optional = $true
-       Src = (Join-Path $suz 'Suzerain-JSON Injector\bin\SuzerainTrainer.exe')
+       Src = (Join-Path $suz 'Suzerain-JSON Injector\Suzerain-JSON Injector 1.9.1\bin\SuzerainTrainer.exe')
        Proj = 'Suzerain-JSON Injector' },
     @{ ZipPath = 'install.ps1';                               Kind = 'byte'
        Src = (Join-Path $root 'tools\installer-src\install.ps1')
@@ -79,6 +114,7 @@ $requiredEntries = @(
     'winhttp.dll', 'doorstop_config.ini', '.doorstop_version',
     'BepInEx/core/BepInEx.Core.dll',
     'BepInEx/plugins/Oikonomia.dll',
+    'BepInEx/plugins/Suzerain.PatchBus.dll',
     'BepInEx/plugins/HorrifyingBombardment.dll',
     'install.ps1', 'install.bat', '先读我.txt',
     'Suzerain-JSON Injector/SuzerainGUI.exe',
@@ -152,7 +188,31 @@ try {
     $z = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 
     
-    $names = @($z.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
+    
+    
+    
+    
+    
+    
+    
+    
+    $rawNames = @($z.Entries | ForEach-Object { $_.FullName -replace '\\', '/' } | Where-Object { $_ -and -not $_.EndsWith('/') })
+    $stripPrefix = ''
+    if ($rawNames.Count -gt 0) {
+        $firstSegs = @($rawNames | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
+        $allHaveSlash = -not ($rawNames | Where-Object { $_.IndexOf('/') -lt 0 })
+        if ($firstSegs.Count -eq 1 -and $allHaveSlash) {
+            $stripPrefix = $firstSegs[0] + '/'
+            Write-Host ('  （包内所有条目都在顶层目录 "' + $firstSegs[0] + '/" 下 ⇒ 比对时剥掉该前缀）')
+        }
+    }
+    function ZipRelFast([string]$p) {
+        if ($stripPrefix -and $p.StartsWith($stripPrefix, [System.StringComparison]::Ordinal)) { return $p.Substring($stripPrefix.Length) }
+        return $p
+    }
+
+    
+    $names = @($rawNames | ForEach-Object { ZipRelFast $_ })
     foreach ($need in $requiredEntries) {
         if ($known.ContainsKey($need)) { continue }
         if ($names -notcontains $need) { $missing += $need; Line ("  {0,-52} 包内缺失 ✗" -f $need) Red }
@@ -161,7 +221,7 @@ try {
     
     foreach ($it in $items) {
         $leaf = $it.ZipPath
-        $hits = @($z.Entries | Where-Object { ($_.FullName -replace '\\', '/') -eq $it.ZipPath })
+        $hits = @($z.Entries | Where-Object { (ZipRelFast ($_.FullName -replace '\\', '/')) -eq $it.ZipPath })
         if ($hits.Count -eq 0) {
             if ($it.Optional) {
                 if (-not (Test-Path $it.Src)) { Line ("  {0,-52} 可选组件：包内与源都没有（跳过）" -f $leaf) DarkGray }
@@ -222,7 +282,7 @@ try {
 
     
     foreach ($e in $z.Entries) {
-        $p = $e.FullName -replace '\\', '/'
+        $p = ZipRelFast ($e.FullName -replace '\\', '/')
         if ($e.Length -eq 0) { continue }
         if ($p.EndsWith('/')) { continue }
         $watched = $false
@@ -249,6 +309,20 @@ $unlisted   = @($unlisted   | Select-Object -Unique)
 
 $fail = ($stale.Count + $hashdiff.Count + $missing.Count + $unverified.Count + $unlisted.Count)
 Write-Host ""
+
+
+
+
+if ($okCount -eq 0) {
+    Line ('结论：**一项都没有完成字节核对**（ok=0）—— 这是口径问题，不是包的问题。') Yellow
+    Line '      常见原因：包内布局变了（顶层目录前缀 / 目录改名 / 条目不在清单登记的路径上）。' Yellow
+    Line '      处置：先看上面的「包内缺失」清单，把真实路径补进 $items；不要为此改判据。' Yellow
+    Write-Host ("BUNDLE_CHECK: FAIL(OK_ZERO) stale=" + $stale.Count + " hashdiff=" + $hashdiff.Count +
+                " missing=" + $missing.Count + " unverified=" + $unverified.Count +
+                " unlisted=" + $unlisted.Count + " ok=0")
+    exit 2
+}
+
 if ($fail -eq 0) {
     Line ("结论：包内 " + $okCount + " 个组件与当前构建产物**逐字节一致** ✓") Green
 } else {

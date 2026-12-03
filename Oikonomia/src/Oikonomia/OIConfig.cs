@@ -7,9 +7,9 @@ using BepInEx.Logging;
 namespace Oikonomia
 {
     
-    
-    
-    
+
+
+
     internal static class OIConfig
     {
         private static ConfigFile _cfg;
@@ -34,6 +34,24 @@ namespace Oikonomia
 
         
         public static ConfigEntry<bool> VerboseLog;
+
+        
+        public static ConfigEntry<bool> OurDebugOpen;
+
+        
+
+
+
+
+
+
+
+
+
+
+
+        public static ConfigEntry<bool> FastForwardDelayedEffects;
+        private static bool _ourDebugOpenPrev;
 
         
         public static ConfigEntry<bool> DynamicLimit;
@@ -71,6 +89,20 @@ namespace Oikonomia
             HideSubtitle = cfg.Bind("UI", "HideSubtitle", true,
                 "隐藏面板副标题（原版文案写死'最多 3 个'，与本模组行为不符）。");
             VerboseLog = cfg.Bind("General", "VerboseLog", false, "输出详细日志（排查用）。");
+
+            
+            
+            FastForwardDelayedEffects = cfg.Bind("Debug", "FastForwardDelayedEffects", false,
+                "【调试】签署 2.13.13 两条新法令 / 2.13.14「定向投资税收抵免」时，立刻应用全部延迟效果"
+                + "（T+1/T+2/T+3 的地区/全国 ed 与全部局势词条），"
+                + "并把对应的 _Step 闩一并置真（之后正常回合路径因为闩已真而不会重复给）；"
+                + "同时把每回合收支的起算闩置真（−2 / +1 与 −n 从下一个回合边界起入账）。"
+                + "★ 只更改调试节奏：开成 true 会让玩家白拿全部延迟收益，且**没有任何表现异常**，"
+                + "所以启动时会打一条 Warning 提醒。正式游玩请保持 false。");
+
+            OurDebugOpen = cfg.Bind("OurDecrees", "DebugOpen", false,
+                "【调试】置 true 并保存 = 立刻打开自建总统令面板（只触发一次；改回 false 再置 true 可再触发）。"
+                + "改动会热重载，不需要重启游戏。");
 
             DynamicLimit = cfg.Bind("Decrees", "DynamicLimit", true,
                 "动态上限（行政能力）：按「基数 + 部门预算 + 经济/宪法/紧急 − 危机/腐败/抗议/起义」计算，下限 2、上限不限。"
@@ -212,7 +244,11 @@ namespace Oikonomia
             {
                 try
                 {
-                    if (DynamicLimit != null && DynamicLimit.Value && DecreeLimit.Cached > 0) return DecreeLimit.Cached;
+                    
+                    
+                    
+                    
+                    if (EffectiveDynamicLimit && DecreeLimit.Cached > 0) return DecreeLimit.Cached;
                 }
                 catch { }
                 return EffectiveMax;
@@ -244,6 +280,40 @@ namespace Oikonomia
                 _lastWriteUtc = t;
                 _cfg.Reload();
                 LogValues("配置已热重载");
+
+                
+                
+                bool open = OurDebugOpen != null && OurDebugOpen.Value;
+                if (open && !_ourDebugOpenPrev)
+                {
+                    OurDecreePanel.RequestOpen = true;
+                    if (_log != null) _log.LogInfo("[OI][ourdecree] cfg 请求打开自建面板（主线程将在一帧内处理）");
+                }
+                _ourDebugOpenPrev = open;
+            }
+            catch { }
+        }
+
+        
+
+
+
+
+
+        public static void LogDebugFacts(string tag)
+        {
+            try
+            {
+                bool ff = FastForwardDelayedEffects != null && FastForwardDelayedEffects.Value;
+                if (ff)
+                {
+                    _log.LogWarning("[OI][cfg][warn] 调试开关 FastForwardDelayedEffects=true —— 正式游玩请关闭"
+                        + "（签署即应用全部延迟效果：玩家会白拿 T+1/T+2/T+3 的全部 ed 收益，且无任何异常表现）");
+                }
+                else
+                {
+                    _log.LogInfo(tag + " 调试开关 FastForwardDelayedEffects=false（正常：延迟效果按回合推进）");
+                }
             }
             catch { }
         }
@@ -260,6 +330,7 @@ namespace Oikonomia
                     + ", HideSubtitle=" + HideSubtitle.Value);
                 _log.LogInfo("[OI] 动态上限=" + (DynamicLimit != null && DynamicLimit.Value ? ("开（基数 " + LimitBase.Value + "，下限 " + LimitFloor.Value + "）") : "关")
                     + (DecreeLimit.Cached > 0 ? ("，当前值 " + DecreeLimit.Cached) : ""));
+                LogDebugFacts("[OI] " + reason);
                 EconomyConfig.LogValues(reason + "（经济）");
             }
             catch { }

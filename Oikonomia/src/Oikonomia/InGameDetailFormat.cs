@@ -6,58 +6,58 @@ using System.Text;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static partial class InGameDetailFormat
     {
         
@@ -79,23 +79,23 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public const int StyleRizia = 0;
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const int StyleDetailed = 1;
 
         
@@ -105,14 +105,14 @@ namespace Oikonomia
         public const string StyleNameDetailed = "Detailed";
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static int ParseStyle(string s)
         {
             return string.Equals((s ?? "").Trim(), StyleNameDetailed, StringComparison.OrdinalIgnoreCase)
@@ -134,68 +134,68 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const string SectionLabelPerTurn = "【未来】";
 
         
-        
-        
-        
+
+
+
         public const string SectionLabelOneTime = "【当前】";
 
         
         public const string SubtotalLabel = "小计";
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
         public const string TotalLabel = "Total:";
 
         
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public const string PreviewTitle = "当前预测下的财政状态";
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
         public const string TotalDivider = "──────";
 
         
@@ -288,13 +288,13 @@ namespace Oikonomia
         public const char FrameVertical = '|';
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         public const char FrameCorner = '+';
 
         
@@ -304,16 +304,16 @@ namespace Oikonomia
         public const int FramePadRight = 1;
 
         
-        
-        
-        
-        
+
+
+
+
         public const int FrameBodyIndent = 2;
 
         
-        
-        
-        
+
+
+
         public struct Entry
         {
             
@@ -329,14 +329,14 @@ namespace Oikonomia
             public string Group;
 
             
-            
-            
-            
-            
-            
-            
-            
-            
+
+
+
+
+
+
+
+
             public Entry(string text, int delta) : this(text, delta, InferKind(text), null) { }
 
             
@@ -428,30 +428,30 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public const string DetailGap = "\n\n";
 
         
-        
-        
-        
+
+
+
         public static readonly string[] VisibleMarkerTokens = { "<!--", "-->", "OI-DETAIL" };
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         public static string MergeDetail(string original, string detail)
         {
             var keep = original ?? "";
@@ -512,12 +512,12 @@ namespace Oikonomia
         public static void ClearTruncations() { _truncations.Clear(); }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public static void NoteTruncation(string capName, int capValue, int written, int dropped,
             string reason, string fixHint)
         {
@@ -538,9 +538,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         public static string DescribeTruncations()
         {
             if (_truncations.Count == 0) return "";
@@ -592,22 +592,22 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         public const int MaxDiagNames = 3;
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const string NoDiagReportedLine = "模组自检：本会话未上报任何诊断点";
 
         public static string BuildDiagLine(int total, int ok, IList<string> problemNames)
@@ -652,12 +652,12 @@ namespace Oikonomia
             return sb.ToString();
         }
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public static bool ContainsVisibleMarker(string s, out string why)
         {
             why = null;
@@ -686,27 +686,27 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public sealed class DetailMergeMemory
         {
             
@@ -759,9 +759,9 @@ namespace Oikonomia
             }
 
             
-            
-            
-            
+
+
+
             public string BaseOf(string s)
             {
                 if (s == null) return "";
@@ -771,16 +771,16 @@ namespace Oikonomia
             }
 
             
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
+
+
+
+
+
+
+
+
+
+
             public string Merge(object owner, string incoming, string detail, out bool fingerprintHit)
             {
                 incoming = incoming ?? "";
@@ -811,27 +811,27 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public struct DetailCacheKey
         {
             
@@ -848,6 +848,13 @@ namespace Oikonomia
             public string PosHex;
             
             public string NegHex;
+            
+
+            public int Tier;
+            
+
+
+            public int TourismTier;
 
             
             public bool Matches(DetailCacheKey o)
@@ -855,14 +862,16 @@ namespace Oikonomia
                 return Rev == o.Rev && Style == o.Style && Frame == o.Frame
                     && Preview == o.Preview && HasSettle == o.HasSettle
                     && string.Equals(PosHex, o.PosHex, StringComparison.Ordinal)
+                    && Tier == o.Tier
+                    && TourismTier == o.TourismTier
                     && string.Equals(NegHex, o.NegHex, StringComparison.Ordinal);
             }
         }
 
         
-        
-        
-        
+
+
+
         public static bool IsMarkerFree(string s, out string why)
         {
             if (ContainsVisibleMarker(s, out why)) return false;
@@ -871,15 +880,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
         public static bool RichTagsClosed(string s, out string why)
         {
             why = null;
@@ -929,15 +938,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
         private static string TagName(string tag, out bool closing)
         {
             closing = false;
@@ -965,46 +974,46 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         public static string Compose(IList<Entry> entries, int total, bool hasSettleData)
         {
             return Compose(entries, total, hasSettleData, null, null, false);
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string Compose(IList<Entry> entries, int total, bool hasSettleData,
                                      string title, string totalLabel)
         {
@@ -1012,28 +1021,28 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string Compose(IList<Entry> entries, int total, bool hasSettleData,
                                      string title, string totalLabel, bool frame)
         {
@@ -1041,29 +1050,29 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string Compose(IList<Entry> entries, int total, bool hasSettleData,
                                      string title, string totalLabel, bool frame, int style)
         {
@@ -1071,18 +1080,18 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         public static string Compose(IList<Entry> entries, int total, bool hasSettleData,
                                      string title, string totalLabel, bool frame, int style,
                                      string positiveHex, string negativeHex)
@@ -1272,17 +1281,17 @@ namespace Oikonomia
         private const int RowBlank = 4;
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
         private struct FrameRow
         {
             
@@ -1354,20 +1363,20 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static void AppendSection(List<FrameRow> lines, string header, List<Row> rows, bool leadingBlank)
         {
             if (rows.Count == 0) return;      
@@ -1383,17 +1392,17 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
         private static void AppendBodyRows(List<FrameRow> lines, List<Row> rows)
         {
             var indent = new string(' ', FrameBodyIndent);
@@ -1435,9 +1444,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void AppendSubtotalRow(List<FrameRow> lines, List<Row> rows)
         {
             var indent = new string(' ', FrameBodyIndent);
@@ -1454,13 +1463,13 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static string EmitFlat(List<FrameRow> lines)
         {
             var sb = new StringBuilder();
@@ -1491,26 +1500,26 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static string EmitFramed(List<FrameRow> lines)
         {
             
@@ -1598,9 +1607,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         public static bool TryRegion(string label, out string display)
         {
             display = null;
@@ -1629,14 +1638,14 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static bool TryTrade(string label, out string display)
         {
             display = null;
@@ -1700,14 +1709,14 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static int? ParseLineValue(string rendered, string label)
         {
             if (string.IsNullOrEmpty(rendered) || string.IsNullOrEmpty(label)) return null;
@@ -1752,10 +1761,10 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
+
+
+
+
         public static string Signed(int v)
         {
             if (v == 0) return "0";
@@ -1793,20 +1802,20 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string ParenValue(string value, string label)
         {
             var v = value ?? "";
@@ -1820,32 +1829,32 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static int DisplayWidth(string s)
         {
             if (string.IsNullOrEmpty(s)) return 0;
@@ -1881,13 +1890,13 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         public static string Escape(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";

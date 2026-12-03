@@ -24,6 +24,10 @@
 
 
 
+
+
+
+
 param(
     [switch]$Quiet
 )
@@ -108,13 +112,25 @@ if (Test-Path -PathType Leaf $mapProbe) {
 }
 
 
-$dotnet = 'C:\Users\dell\.dotnet\dotnet.exe'
-if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+$dotnet = $env:SUZERAIN_DOTNET
+if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 $env:DOTNET_ROOT = Split-Path $dotnet -Parent
-if ($env:DOTNET_ROOT -eq '.') { $env:DOTNET_ROOT = 'C:\Users\dell\.dotnet' }
 
 function Step($m) { if (-not $Quiet) { Write-Host ("== " + $m) } }
 function Info($m) { if (-not $Quiet) { Write-Host ("  " + $m) } }
+
+
+
+
+$encChk = Join-Path $PSScriptRoot 'check-ps1-encoding.ps1'
+if (-not (Test-Path $encChk)) { Write-Host '[仪器坏] 找不到 check-ps1-encoding.ps1 ⇒ exit 2'; exit 2 }
+& powershell -ExecutionPolicy Bypass -File $encChk -Quiet
+if ($LASTEXITCODE -ne 0) {
+    Write-Host ''
+    Write-Host '[仪器坏] PowerShell 脚本编码/语法不合格（详情见上）⇒ exit 2'
+    Write-Host '         修法：把该文件另存为 UTF-8 with BOM'
+    exit 2
+}
 
 
 $suites = @(
@@ -126,7 +142,9 @@ $suites = @(
     @{ Name = 'InteropContractTest';   Desc = 'task-19 原生成字段 vs interop 代理属性' },
     @{ Name = 'CompanyNodeMapTest';    Desc = '第一巨构 10 个选公司屏 → 项目映射' },
     @{ Name = 'T3CompanyPriorityTest'; Desc = 'T3 Gus/Tusk 差分优先级与场景白名单' },
-    @{ Name = 'BudgetQuoteTest';      Desc = '2.11 预算引文 4×4 比例轴/选条/排版' }
+    @{ Name = 'BudgetQuoteTest';      Desc = '2.11 预算引文 4×4 比例轴/选条/排版' },
+    @{ Name = 'BridgeOutcomeTest';    Desc = '桥接 outcome 渲染兜底（applied/read_failed/未知/null）' },
+    @{ Name = 'DialogueInjectTest';   Desc = '对话注入层：五条硬性规则/四库解析/双向链接/回读断言 ＋ T1 判屏核 ＋ C2 多选核' }
 )
 
 $results = @()
@@ -144,13 +162,21 @@ foreach ($s in $suites) {
     if (-not $Quiet) { $out | ForEach-Object { Write-Host ("  | " + $_) } }
 
     
-    $failLines = @($out | Select-String -Pattern 'FAIL' -SimpleMatch)
-    $pass = ($code -eq 0) -and ($failLines.Count -eq 0)
+    $verdictLine = @($out | Where-Object { "$_" -match '结果' }) | Select-Object -Last 1
+    $verdictText = if ($verdictLine) { "$verdictLine" } else { "" }
 
     
-    $verdictLine = @($out | Where-Object { "$_" -match '结果：' }) | Select-Object -Last 1
+    
+    
+    
+    
+    $okByVerdict = $true
+    if ($verdictText -match 'FAIL\s*=\s*([0-9]+)') { $okByVerdict = ([int]$Matches[1] -eq 0) }
+    elseif ($verdictText -match '([0-9]+)\s*/\s*([0-9]+)') { $okByVerdict = ([int]$Matches[1] -eq [int]$Matches[2]) }
+    $pass = ($code -eq 0) -and $okByVerdict
+
     $note = if ($verdictLine) {
-        ("结果：" + ("$verdictLine" -replace '^.*?结果：', '' -replace '\s*═+\s*$', '').Trim())
+        ("结果：" + ($verdictText -replace '^.*?结果[:：]', '' -replace '\s*[═=]+\s*$', '').Trim())
     } else { "exit=$code" }
     $results += [pscustomobject]@{
         Name = $s.Name

@@ -13,6 +13,9 @@
     <Compile Include="..\..\src\Oikonomia\BudgetQuote.cs" />
     <Compile Include="..\..\src\Oikonomia\BudgetQuoteData.Generated.cs" />
     <Compile Include="..\..\src\Oikonomia\QuoteAnimation.cs" />
+    <Compile Include="..\..\src\Oikonomia\PersonalWealthQuote.cs" />
+    <Compile Include="..\..\src\Oikonomia\PersonalWealthLedger.cs" />
+    <Compile Include="..\..\src\Oikonomia\OligarchScandal.cs" />
     <Compile Include="..\..\src\Oikonomia\EmergencyQuoteData.Generated.cs" />
     <Compile Include="..\..\src\Oikonomia\EmergencyQuoteSelector.cs" />
   </ItemGroup>

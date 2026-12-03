@@ -1,25 +1,28 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Logging;
 using HarmonyLib;
+using Suzerain.PatchBus;
+using Suzerain.Shared;
 
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class DecreePatches
     {
         private static ManualLogSource _log;
@@ -28,6 +31,68 @@ namespace Oikonomia
         private static bool _inSetup;
         private static bool _mountedOnce;
         private static string _currentPanelName;
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwner = "Oikonomia.DecreePatches";
+
+        
+        private const int BusPrio = 600;
+
+        
+        private static readonly List<IDisposable> _busSubs = new List<IDisposable>();
+        private static bool _busConfigured;
+
+        
+        private static void EnsureBus()
+        {
+            if (_busConfigured) return;
+            try
+            {
+                PatchBus.Configure(null, line => { try { _log?.LogInfo(line); } catch { } });
+                _busConfigured = true;
+            }
+            catch (Exception e)
+            {
+                
+                try { _log?.LogWarning("[OI][bus] Configure 失败（订阅仍继续，但可能没有 [bus] 日志）："
+                    + e.GetType().Name + " — " + e.Message); } catch { }
+            }
+        }
+
+        
+
+
+
+
+
+        internal static void DisposeBusSubs()
+        {
+            for (int i = _busSubs.Count - 1; i >= 0; i--)
+            { try { _busSubs[i].Dispose(); } catch { } }
+            _busSubs.Clear();
+        }
+
+        
+        internal static object BusArg0(PatchContext ctx)
+        {
+            try { var a = ctx == null ? null : ctx.Args; return a != null && a.Length > 0 ? a[0] : null; }
+            catch { return null; }
+        }
 
         public static void Install(Harmony harmony, Assembly asm, ManualLogSource log)
         {
@@ -40,23 +105,46 @@ namespace Oikonomia
                 _log.LogError("[OI] 未找到 OneTimeDecreesPanel —— 模组功能全部禁用（游戏版本可能已变化）。");
                 return;
             }
+            EnsureBus();
 
             int ok = 0, missing = 0;
 
             
-            ok += Add(harmony, "Setup", nameof(Pre_PanelSetup), nameof(Post_PanelSetup), ref missing);
-            ok += Add(harmony, "ShowDecreeList", nameof(Pre_ShowDecreeList), nameof(Post_ShowDecreeList), ref missing);
-            ok += Add(harmony, "ResetPageCounter", nameof(Pre_ResetPageCounter), nameof(Post_ResetPageCounter), ref missing);
+            
+            ok += Add(harmony, "Setup",
+                ctx => Pre_PanelSetup(ctx.Instance, BusArg0(ctx)),
+                ctx => Post_PanelSetup(ctx.Instance, BusArg0(ctx)), ref missing);
+            ok += Add(harmony, "ShowDecreeList",
+                ctx => Pre_ShowDecreeList(ctx.Instance),
+                ctx => Post_ShowDecreeList(ctx.Instance), ref missing);
+            ok += Add(harmony, "ResetPageCounter",
+                ctx => Pre_ResetPageCounter(ctx.Instance),
+                ctx => Post_ResetPageCounter(ctx.Instance), ref missing);
 
             
-            ok += Add(harmony, "ShowDecreeDetails", nameof(Pre_EnsureTarget), null, ref missing);
-            ok += Add(harmony, "OnDecreeClick", nameof(Pre_EnsureTarget), null, ref missing);
-            ok += Add(harmony, "OnSignConfirmed", nameof(Pre_EnsureTarget), nameof(Post_OnSignConfirmed), ref missing);
+            ok += Add(harmony, "ShowDecreeDetails",
+                ctx => Pre_EnsureTarget(ctx.Instance), null, ref missing);
+            ok += Add(harmony, "OnDecreeClick",
+                ctx => Pre_EnsureTarget(ctx.Instance), null, ref missing);
+            
+            
+            
+            
+            ok += Add(harmony, "OnSignConfirmed",
+                ctx =>
+                {
+                    Pre_EnsureTarget(ctx.Instance);
+                    TwoDecrees.OnBeforeSign(_currentPanelName, ctx.Instance);
+                    
+                    TaxCredit.OnBeforeSign(_currentPanelName, ctx.Instance);
+                },
+                ctx => Post_OnSignConfirmed(ctx.Instance, BusArg0(ctx)), ref missing);
 
             _log.LogInfo("[OI] 补丁挂载完成：成功 " + ok + " 个，缺失 " + missing + " 个。");
         }
 
-        private static int Add(Harmony harmony, string methodName, string prefix, string postfix, ref int missing)
+        private static int Add(Harmony harmony, string methodName,
+                               Action<PatchContext> prefix, Action<PatchContext> postfix, ref int missing)
         {
             try
             {
@@ -68,11 +156,11 @@ namespace Oikonomia
                     _log.LogWarning("[OI] 未找到 OneTimeDecreesPanel." + methodName + " —— 跳过该补丁。");
                     return 0;
                 }
-                var pre = prefix == null ? null : new HarmonyMethod(
-                    typeof(DecreePatches).GetMethod(prefix, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                var post = postfix == null ? null : new HarmonyMethod(
-                    typeof(DecreePatches).GetMethod(postfix, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                harmony.Patch(target, prefix: pre, postfix: post);
+                
+                if (prefix != null)
+                    _busSubs.Add(PatchBus.SubscribePrefixReadOnly(harmony, BusOwner, target, PatchScope.Any, BusPrio, prefix));
+                if (postfix != null)
+                    _busSubs.Add(PatchBus.SubscribePostfix(harmony, BusOwner, target, PatchScope.Any, BusPrio, postfix));
                 Suzerain.DiagKit.Diag.Ok("OneTimeDecreesPanel." + methodName);
                 _log.LogDebug("[OI] 已挂载 OneTimeDecreesPanel." + methodName);
                 return 1;
@@ -118,6 +206,7 @@ namespace Oikonomia
 
         private static void EnsureTarget(object panel)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (!OIConfig.ShouldApply) return;
@@ -136,6 +225,7 @@ namespace Oikonomia
 
         private static void ApplyUiState(object panel)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 bool modOn = OIConfig.EffectiveEnabled;
@@ -152,8 +242,14 @@ namespace Oikonomia
                 }
 
                 
+                
+                
+                
+                
+                
                 var desc = Reflect.Prop(panel, "description");
-                if (Reflect.Usable(desc))
+                if (Reflect.Usable(desc)
+                    && _currentPanelName != OurDecrees.PanelName)   
                 {
                     bool want = !hideSubtitle;
                     bool now = Reflect.ToBool(Reflect.Prop(desc, "enabled"));
@@ -167,6 +263,7 @@ namespace Oikonomia
 
         private static void Pre_PanelSetup(object __instance, object __0)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 _inSetup = true;
@@ -275,6 +372,23 @@ namespace Oikonomia
         
         private static void Post_OnSignConfirmed(object __instance, object __0)
         {
+            
+            
+            
+            try { TwoDecrees.OnSignConfirmed(_currentPanelName, __instance, __0); }
+            catch { }
+            
+            
+            try { TaxCredit.OnSignConfirmed(_currentPanelName, __instance, __0); }
+            catch { }
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
+            
+            
+            
+            
+            
+            try { EconomyPatches.RefreshHudAfterSign(_currentPanelName); }
+            catch { }
             try
             {
                 Bridge.WriteState("签署法令", _currentPanelName, PanelCount(__instance));

@@ -10,12 +10,12 @@ using BepInEx.Logging;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
     internal static class BridgePipe
     {
         internal const string PipeName = "OikonomiaBridge";

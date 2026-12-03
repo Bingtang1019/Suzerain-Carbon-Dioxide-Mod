@@ -5,10 +5,12 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>Oikonomia</AssemblyName>
+    
+    <Product>Oikonomia（安济艺术）</Product>
     <RootNamespace>Oikonomia</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>2.11.5</Version>
+    <Version>2.14.0-ctp.1</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <RestorePackagesPath>$(MSBuildProjectDirectory)\obj\packages</RestorePackagesPath>
@@ -19,6 +21,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    
+    <ProjectReference Include="../../../shared/Suzerain.PatchBus/Suzerain.PatchBus.csproj" />
     <Reference Include="BepInEx.Core">
       <HintPath>$(BepInExCoreDir)\BepInEx.Core.dll</HintPath>
       <Private>false</Private>
@@ -39,6 +43,25 @@
       <HintPath>$(BepInExCoreDir)\Il2CppInterop.Runtime.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    
+    <Reference Include="Il2Cppmscorlib">
+      <HintPath>$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="c_mtfc.png" />
+    
+    <EmbeddedResource Include="pd_*.png" />
   </ItemGroup>
 
   
@@ -54,10 +77,121 @@
     </ItemGroup>
     <Message Importance="high" Text="[G1] 生成 VersionInfo.g.cs ⇒ $(Version)" />
   </Target>
+  
+  <Target Name="GenerateFeatureManifest" BeforeTargets="Build" AfterTargets="GenerateVersionInfo">
+    <PropertyGroup>
+      <_ManifestFile>$(OutputPath)Oikonomia.features.json</_ManifestFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_ManifestFile)" Overwrite="true" Encoding="UTF-8"
+      Lines="{&quot;schema&quot;:1,&quot;plugin&quot;:&quot;Oikonomia&quot;,&quot;version&quot;:&quot;$(Version)&quot;,&quot;features&quot;:[&quot;ourDecrees&quot;,&quot;ourDecreePanel&quot;,&quot;situationInject&quot;,&quot;regionEconomy214&quot;],&quot;note&quot;:&quot;dll 版本与此处 version 必须一致；不一致 = 混装，请重装完整发行包&quot;}" />
+    <Message Importance="high" Text="[G2] 生成 Oikonomia.features.json ⇒ $(Version)" />
+  </Target>
+  <ItemGroup>
+    <Compile Include="../../../shared/CampaignGate.cs" Link="Shared\CampaignGate.cs" />
+    
+    <Compile Include="../../../shared/AnnounceRound.cs" Link="Shared\AnnounceRound.cs" />
+
+    <Compile Include="../../../shared/StoryPackProbe.cs" Link="Shared\StoryPackProbe.cs" />
+    
+    <Compile Include="../../../shared/RootJson.cs" Link="Shared\RootJson.cs" />
+    <Compile Include="../../../shared/StoryPackPolicy.cs" Link="Shared\StoryPackPolicy.cs" />
+    <Compile Include="../../../shared/EntityIds.cs" Link="Shared\EntityIds.cs" />
+    <Compile Include="../../../shared/DecisionModel.cs" Link="Shared\DecisionModel.cs" />
+    <Compile Include="../../../shared/IdRegistry.cs" Link="Shared\IdRegistry.cs" />
+    <Compile Include="../../../shared/DecisionContract.cs" Link="Shared\DecisionContract.cs" />
+  </ItemGroup>
+
+  
+  <PropertyGroup>
+    <GitSharedRoot Condition="'$(GitSharedRoot)' == ''">$(MSBuildProjectDirectory)\..\..\..\shared</GitSharedRoot>
+    
+    <GitDirtyScope Condition="'$(GitDirtyScope)' == ''"></GitDirtyScope>
+  </PropertyGroup>
+
+  <Target Name="GetGitInfo" BeforeTargets="InitializeSourceControlInformation">
+    
+    <Exec Condition="'$(GitCommitId)' == ''"
+          Command="git rev-parse HEAD"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitHeadOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitHeadExit" />
+    </Exec>
+    <Exec Condition="'$(GitRepoName)' == ''"
+          Command="git rev-parse --show-toplevel"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitTopOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitTopExit" />
+    </Exec>
+    <Exec Command="git status --porcelain $(GitDirtyScope)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitProjDirtyOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitProjDirtyExit" />
+    </Exec>
+    
+    <Exec Command="git -C &quot;$(GitSharedRoot)&quot; status --porcelain $(GitDirtyScope)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitSharedDirtyOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitSharedDirtyExit" />
+    </Exec>
+
+    <PropertyGroup>
+      <_GitHeadOut Condition="'$(_GitHeadExit)' == '0'">$([System.String]::Copy('$(_GitHeadOut)').Trim())</_GitHeadOut>
+      <GitCommitId Condition="'$(GitCommitId)' == '' and '$(_GitHeadExit)' == '0'">$(_GitHeadOut)</GitCommitId>
+      <GitCommitShort Condition="'$(GitCommitShort)' == '' and '$(GitCommitId)' != '' and $([System.String]::Copy('$(GitCommitId)').Length) &gt;= 7">$([System.String]::Copy('$(GitCommitId)').Substring(0,7))</GitCommitShort>
+
+      <_GitTopOut Condition="'$(_GitTopExit)' == '0'">$([System.String]::Copy('$(_GitTopOut)').Trim())</_GitTopOut>
+      <GitRepoName Condition="'$(GitRepoName)' == '' and '$(_GitTopOut)' != ''">$([System.IO.Path]::GetFileName('$(_GitTopOut)'))</GitRepoName>
+
+      
+      <_ProjDirty Condition="'$(_GitProjDirtyExit)' == '0' and '$(_GitProjDirtyOut)' != ''">True</_ProjDirty>
+      <_ProjDirty Condition="'$(_GitProjDirtyExit)' == '0' and '$(_GitProjDirtyOut)' == ''">False</_ProjDirty>
+      <_ProjDirty Condition="'$(_ProjDirty)' == ''">N/A</_ProjDirty>
+      <_SharedDirty Condition="'$(_GitSharedDirtyExit)' == '0' and '$(_GitSharedDirtyOut)' != ''">True</_SharedDirty>
+      <_SharedDirty Condition="'$(_GitSharedDirtyExit)' == '0' and '$(_GitSharedDirtyOut)' == ''">False</_SharedDirty>
+      <_SharedDirty Condition="'$(_SharedDirty)' == ''">N/A</_SharedDirty>
+
+      <GitDirty Condition="'$(_ProjDirty)' == 'True' or '$(_SharedDirty)' == 'True'">True</GitDirty>
+      <GitDirty Condition="'$(GitDirty)' == '' and '$(_ProjDirty)' == 'False' and '$(_SharedDirty)' == 'False'">False</GitDirty>
+      <GitDirty Condition="'$(GitDirty)' == ''">Unknown</GitDirty>
+      <GitDirtyDetail>proj=$(_ProjDirty);shared=$(_SharedDirty)</GitDirtyDetail>
+
+      <SourceRevisionId Condition="'$(SourceRevisionId)' == '' and '$(GitCommitShort)' != '' and '$(GitDirty)' == 'True'">$(GitCommitShort)-dirty</SourceRevisionId>
+      <SourceRevisionId Condition="'$(SourceRevisionId)' == '' and '$(GitCommitShort)' != '' and '$(GitDirty)' != 'True'">$(GitCommitShort)</SourceRevisionId>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(GitCommitId)' != ''">
+      <AssemblyMetadata Include="GitCommit" Value="$(GitCommitId)" />
+      <AssemblyMetadata Include="GitCommitShort" Value="$(GitCommitShort)" />
+      <AssemblyMetadata Include="GitRepoName" Value="$(GitRepoName)" />
+      <AssemblyMetadata Include="GitDirty" Value="$(GitDirty)" />
+      <AssemblyMetadata Include="GitDirtyDetail" Value="$(GitDirtyDetail)" />
+    </ItemGroup>
+
+    <Message Importance="high"
+             Text="[build-id] $(MSBuildProjectName)：repo=$(GitRepoName) commit=$(GitCommitShort) dirty=$(GitDirty) ($(GitDirtyDetail))" />
+    <Message Condition="'$(GitCommitId)' == ''" Importance="high"
+             Text="[build-id] $(MSBuildProjectName)：取不到 git 提交号（不在 git 仓里 / 没装 git）⇒ 不写构建身份标记，构建继续" />
+  </Target>
+
+  <Target Name="ReportBuildIdentity" AfterTargets="AddSourceRevisionToInformationalVersion">
+    <Message Importance="high"
+             Text="[build-id] $(MSBuildProjectName)：InformationalVersion=$(InformationalVersion)" />
+  </Target>
+
   <Target Name="DeployPlugin" AfterTargets="Build">
     <MakeDir Directories="$(DeployDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
-    <Message Importance="high" Text="[部署] $(TargetFileName) -&gt; $(DeployDir)" />
+    
+    <Copy SourceFiles="$(TargetDir)Suzerain.PatchBus.dll" DestinationFolder="$(DeployDir)" Condition="Exists('$(TargetDir)Suzerain.PatchBus.dll')" />
+    <Message Importance="high" Text="[部署] $(TargetFileName) + Suzerain.PatchBus.dll -&gt; $(DeployDir)" />
   </Target>
 
 </Project>

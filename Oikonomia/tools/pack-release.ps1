@@ -29,7 +29,10 @@ param(
     
     
     
-    [switch]$NoDeploy
+    [switch]$NoDeploy,
+    
+    
+    [switch]$AllowSkippedGates
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,6 +48,7 @@ $instSrc  = Join-Path $projRoot 'tools\installer-src'
 function Info($m) { Write-Host ("  " + $m) }
 function Step($m) { Write-Host ("== " + $m) }
 function Warn($m) { Write-Host ("  ! " + $m) -ForegroundColor Yellow }
+function Warn2($m) { Write-Host (" !! " + $m) -ForegroundColor Red }
 function Fail($m) { Write-Host ("[打包失败] " + $m) -ForegroundColor Red; exit 1 }
 
 
@@ -78,8 +82,8 @@ Step "打包 安济艺术 Oikonomia v$Version（模式 $Mode）"
 
 $noDeployDir = Join-Path $env:TEMP ('oi-nodeploy-rel-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 if (-not $SkipBuild) {
-    $dotnet = 'C:\Users\dell\.dotnet\dotnet.exe'
-    if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+    $dotnet = $env:SUZERAIN_DOTNET
+    if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
     $env:DOTNET_ROOT = Split-Path $dotnet -Parent
     Info ("编译中：" + $dotnet + $(if ($NoDeploy) { "（-NoDeploy：产物改投临时目录，**不写游戏目录** ✓）" }
                                               else { "（⚠ 会把 DLL 写进游戏目录的 BepInEx\plugins）" }))
@@ -110,9 +114,13 @@ Info ("DLL 校验通过（含版本串 $Version）：" + [math]::Round((Get-Item
   
   $cfgChk = Join-Path $PSScriptRoot 'check-config-defaults.ps1'
   if (Test-Path $cfgChk) {
-      & powershell -ExecutionPolicy Bypass -File $cfgChk -Dll $dll
-      if ($LASTEXITCODE -ne 0) { Fail "配置默认值里出现本机绝对路径/盘符/用户名 ⇒ 打包中止（见上）✗" }
-      Info "配置默认值检查通过（无本机绝对路径）✓"
+      $cfgArgs = @('-Dll', $dll)
+      if ($AllowSkippedGates) { $cfgArgs += '-AllowSkip' }
+      & powershell -ExecutionPolicy Bypass -File $cfgChk @cfgArgs
+      $cfgRc = $LASTEXITCODE
+      if ($cfgRc -eq 1) { Fail "配置默认值里出现本机绝对路径/盘符/用户名 ⇒ 打包中止（见上）✗" }
+      if ($cfgRc -ne 0) { Fail ("配置默认值检查**未能执行**（exit=" + $cfgRc + "）⇒ 打包中止；确需跳过请加 -AllowSkippedGates ✗") }
+      Info "配置默认值检查通过（无本机绝对路径，已实际扫描）✓"
   } else { Warn2 "找不到 check-config-defaults.ps1 ⇒ 跳过该项检查 ✗" }
 
 
@@ -178,8 +186,55 @@ foreach ($md in $modes) {
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
     Copy-Item $dll (Join-Path $stage 'Oikonomia.dll') -Force
+    
+    
+    
+    $busDll = Join-Path (Split-Path -Parent $dll) 'Suzerain.PatchBus.dll'
+    if (-not (Test-Path $busDll)) { Fail "缺少依赖：$busDll（先构建 _shared\Suzerain.PatchBus）" }
+    Copy-Item $busDll (Join-Path $stage 'Suzerain.PatchBus.dll') -Force
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    $gatePath = Join-Path (Split-Path $projRoot -Parent) 'shared\Suzerain.PatchBus\PatchBusGate.ps1'
+    if (-not (Test-Path -LiteralPath $gatePath)) {
+        Fail ("找不到 PatchBus 代际闸模块：" + $gatePath + " ⇒ 按「仪器无效」中止打包（不在无闸状态下出包）")
+    }
+    . $gatePath
+    try { Assert-PatchBusGeneration -Path $busDll -Where 'Oikonomia pack-release' | Out-Null }
+    catch { Fail $_.Exception.Message }
+
     Copy-Item (Join-Path $projRoot 'README.md') $stage -Force
     Copy-Item (Join-Path $projRoot 'CHANGELOG.md') $stage -Force
+
+    
+    
+    $manifest = Join-Path (Split-Path -Parent $dll) 'Oikonomia.features.json'
+    if (Test-Path $manifest) {
+        Copy-Item $manifest (Join-Path $stage 'Oikonomia.features.json') -Force
+    } else {
+        Write-Warning "未找到 Oikonomia.features.json（$manifest）⇒ 发行包缺少清单，启动自检会告警"
+    }
+    
+    $collector = Join-Path $projRoot 'tools\collect-report.ps1'
+    if (Test-Path $collector) { Copy-Item $collector (Join-Path $stage '收集日志与配置.ps1') -Force }
     Copy-Item $inst $stage -Force
     Copy-Item (Join-Path $instSrc 'install.bat') $stage -Force
 
@@ -217,10 +272,23 @@ foreach ($md in $modes) {
     try {
         $names = $zip.Entries | ForEach-Object { $_.FullName }
 if (Test-Path (Join-Path $stage '先读我.txt')) { $rmBody = [System.IO.File]::ReadAllText((Join-Path $stage '先读我.txt'), [System.Text.Encoding]::UTF8); if ($rmBody.IndexOf('尚未实测') -lt 0) { Warn2 'packed readme lacks the never-run disclaimer ✗' } else { Info '包内说明含『尚未实测』该句 ✓' } }
-	foreach ($need in @('Oikonomia.dll', 'README.md', 'CHANGELOG.md', 'install.ps1', 'install.bat', '先读我.txt')) {
+	foreach ($need in @('Oikonomia.dll', 'Suzerain.PatchBus.dll', 'README.md', 'CHANGELOG.md', 'install.ps1', 'install.bat', '先读我.txt')) {
             if ($names -notcontains $need) { Fail "$md 包缺少 $need" }
         }
         Info ("自检通过：$($names.Count) 个条目；" + [math]::Round((Get-Item $zipPath).Length / 1KB, 1) + " KB -> " + $zipPath)
+        
+        
+        
+        
+        
+        $crossMod = @($names | Where-Object { $_ -match '(?i)(^|[\/])Suzerain_Data[\/]' })
+        if ($crossMod.Count -gt 0) {
+            Warn ("!!! 跨 mod 覆盖告警：本包内含 " + $crossMod.Count + " 个 Suzerain_Data 条目 —— " +
+                  "该目录属于游戏资产，装机会覆盖掉 RoR 等其它 mod 的文件。前 3 个：" + (($crossMod | Select-Object -First 3) -join ' / '))
+            Warn2 ("!!! 若确属有意（例如整合包自带汉化资产），请在此处记录理由；否则应移出 stage。")
+        } else {
+            Info "跨 mod 边界检查：包内无 Suzerain_Data 条目 ✓（不会覆盖游戏资产 / 其它 mod）"
+        }
     } finally { $zip.Dispose() }
     $made += $zipPath
 }

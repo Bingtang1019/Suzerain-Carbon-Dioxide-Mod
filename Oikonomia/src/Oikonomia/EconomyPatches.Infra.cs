@@ -7,24 +7,25 @@ using System.Text;
 using System.Text.RegularExpressions;
 using BepInEx.Logging;
 using HarmonyLib;
+using Suzerain.Shared;
 
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static partial class EconomyPatches
     {
         
@@ -97,9 +98,9 @@ namespace Oikonomia
 
 
         
-        
-        
-        
+
+
+
         private static int ReadIntVar(string varName, int lo, int hi)
         {
             for (int v = lo; v <= hi; v++)
@@ -108,8 +109,8 @@ namespace Oikonomia
         }
 
         
-        
-        
+
+
         private static string HudShownText()
         {
             try
@@ -125,14 +126,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static string RefreshBudgetHud(string why)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return "（DLC 档：Oikonomia 已停止）";
             try
             {
                 var stat = _budgetStat;
@@ -189,10 +191,10 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
+
+
+
+
         private static string GroupNameOf(RuleDef rule)
         {
             if (rule == null) return "";

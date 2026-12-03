@@ -6,89 +6,140 @@ using System.Text;
 using System.Threading;
 using BepInEx.Logging;
 using HarmonyLib;
+using Suzerain.PatchBus;
+using Suzerain.Shared;
 
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static partial class EconomyPatches
     {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerInGameDetail = "Oikonomia.InGameDetail";
+
+        
+        private const int BusPrioInGameDetailObserve = 100;
+
+        
+
+
+
+
+
+        private const int BusPrioInGameDetailAfterStatSetup = 610;
+
+        
+        private const int BusPrioInGameDetailResultWriter = 1000;
+
+        
+
+
+
+        private static string BusResultStr(PatchContext ctx)
+        {
+            try { return ctx == null ? null : ctx.Result as string; }
+            catch { return null; }
+        }
+
         
         
         private static bool _detailPathA;
@@ -112,12 +163,18 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static object _mainTmp;
+        
+
+
+
+
+        private static object _mainTmpStat;
         
         private static object _backupTmp;
         
@@ -143,7 +200,7 @@ namespace Oikonomia
         
 
         
-        
+
         private static int _detailRev;
         private static string _cacheText;                 
         private static bool _cacheValid;
@@ -152,21 +209,21 @@ namespace Oikonomia
         private static int _composeHits;                  
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         internal static void NoteTruncationForDisplay(string capName, int capValue, int written,
             int dropped, string reason, string fixHint)
         {
@@ -176,11 +233,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         internal static string DiagStatusLine()
         {
             
@@ -218,52 +275,70 @@ namespace Oikonomia
             new List<InGameDetailFormat.Entry>();
         private static int _detailTotal;
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static bool _hasSettle;
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         private static bool _preview;
 
         
         private static string _detailMount = "未安装";
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         private static readonly InGameDetailFormat.DetailMergeMemory _mainMerge =
             new InGameDetailFormat.DetailMergeMemory();
 
         
-        
-        
-        
+
+
+
         private static object MergeKey(object fallback)
         {
-            var main = _mainTmp;
-            return main ?? fallback;
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            if (fallback == null) return _mainTmp;
+            try
+            {
+                object slot = Reflect.Prop(fallback, "statTooltipText");
+                if (slot != null) return slot;
+            }
+            catch { }
+            return fallback;
         }
 
         
@@ -273,22 +348,23 @@ namespace Oikonomia
         private const string SlotKeyBackup = "①备用 statTooltipModifierText";
 
         
-        
-        
-        
-        
+
+
+
+
         private static object _hudPanel;
 
         
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         internal static void PublishDetail(int total, IList<InGameDetailFormat.Entry> entries)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 _detailTotal = total;
@@ -309,16 +385,17 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         internal static void PublishPreview(int total, IList<InGameDetailFormat.Entry> entries, string where)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 _detailTotal = total;
@@ -377,21 +454,55 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static bool _quoteLayoutLogged;
         private static float _baseTooltipWidth = -1f;
+        private static bool _quoteLockLogged;
+        
+
+        private static bool _quoteWidthMissLogged;
+        private static bool _wrapLogged;
+        
+        private static bool _widthBasisLogged;
+        private static bool _wealthLineLogged;
+        private static int _wealthWidthLogs;
+        private static string _wealthDetailText = "";
+        private static int _wealthBoxLogs;
+        private static int _wealthDiag;
+        private static int _wealthBranchLogs;
+        private static bool _wealthStatSeen;
+        private static int _heightFixLogged;
+
+        
+        private static int _budgetTextDump;
+        private static string _budgetLastDumpText = null;
+        
+        
+        private static readonly System.Collections.Generic.Dictionary<int, float> _lockedWidths
+            = new System.Collections.Generic.Dictionary<int, float>();
+
+        private static int WidthKey(object tmp)
+        {
+            try { return tmp == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(tmp); }
+            catch { return 0; }
+        }
+
+        
+
+        private static string _vanillaBase;
+        private static string _wealthBase;
 
         
         private static void CaptureBaseTooltipWidth(object tmp)
@@ -425,41 +536,446 @@ namespace Oikonomia
         }
 
         
-        private static void LockQuoteWidth(object tmp)
+        private static DateTime _lastLayoutProbeUtc = DateTime.MinValue;
+        private static int _layoutProbeCount;
+
+        private static void ProbeLayoutReadOnly(object tmp, string why)
         {
             try
             {
-                var prt = TooltipRectOf(tmp);
-                if (prt == null) return;
-                var size = Reflect.Prop(prt, "sizeDelta");
-                if (size == null) return;
-                float x = _baseTooltipWidth > 0f ? _baseTooltipWidth : Convert.ToSingle(Reflect.Prop(size, "x"));
-                float y = Convert.ToSingle(Reflect.Prop(size, "y"));
-                
-                var detailOnly = ComposeDetailCached();
-                var pref = Reflect.Call1(tmp, "GetPreferredValues", detailOnly);
-                if (pref != null)
+                if (!EconomyConfig.QuoteLayoutProbeOn) return;
+                if ((DateTime.UtcNow - _lastLayoutProbeUtc).TotalMilliseconds < 300) return;
+                _lastLayoutProbeUtc = DateTime.UtcNow;
+                _layoutProbeCount++;
+
+                object rt = Reflect.Prop(tmp, "rectTransform");
+                _log.LogInfo("[OI][probe] #" + _layoutProbeCount + " why=" + why
+                    + " align=" + Reflect.Str(Reflect.Prop(tmp, "alignment"))
+                    + " renderedH=" + Reflect.Str(Reflect.Prop(tmp, "renderedHeight"))
+                    + " preferredH=" + Reflect.Str(Reflect.Prop(tmp, "preferredHeight"))
+                    + " fontSize=" + Reflect.Str(Reflect.Prop(tmp, "fontSize"))
+                    + " enableAutoSizing=" + Reflect.Str(Reflect.Prop(tmp, "enableAutoSizing")));
+                _log.LogInfo("[OI][probe]   tmpRect: anchorMin=" + Reflect.Str(Reflect.Prop(rt, "anchorMin"))
+                    + " anchorMax=" + Reflect.Str(Reflect.Prop(rt, "anchorMax"))
+                    + " pivot=" + Reflect.Str(Reflect.Prop(rt, "pivot"))
+                    + " sizeDelta=" + Reflect.Str(Reflect.Prop(rt, "sizeDelta"))
+                    + " rect=" + Reflect.Str(Reflect.Prop(rt, "rect")));
+
+                Type imgType = ResolveType("UnityEngine.UI.Image") as Type;
+                Type fitType = ResolveType("UnityEngine.UI.ContentSizeFitter") as Type;
+                Type vlgType = ResolveType("UnityEngine.UI.VerticalLayoutGroup") as Type;
+                Type leType = ResolveType("UnityEngine.UI.LayoutElement") as Type;
+
+                object cur = rt;
+                for (int d = 0; d < 6 && cur != null; d++)
                 {
-                    float pw = Convert.ToSingle(Reflect.Prop(pref, "x"));
-                    
-                    if (pw > 0f) x = (pw + 24f) * 1.5f * 0.85f * 1.2f;
-                    _log.LogInfo("[OI][ui][quote] 纯明细首选宽度=" + pw + " → Tooltip 宽度=" + x + "（1.5×0.85×1.2=1.53）");
+                    object cgo = Reflect.Prop(cur, "gameObject");
+                    object fit = fitType == null || cgo == null ? null : GetComponentGeneric(cgo, fitType);
+                    string fitInfo = "no";
+                    if (fit != null)
+                        fitInfo = "yes(h=" + Reflect.Str(Reflect.Prop(fit, "horizontalFit"))
+                                + ",v=" + Reflect.Str(Reflect.Prop(fit, "verticalFit")) + ")";
+                    _log.LogInfo("[OI][probe]   anc[" + d + "] name=" + Reflect.Str(Reflect.Prop(cur, "name"))
+                        + " image=" + (imgType != null && cgo != null && GetComponentGeneric(cgo, imgType) != null ? "yes" : "no")
+                        + " fitter=" + fitInfo
+                        + " vlg=" + (vlgType != null && cgo != null && GetComponentGeneric(cgo, vlgType) != null ? "yes" : "no")
+                        + " layoutElem=" + (leType != null && cgo != null && GetComponentGeneric(cgo, leType) != null ? "yes" : "no")
+                        + " sizeDelta=" + Reflect.Str(Reflect.Prop(cur, "sizeDelta"))
+                        + " rect=" + Reflect.Str(Reflect.Prop(cur, "rect")));
+                    cur = Reflect.Prop(cur, "parent");
                 }
-                var go = Reflect.Prop(prt, "gameObject");
-                var fitType = ResolveType("UnityEngine.UI.ContentSizeFitter");
-                var fit = fitType == null || go == null ? null : GetComponentGeneric(go, fitType);
-                if (fit != null) Reflect.SetPropOrField(fit, "horizontalFit", 0); 
-                object locked = Activator.CreateInstance(size.GetType(), new object[] { x, y });
-                if (Reflect.SetPropOrField(prt, "sizeDelta", locked))
-                    _log.LogInfo("[OI][ui][quote] Tooltip 宽度锁定=" + x + "，高度=" + y);
             }
-            catch (Exception e) { _log.LogWarning("[OI][ui][quote] 宽度锁定失败：" + e.Message); }
+            catch (Exception e) { _log.LogWarning("[OI][probe] 失败：" + e.Message); }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+        
+        
+        private static object _layoutReadyTmp;
+        private static bool _layoutReady;
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        private static object _pendingFixRt;
+        private static float _pendingFixH;
+        private static int _lateFixApplied;
+
+        
+
+        private static void ApplyPendingHeightFix()
+        {
+            try
+            {
+                object rt = _pendingFixRt;
+                float want = _pendingFixH;
+                if (rt == null || want <= 1f) return;
+                var sz = Reflect.Prop(rt, "sizeDelta");
+                if (sz == null) return;
+                float x = Reflect.ToFloat(Reflect.Prop(sz, "x"));
+                float h = Reflect.ToFloat(Reflect.Prop(sz, "y"));
+                if (Math.Abs(h - want) < 1f) return;
+                object sized = Activator.CreateInstance(sz.GetType(), new object[] { x, want });
+                if (Reflect.SetPropOrField(rt, "sizeDelta", sized))
+                {
+                    _lateFixApplied++;
+                    if (_lateFixApplied <= 8)
+                        _log.LogInfo("[OI][ui][quote] 渲染前补高#" + _lateFixApplied
+                            + "：" + h.ToString("0.0") + " → " + want.ToString("0.0"));
+                }
+            }
+            catch { }
+        }
+
+        
+
+
+        private static void EnsureTooltipHugsContent(object tmp)
+        {
+            try
+            {
+                Type imgType = ResolveUILoose("UnityEngine.UI.Image", "Image");
+                Type fitType = ResolveUILoose("UnityEngine.UI.ContentSizeFitter", "ContentSizeFitter");
+                Type vlgType = ResolveUILoose("UnityEngine.UI.VerticalLayoutGroup", "VerticalLayoutGroup");
+                Type leType = ResolveUILoose("UnityEngine.UI.LayoutElement", "LayoutElement");
+
+                float prefH = Reflect.ToFloat(Reflect.Prop(tmp, "preferredHeight"));
+                if (prefH <= 1f) return;
+
+
+
+                object rt = Reflect.Prop(tmp, "rectTransform");
+                object cur = rt;
+                for (int d = 0; d < 8 && cur != null; d++)
+                {
+                    object cgo = Reflect.Prop(cur, "gameObject");
+                    object img = imgType == null || cgo == null ? null : GetComponentGeneric(cgo, imgType);
+                    if (img == null) { cur = Reflect.Prop(cur, "parent"); continue; }
+
+                    
+                    object fit = fitType == null || cgo == null ? null : GetComponentGeneric(cgo, fitType);
+                    string fitLog = "无CSF";
+                    if (fit != null)
+                    {
+                        Reflect.SetPropOrField(fit, "horizontalFit", 0);   
+                        Reflect.SetPropOrField(fit, "verticalFit", 1);     
+                        fitLog = "CSF h=" + Reflect.Str(Reflect.Prop(fit, "horizontalFit"))
+                               + ",v=" + Reflect.Str(Reflect.Prop(fit, "verticalFit"));
+                    }
+                    object vlg = vlgType == null || cgo == null ? null : GetComponentGeneric(cgo, vlgType);
+                    string vlgLog = "无VLG";
+                    if (vlg != null)
+                    {
+                        Reflect.SetPropOrField(vlg, "childControlHeight", true);
+                        Reflect.SetPropOrField(vlg, "childForceExpandHeight", false);
+                        vlgLog = "VLG control=" + Reflect.Str(Reflect.Prop(vlg, "childControlHeight"))
+                               + ",expand=" + Reflect.Str(Reflect.Prop(vlg, "childForceExpandHeight"));
+                    }
+
+                    
+                    object textGo = Reflect.Prop(rt, "gameObject");
+                    object le = leType == null || textGo == null ? null : GetComponentGeneric(textGo, leType);
+                    bool leAdded = false;
+                    if (le == null && leType != null && textGo != null)
+                    {
+                        le = Reflect.Call1(textGo, "AddComponent", leType);
+                        leAdded = le != null;
+                    }
+                    string leLog = "LayoutElement ✗";
+                    if (le != null)
+                    {
+                        Reflect.SetPropOrField(le, "preferredHeight", prefH + 16f);
+                        Reflect.SetPropOrField(le, "flexibleHeight", 0f);
+                        leLog = "LayoutElement preferredH=" + Reflect.Str(Reflect.Prop(le, "preferredHeight"))
+                              + (leAdded ? "（新建）" : "（已有）");
+                    }
+
+                    var sz = Reflect.Prop(cur, "sizeDelta");
+                    float h = sz == null ? -1f : Reflect.ToFloat(Reflect.Prop(sz, "y"));
+                    if (_heightFixLogged < 8)
+                    {
+                        _heightFixLogged++;
+                        _log.LogInfo("[OI][ui][quote] 布局配置#" + _heightFixLogged
+                            + " 背景=" + Reflect.Str(Reflect.Prop(cur, "name")) + "(d=" + d + ")"
+                            + " 当前高=" + h.ToString("0.0") + " 内容首选高=" + prefH.ToString("0.0")
+                            + "｜" + fitLog + "｜" + vlgLog + "｜" + leLog);
+                    }
+
+                    
+                    
+                    _pendingFixRt = cur;
+                    _pendingFixH = prefH + 16f;
+                    var szW = Reflect.Prop(cur, "sizeDelta");
+                    if (szW != null)
+                    {
+                        float xW = Reflect.ToFloat(Reflect.Prop(szW, "x"));
+                        object wantW = Activator.CreateInstance(szW.GetType(), new object[] { xW, prefH + 16f });
+                        Reflect.SetPropOrField(cur, "sizeDelta", wantW);
+                    }
+                    var szAfter = Reflect.Prop(cur, "sizeDelta");
+                    float hAfter = szAfter == null ? -1f : Reflect.ToFloat(Reflect.Prop(szAfter, "y"));
+                    _log.LogInfo("[OI][ui][quote] 布局配置完成：背景高回读=" + hAfter.ToString("0.0")
+                        + "（内容首选高=" + prefH.ToString("0.0") + "）");
+                    return;
+                }
+            }
+            catch (Exception e) { _log.LogWarning("[OI][ui][quote] 布局配置失败：" + e.Message); }
+        }
+
+        private static bool ExpandVisibleBackgroundHeight(object tmp, float wantH, out string where)
+        {
+            where = "?";
+            try
+            {
+                Type imgType = ResolveType("UnityEngine.UI.Image") as Type;
+                Type rtType = ResolveType("UnityEngine.RectTransform");
+                object rt = Reflect.Prop(tmp, "rectTransform");
+                object cur = rt;
+                for (int d = 0; d < 8 && cur != null; d++)
+                {
+                    object cgo = Reflect.Prop(cur, "gameObject");
+                    object img = imgType == null || cgo == null ? null : GetComponentGeneric(cgo, imgType);
+                    if (img != null)
+                    {
+                        
+                        
+                        Type fitType = ResolveType("UnityEngine.UI.ContentSizeFitter") as Type;
+                        object fit = fitType == null || cgo == null ? null : GetComponentGeneric(cgo, fitType);
+                        string fitBefore = "no";
+                        if (fit != null)
+                        {
+                            fitBefore = "h=" + Reflect.Str(Reflect.Prop(fit, "horizontalFit"))
+                                      + ",v=" + Reflect.Str(Reflect.Prop(fit, "verticalFit"));
+                            Reflect.SetPropOrField(fit, "horizontalFit", 0);
+                            Reflect.SetPropOrField(fit, "verticalFit", 0);
+                        }
+                        var sz = Reflect.Prop(cur, "sizeDelta");
+                        if (sz == null) continue;
+                        float x = Reflect.ToFloat(Reflect.Prop(sz, "x"));
+                        object want = Activator.CreateInstance(sz.GetType(), new object[] { x, wantH });
+                        bool ok = Reflect.SetPropOrField(cur, "sizeDelta", want);
+                        var back = Reflect.Prop(cur, "sizeDelta");
+                        float hy = back == null ? -1f : Reflect.ToFloat(Reflect.Prop(back, "y"));
+                        where = Reflect.Str(Reflect.Prop(cur, "name")) + " d=" + d
+                            + " fitter[" + fitBefore + "→0,0]" + " 写=" + ok
+                            + " 回读高=" + hy.ToString("0.0");
+                        return ok && Math.Abs(hy - wantH) < 1f;
+                    }
+                    cur = Reflect.Prop(cur, "parent");
+                }
+                where = "未找到带 Image 的祖先";
+                return false;
+            }
+            catch (Exception e) { where = "异常:" + e.Message; return false; }
         }
 
         
         
         
         
+        private static readonly Dictionary<string, Type> _uiTypeCache = new Dictionary<string, Type>(StringComparer.Ordinal);
+
+        private static Type ResolveUILoose(string full, string simple)
+        {
+            string key = full + "|" + simple;
+            Type hit;
+            if (_uiTypeCache.TryGetValue(key, out hit) && hit != null) return hit;
+            Type t = ResolveType(full);
+            string how = t == null ? "" : "全名";
+            if (t == null && !string.IsNullOrEmpty(simple))
+            {
+                foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    try
+                    {
+                        foreach (var ty in a.GetTypes())
+                        {
+                            if (ty != null && ty.Name == simple) { t = ty; how = "简单名@" + a.GetName().Name; break; }
+                        }
+                    }
+                    catch { }
+                    if (t != null) break;
+                }
+            }
+            _uiTypeCache[key] = t;
+            _log.LogInfo("[OI][type] " + full + " ⇒ " + (t == null ? "未解析 ✗" : how + " = " + t.FullName));
+            return t;
+        }
+
+        
+
+
+
+
+        private static void LockQuoteWidth(object tmp, string fullText = null)
+        {
+            try
+            {
+                var prt = TooltipRectOf(tmp);
+                if (prt == null) { FailOnce(ref _quoteWidthMissLogged, "tooltip RectTransform", "[OI][ui][quote] ✘ 宽度锁定跳过：找不到 tooltip 的 RectTransform（父物体链断了）"); return; }
+                var size = Reflect.Prop(prt, "sizeDelta");
+                if (size == null) { FailOnce(ref _quoteWidthMissLogged, "tooltip sizeDelta", "[OI][ui][quote] ✘ 宽度锁定跳过：RectTransform 上没有 sizeDelta"); return; }
+                
+                
+                EnableTooltipWrap(tmp);
+                string composed = fullText ?? ComposeBudgetBlocks();
+                
+                float x = _baseTooltipWidth > 0f ? _baseTooltipWidth : Convert.ToSingle(Reflect.Prop(size, "x"));
+                
+                
+                float y = Convert.ToSingle(Reflect.Prop(size, "y"));
+                try
+                {
+                    string fullTextForHeight = composed;
+                    var prefY = string.IsNullOrEmpty(fullTextForHeight) ? null : Reflect.Call1(tmp, "GetPreferredValues", fullTextForHeight);
+                    if (prefY != null)
+                    {
+                        float ph = Convert.ToSingle(Reflect.Prop(prefY, "y"));
+                        if (ph > 0f) y = ph + 16f;
+                    }
+                }
+                catch { }
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                string basis = string.IsNullOrEmpty(composed) ? ComposeDetailCached() : composed;
+                
+                
+                int wk = WidthKey(tmp);
+                wk = unchecked(wk * 397 ^ (basis == null ? 0 : basis.Length));
+                float lockedW;
+                if (_lockedWidths.TryGetValue(wk, out lockedW) && lockedW > 0f)
+                {
+                    x = lockedW;
+                }
+                else
+                {
+                    float computed = 0f;
+                    try
+                    {
+                        var pref = Reflect.Call1(tmp, "GetPreferredValues", basis);
+                        if (pref != null)
+                        {
+                            float pw = Convert.ToSingle(Reflect.Prop(pref, "x"));
+                            if (pw > 0f) computed = (pw + 24f) * 1.40f;   
+                        }
+                    }
+                    catch { }
+                    float cfgMax = EconomyConfig.WealthTooltipWidthOn;
+                    if (computed > 0f && cfgMax > 0f) x = Math.Min(computed, cfgMax);
+                    else if (computed > 0f) x = computed;
+                    else if (cfgMax > 0f) x = cfgMax;      
+                    if (x > 0f) _lockedWidths[wk] = x;
+                    if (!_widthBasisLogged)
+                    {
+                        _widthBasisLogged = true;
+                        _log.LogInfo("[OI][ui][quote] 宽度来源：现算=" + computed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                            + " 上限(cfg)=" + cfgMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                            + " ⇒ 采用=" + x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                    }
+                }
+                var go = Reflect.Prop(prt, "gameObject");
+                var fitType = ResolveType("UnityEngine.UI.ContentSizeFitter");
+                var fit = fitType == null || go == null ? null : GetComponentGeneric(go, fitType);
+                bool fitOk = false;
+                if (fit != null) fitOk = Reflect.SetPropOrField(fit, "horizontalFit", 0);   
+                object locked = Activator.CreateInstance(size.GetType(), new object[] { x, y });
+                bool wrote = Reflect.SetPropOrField(prt, "sizeDelta", locked);
+                if (!wrote)
+                {
+                    FailOnce(ref _quoteWidthMissLogged, "tooltip sizeDelta 写入",
+                        "[OI][ui][quote] ✘ 宽度锁定失败：写入 sizeDelta 返回 false（x=" + x + " y=" + y + "）⇒ 引文长行会溢出");
+                }
+                else if (!_quoteLockLogged)
+                {
+                    _quoteLockLogged = true;
+                    _log.LogInfo("[OI][ui][quote] Tooltip 宽度锁定=" + x + "，高度保留=" + y
+                        + "（2.11.5 行为）｜ ContentSizeFitter.horizontalFit 已解除=" + fitOk
+                        + (fit == null ? "（没有 ContentSizeFitter）" : ""));
+                }
+            }
+            catch (Exception e) { _log.LogWarning("[OI][ui][quote] 宽度锁定失败：" + e.Message); }
+        }
+
+        
+
+
+
+
+
+        private static void EnableTooltipWrap(object tmp)
+        {
+            try
+            {
+                if (tmp == null) return;
+                object cur = Reflect.Prop(tmp, "enableWordWrapping");
+                if (cur != null)
+                {
+                    
+                    
+                    bool already = false;
+                    try { already = Convert.ToBoolean(cur); } catch { }
+                    if (already)
+                    {
+                        if (!_wrapLogged) { _wrapLogged = true; _log.LogInfo("[OI][ui][quote] 换行：本来就是开的（enableWordWrapping=true），无需设置"); }
+                        return;
+                    }
+                    bool ok = Reflect.SetPropOrField(tmp, "enableWordWrapping", true);
+                    if (!_wrapLogged)
+                    {
+                        _wrapLogged = true;
+                        if (ok) _log.LogInfo("[OI][ui][quote] ✓ 已开启 tooltip 自动换行（enableWordWrapping=true）");
+                        else _log.LogWarning("[OI][ui][quote] ✘ 自动换行设置失败（enableWordWrapping 写不进去）⇒ 长行仍可能溢出");
+                    }
+                    return;
+                }
+                bool ok2 = Reflect.SetPropOrField(tmp, "textWrappingMode", 1);
+                if (!_wrapLogged)
+                {
+                    _wrapLogged = true;
+                    if (ok2) _log.LogInfo("[OI][ui][quote] ✓ 已开启 tooltip 自动换行（textWrappingMode=Normal）");
+                    else _log.LogWarning("[OI][ui][quote] ✘ 自动换行设置失败（没有 enableWordWrapping，textWrappingMode 也写不进去）");
+                }
+            }
+            catch { }
+        }
+
+        
+
+
+
         private static bool TmpActive(object tmp)
         {
             try { return Reflect.ToBool(Reflect.Prop(Reflect.Prop(tmp, "gameObject"), "activeInHierarchy")); }
@@ -584,7 +1100,10 @@ namespace Oikonomia
                 if (visible != null) tmp = visible;
                 string full = Reflect.Str(Reflect.Prop(tmp, "text")) ?? "";
                 if (full.IndexOf(stable, StringComparison.Ordinal) < 0) return;
-                string key = _quoteCacheKey + "|" + stable;
+                
+                
+                
+                string key = QuoteAnimation.Name(_lastQuoteEffect) + "|" + stable;
                 if (string.Equals(key, _quoteAnimKey, StringComparison.Ordinal)) return;
 
                 StopQuoteAnimation();
@@ -595,7 +1114,12 @@ namespace Oikonomia
                     _quoteAnimStable = stable;
                     _quoteAnimKey = key;
                     _quoteAnimFrame = 0;
-                    _quoteAnimTotal = QuoteAnimation.FrameCount(_lastQuoteEffect);
+                    _quoteAnimEffect = _lastQuoteEffect;                      
+                    _quoteAnimTotal = QuoteAnimation.FrameCount(_quoteAnimEffect);
+                    _twPhaseStartUtc = DateTime.UtcNow;                       
+                    _twLastShown = -1;
+                    _twLastCursor = true;
+                    _twCycleIndex = 0;
                     _quoteAnimActive = true;
                     _quoteAnimGen++;
                     _quoteAnimNext = DateTime.UtcNow.AddMilliseconds(60);
@@ -603,9 +1127,9 @@ namespace Oikonomia
                     _quoteTickFrame = 0;
                     _quoteSwitchCount = 0;
                     EnsureQuoteTicker();
-                    _log.LogInfo("[OI][ui][quote] anim=" + QuoteAnimation.Name(_lastQuoteEffect)
+                    _log.LogInfo("[OI][ui][quote] anim=" + QuoteAnimation.Name(_quoteAnimEffect)
                         + " frames=" + _quoteAnimTotal + " start#" + _quoteAnimStarts);
-                    QuoteAnimProbe.Line("start#" + _quoteAnimStarts + " effect=" + QuoteAnimation.Name(_lastQuoteEffect)
+                    QuoteAnimProbe.Line("start#" + _quoteAnimStarts + " effect=" + QuoteAnimation.Name(_quoteAnimEffect)
                         + " frames=" + _quoteAnimTotal + " fullLen=" + full.Length
                         + " fullHash=" + QuoteAnimProbe.Hash(full) + " stableLen=" + stable.Length
                         + " stableHash=" + QuoteAnimProbe.Hash(stable));
@@ -661,11 +1185,13 @@ namespace Oikonomia
                     _log.LogWarning("[OI][ui][quote] ticker: 找不到 EventSystem.Update");
                     return;
                 }
-                var mi = typeof(EconomyPatches).GetMethod("Post_QuoteFrameTick",
-                    BindingFlags.Static | BindingFlags.NonPublic);
-                if (mi == null) return;
+                
+                
+                
+                
                 var h = new Harmony("com.dell.suzerain.oikonomia.quote.ticker");
-                h.Patch(update, postfix: new HarmonyMethod(mi));
+                BusPost(h, BusOwnerInGameDetail, update, BusPrioInGameDetailObserve,
+                    ctx => Post_QuoteFrameTick());
                 _quoteTickerHooked = true;
                 _log.LogInfo("[OI][ui][quote] ticker=EventSystem.Update（10帧/动效，150帧/换条）");
                 QuoteAnimProbe.Line("ticker hooked=EventSystem.Update");
@@ -675,6 +1201,48 @@ namespace Oikonomia
                 _log.LogWarning("[OI][ui][quote] ticker EventSystem 失败：" + e.Message);
                 QuoteAnimProbe.Line("ticker EventSystem failed: " + e.Message);
             }
+        }
+
+        private static bool _lateHookTried;
+
+        
+
+
+
+
+        private static void EnsureLateLayoutHook()
+        {
+            if (_lateHookTried) return;
+            _lateHookTried = true;
+            try
+            {
+                var t = ResolveUILoose("TMPro.TextMeshProUGUI", "TextMeshProUGUI");
+                var m = t == null ? null : t.GetMethod("OnPreRenderCanvas",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (m == null)
+                {
+                    _log.LogWarning("[OI][ui][quote] 渲染前补高：找不到 OnPreRenderCanvas");
+                    return;
+                }
+                
+                
+                
+                
+                
+                
+                
+                
+                var h = new Harmony("com.dell.suzerain.oikonomia.quote.latefix");
+                BusPost(h, BusOwnerInGameDetail, m, BusPrioInGameDetailObserve,
+                    ctx => Post_ApplyPendingHeight());
+                _log.LogInfo("[OI][ui][quote] 渲染前补高已挂载：" + t.FullName + ".OnPreRenderCanvas");
+            }
+            catch (Exception e) { _log.LogWarning("[OI][ui][quote] 渲染前补高挂载失败：" + e.Message); }
+        }
+
+        private static void Post_ApplyPendingHeight()
+        {
+            ApplyPendingHeightFix();
         }
 
         private static void Post_QuoteFrameTick()
@@ -745,6 +1313,12 @@ namespace Oikonomia
                     return;
                 }
                 if (!_quoteAnimActive) return;
+                
+                if (_quoteAnimEffect == QuoteEffect.Typewriter)
+                {
+                    AdvanceTypewriterTick();
+                    return;
+                }
                 _quoteTickFrame++;
                 bool bodyStep = QuoteAnimation.BodyAdvanceAt(_quoteTickFrame);
                 if (_quoteTickFrame < 3 || bodyStep)
@@ -764,6 +1338,199 @@ namespace Oikonomia
         }
 
         
+        
+        
+        private static int _twLastShown = -1;
+        private static bool _twLastCursor = true;
+        private static long _twCycleIndex;
+        
+
+
+
+
+        private static DateTime _twPhaseStartUtc;
+
+        private static void AdvanceTypewriterTick()
+        {
+            try
+            {
+                string full, stable, plain;
+                int tick;
+                object tmp;
+                lock (_quoteAnimLock)
+                {
+                    if (!_quoteAnimActive) return;
+                    full = _quoteAnimFull;
+                    stable = _quoteAnimStable;
+                    plain = _lastQuotePlain;
+                    tmp = _quoteAnimTmp;
+                    
+                    tick = (int)((DateTime.UtcNow - _twPhaseStartUtc).TotalMilliseconds / (1000.0 / 60.0));
+                }
+                if (tmp == null || string.IsNullOrEmpty(plain) || string.IsNullOrEmpty(stable))
+                {
+                    StopQuoteAnimation();
+                    return;
+                }
+
+
+                int cf = EconomyConfig.TypewriterCharFramesOn;                       
+                int hf = EconomyConfig.TypewriterHoldFramesOn;                       
+                
+                
+                
+                int typeLen = plain.Length;
+                int phase = QuoteAnimation.TypewriterPhaseFrames(typeLen, cf, hf);   
+                int cycle = phase * 2;
+                int t = tick % cycle;
+                
+                long cycleIndex = cycle <= 0 ? 0 : (tick / cycle);
+                if (cycleIndex != _twCycleIndex)
+                {
+                    _twCycleIndex = cycleIndex;
+                    NextQuoteVariantDirect();
+                    return;
+                }
+
+                bool reverse = t >= phase;
+                int inPhase = reverse ? t - phase : t;
+                int shown = QuoteAnimation.TypewriterShown(typeLen, t, cf, hf);
+
+                
+                bool holding = shown >= typeLen && t < phase;
+                int typeFrames = typeLen * cf;
+                int holdTick = t - typeFrames;
+                bool cursorOn = !holding || QuoteAnimation.TypewriterCursorBlink(holdTick);
+                
+                
+                if (shown == _twLastShown && cursorOn == _twLastCursor && tick > 1) return;
+                
+                
+                
+                
+                
+                
+                double indentPct2 = EconomyConfig.QuotesIndentPercentOn;
+                string rendered = holding
+                    ? QuoteAnimation.LeftBlock(QuoteAnimation.TypewriterFrame(plain, shown, true), indentPct2)
+                    : QuoteAnimation.LeftBlock(QuoteAnimation.TypewriterFrame(plain, shown, cursorOn), indentPct2);
+                
+                string text = (holding && !cursorOn) ? full : full.Replace(stable, rendered);
+                if (WriteQuoteFrame(tmp, text))
+                {
+                    _twLastShown = shown;
+                    _twLastCursor = cursorOn;
+                    if (shown == 0 || shown == plain.Length || inPhase % 60 == 0 || _twLogCount < 6)
+                    {
+                        _twLogCount++;
+                        _log.LogInfo("[OI][ui][quote] tw " + (reverse ? "back" : "fwd")
+                            + " t=" + inPhase + "/" + phase + " shown=" + shown + "/" + plain.Length);
+                    }
+                }
+            }
+            catch { StopQuoteAnimation(); }
+        }
+
+        private static int _twLogCount;
+        
+        
+        
+        
+        
+        private static bool _quoteNextNullLogged;    
+        private static bool _quoteNextOwnerLogged;   
+        private static bool _quoteNextEmptyLogged;   
+
+        
+        private static void NextQuoteVariantDirect()
+        {
+            try
+            {
+                object tmp;
+                lock (_quoteAnimLock) { tmp = _quoteAnimTmp; }
+                if (tmp == null)
+                {
+                    
+                    if (!_quoteNextNullLogged)
+                    {
+                        _quoteNextNullLogged = true;
+                        _log.LogInfo("[OI][ui][quote] next✘ tmp==null");
+                    }
+                    StopQuoteAnimation();
+                    return;
+                }
+                
+                
+                
+                
+                if (_mainTmpStat != null && !ReferenceEquals(_mainTmpStat, _budgetStat))
+                {
+                    
+                    
+                    
+                    
+                    if (!_quoteNextOwnerLogged)
+                    {
+                        _quoteNextOwnerLogged = true;
+                        _log.LogInfo("[OI][ui][quote] next✘ owner≠budget  main="
+                            + (StatNameOf(_mainTmpStat) ?? "(未取到)")
+                            + " budget=" + (StatNameOf(_budgetStat) ?? "(未取到)")
+                            + " same=" + ReferenceEquals(_mainTmpStat, _budgetStat)
+                            + " budgetNull=" + (_budgetStat == null));
+                    }
+                    StopQuoteAnimation();
+                    return;
+                }
+                _quoteVariant = (_quoteVariant + 1) % 3;
+                _quoteCacheKey = "";
+                _quoteCacheText = "";
+                _quoteNextRead = DateTime.MinValue;
+                
+                
+                string nextFull = ComposeBudgetBlocks();
+                string nextStable = _lastQuoteStyled;
+                if (!string.IsNullOrEmpty(_quoteAnimFull) && !string.IsNullOrEmpty(_quoteAnimStable)
+                    && !string.IsNullOrEmpty(nextStable))
+                {
+                    string swapped = _quoteAnimFull.Replace(_quoteAnimStable, nextStable);
+                    if (!string.IsNullOrEmpty(swapped)) nextFull = swapped;
+                }
+                if (string.IsNullOrEmpty(nextFull) || string.IsNullOrEmpty(nextStable))
+                {
+                    
+                    
+                    
+                    if (!_quoteNextEmptyLogged)
+                    {
+                        _quoteNextEmptyLogged = true;
+                        _log.LogInfo("[OI][ui][quote] next✘ empty  nextFull="
+                            + (nextFull == null ? -1 : nextFull.Length)
+                            + " nextStable=" + (nextStable == null ? -1 : nextStable.Length));
+                    }
+                    StopQuoteAnimation();
+                    return;
+                }
+                WriteQuoteFrame(tmp, nextFull);
+                lock (_quoteAnimLock)
+                {
+                    _quoteAnimFull = nextFull;
+                    _quoteAnimStable = nextStable;
+                    _quoteAnimEffect = _lastQuoteEffect;
+                    _quoteAnimTotal = QuoteAnimation.FrameCount(_quoteAnimEffect);
+                    _quoteAnimFrame = 0;
+                    _quoteTickFrame = 0;
+                    _twPhaseStartUtc = DateTime.UtcNow;
+                    _twLastShown = -1;
+                    _twLastCursor = true;
+                    _twCycleIndex = 0;
+                    _quoteAnimKey = QuoteAnimation.Name(_quoteAnimEffect) + "|" + nextStable;
+                }
+                _log.LogInfo("[OI][ui][quote] tw next variant=" + _quoteVariant
+                    + " effect=" + QuoteAnimation.Name(_quoteAnimEffect));
+            }
+            catch { StopQuoteAnimation(); }
+        }
+        
         private static void AdvanceQuoteAnimationStep()
         {
             string full, stable, plain;
@@ -776,7 +1543,7 @@ namespace Oikonomia
                 full = _quoteAnimFull;
                 stable = _quoteAnimStable;
                 plain = _lastQuotePlain;
-                effect = _lastQuoteEffect;
+                effect = _quoteAnimEffect;
                 total = _quoteAnimTotal;
                 tmp = _quoteAnimTmp;
                 next = _quoteAnimFrame + 1;
@@ -840,14 +1607,14 @@ namespace Oikonomia
                 case QuoteEffect.Subtle:
                     return "Subtle Breath";
                 default:
-                    return "Fade Out";
+                    return "Typewriter Hand-off";
             }
         }
 
         private static string TransitionText(int frame)
         {
-            if (_quoteTransitionEffect == QuoteEffect.Fade)
-                return QuoteAnimation.FadeTransition(_quoteTransitionOldPlain, frame);
+            if (_quoteTransitionEffect == QuoteEffect.Typewriter)
+                return QuoteAnimation.TypewriterTransition(_quoteTransitionOldPlain, frame);
             if (_quoteTransitionEffect == QuoteEffect.Subtle)
                 return QuoteAnimation.SubtleTransition(_quoteTransitionOldPlain, frame);
             return QuoteAnimation.SignalTransition(frame);
@@ -898,14 +1665,15 @@ namespace Oikonomia
                     _quoteAnimStable = nextStable;
                     _quoteAnimTmp = _quoteTransitionTmp;
                     _quoteAnimFrame = 0;
-                    _quoteAnimTotal = QuoteAnimation.FrameCount(_lastQuoteEffect);
+                    _quoteAnimEffect = _lastQuoteEffect;                      
+                    _quoteAnimTotal = QuoteAnimation.FrameCount(_quoteAnimEffect);
                     _quoteAnimActive = true;
                     _quoteTickFrame = 0;
                 }
                 _quoteTransitionActive = false;
                 _quoteTransitionFrame = 0;
                 _log.LogInfo("[OI][ui][quote] variant=" + _quoteVariant + " effect="
-                    + QuoteAnimation.Name(_lastQuoteEffect) + " after transition");
+                    + QuoteAnimation.Name(_quoteAnimEffect) + " after transition");
             }
             catch { StopQuoteAnimation(); }
         }
@@ -927,7 +1695,7 @@ namespace Oikonomia
                     full = _quoteAnimFull;
                     stable = _quoteAnimStable;
                     plain = _lastQuotePlain;
-                    effect = _lastQuoteEffect;
+                    effect = _quoteAnimEffect;
                     total = _quoteAnimTotal;
                     tmp = _quoteAnimTmp;
                     next = _quoteAnimFrame + 1;
@@ -960,13 +1728,14 @@ namespace Oikonomia
                         _quoteAnimFull = nextFull;
                         _quoteAnimStable = nextStable;
                         _quoteAnimFrame = 0;
-                        _quoteAnimTotal = QuoteAnimation.FrameCount(_lastQuoteEffect);
+                        _quoteAnimEffect = _lastQuoteEffect;                 
+                        _quoteAnimTotal = QuoteAnimation.FrameCount(_quoteAnimEffect);
                         _quoteAnimNext = DateTime.UtcNow.AddMilliseconds(60);
-                        _quoteAnimKey = _quoteCacheKey + "|" + nextStable;
+                        _quoteAnimKey = QuoteAnimation.Name(_quoteAnimEffect) + "|" + nextStable;
                         _quoteAnimActive = true;
                     }
                     _log.LogInfo("[OI][ui][quote] anim=next variant=" + _quoteVariant
-                        + " effect=" + QuoteAnimation.Name(_lastQuoteEffect));
+                        + " effect=" + QuoteAnimation.Name(_quoteAnimEffect));
                     return;
                 }
                 string frame = QuoteAnimation.Frame(plain, effect, next, total);
@@ -1004,10 +1773,11 @@ namespace Oikonomia
                 lock (_quoteAnimLock)
                 {
                     if (!_quoteAnimActive || gen != _quoteAnimGen) return;
+                    if (_quoteAnimEffect == QuoteEffect.Typewriter) return;   
                     full = _quoteAnimFull;
                     stable = _quoteAnimStable;
                     total = _quoteAnimTotal;
-                    effect = _lastQuoteEffect;
+                    effect = _quoteAnimEffect;
                     plain = _lastQuotePlain;
                     tmp = _quoteAnimTmp;
                     next = _quoteAnimFrame + 1;
@@ -1029,6 +1799,38 @@ namespace Oikonomia
                 lock (_quoteAnimLock) { _quoteAnimFrame = next; }
             }
             catch { StopQuoteAnimation(); }
+        }
+
+        
+        
+        
+        
+        private static string _twIndentKey;
+        private static double _twIndentPct;
+
+        private static double MeasureCenteredIndent(object tmp, string plainLine, string blockText)
+        {
+            try
+            {
+                if (tmp == null || string.IsNullOrEmpty(blockText)) return 0;
+                string key = blockText.Length + "|" + blockText.GetHashCode() + "|" + plainLine;
+                if (string.Equals(key, _twIndentKey, StringComparison.Ordinal)) return _twIndentPct;
+
+                var v2 = Reflect.Call1(tmp, "GetPreferredValues", blockText);
+                var rect = Reflect.Prop(tmp, "rectTransform");
+                var r2 = rect == null ? null : Reflect.Prop(rect, "rect");
+                if (v2 == null || r2 == null) return 0;
+                float blockW = Reflect.ToFloat(Reflect.Prop(v2, "x"));
+                float areaW = Reflect.ToFloat(Reflect.Prop(r2, "width"));
+                if (areaW <= 1f || blockW <= 1f) return 0;
+                double margin = (areaW - blockW) / 2.0;
+                if (margin < 0) margin = 0;
+                double pct = margin / areaW * 100.0;
+                _twIndentKey = key;
+                _twIndentPct = pct;
+                return pct;
+            }
+            catch { return 0; }
         }
 
         private static bool WriteQuoteFrame(object tmp, string text)
@@ -1198,8 +2000,19 @@ namespace Oikonomia
 
         private static string _lastQuotePlain = "";
         private static string _lastQuoteStyled = "";
-        private static QuoteEffect _lastQuoteEffect = QuoteEffect.Fade;
+        private static QuoteEffect _lastQuoteEffect = QuoteEffect.Typewriter;
+        
+
+
+
+
+
+        private static QuoteEffect _quoteAnimEffect = QuoteEffect.Typewriter;
         private static string _quoteBaseKey = "";
+        
+        private static string _quotePinCell = "";
+        private static DateTime _quotePinAt = DateTime.MinValue;
+        private static int _quotePinTurn = int.MinValue;
         private static int _quoteVariant;
         private static DateTime _quoteAnimNext = DateTime.MinValue;
 
@@ -1232,9 +2045,9 @@ namespace Oikonomia
         private static int _quoteSwitchCount;
 
         
-        
-        
-        
+
+
+
         private static List<string> ActiveEmergencyTags()
         {
             var tags = new List<string>();
@@ -1270,19 +2083,46 @@ namespace Oikonomia
                 var activeTags = ActiveEmergencyTags();
                 var emergency = EmergencyQuoteSelector.Select(activeTags);
                 string emergencyId = emergency == null ? "" : emergency.Id;
-                string baseKey = min + "|" + max + "|" + budget + "|" + _detailTotal + "|" + turn
-                    + "|" + emergencyId;
-                if (!string.Equals(baseKey, _quoteBaseKey, StringComparison.Ordinal))
+                
+                
+                
+                
+                
+                
+                double ratioNow = BudgetQuoteMatrix.Ratio(budget, min, max);
+                string xBandNow = BudgetQuoteMatrix.XBand(ratioNow);
+                string yBandNow = BudgetQuoteMatrix.YBand(_detailTotal);
+                
+                if (turn != _quotePinTurn)
                 {
-                    _quoteBaseKey = baseKey;
-                    _quoteVariant = 0;
+                    _quotePinTurn = turn;
+                    _quotePinCell = "";
                 }
+                string liveCell = xBandNow + "_" + yBandNow;
+                if (string.IsNullOrEmpty(_quotePinCell)
+                    || (DateTime.UtcNow - _quotePinAt).TotalSeconds > 30)
+                {
+                    _quotePinCell = liveCell;
+                    _quotePinAt = DateTime.UtcNow;
+                }
+                int cut = _quotePinCell.IndexOf('_');
+                string pinX = cut > 0 ? _quotePinCell.Substring(0, cut) : xBandNow;
+                string pinY = cut > 0 ? _quotePinCell.Substring(cut + 1) : yBandNow;
+                string cellKey = _quotePinCell + "|" + turn + "|" + emergencyId;
+                
+                
+                
+                if (!string.Equals(cellKey, _quoteBaseKey, StringComparison.Ordinal))
+                {
+                    _quoteBaseKey = cellKey;
+                }
+                
+                string baseKey = cellKey + "|rev" + _detailRev;
                 string key = baseKey + "|" + _quoteVariant;
                 if (string.Equals(key, _quoteCacheKey, StringComparison.Ordinal)) return _quoteCacheText;
 
-                double ratio = BudgetQuoteMatrix.Ratio(budget, min, max);
-                string xBand = BudgetQuoteMatrix.XBand(ratio);
-                string yBand = BudgetQuoteMatrix.YBand(_detailTotal);
+                string xBand = pinX;
+                string yBand = pinY;
                 BudgetQuote q;
                 if (emergency != null)
                 {
@@ -1291,10 +2131,15 @@ namespace Oikonomia
                 }
                 else
                 {
-                    q = BudgetQuoteMatrix.Select(budget, min, max, _detailTotal, turn, _quoteVariant);
-                    _lastQuoteEffect = BudgetQuoteMatrix.EffectForBudget(ratio, _detailTotal);
+                    q = BudgetQuoteMatrix.SelectCell(xBand, yBand, turn, _quoteVariant);
+                    _lastQuoteEffect = QuoteAnimation.ForCell(
+                        BudgetQuoteMatrix.XIndex(xBand), BudgetQuoteMatrix.YIndex(yBand));
+                    
+                    var forced = EconomyConfig.QuotesForcedEffect();
+                    if (forced.HasValue) _lastQuoteEffect = forced.Value;
                 }
-                string text = BudgetQuoteMatrix.Compose(q, EconomyConfig.QuotesAttributedOn);
+                
+                string text = BudgetQuoteMatrix.Compose(q, EconomyConfig.QuotesAttributedOn) + " ";
                 _quoteCacheKey = key;
                 _quoteCacheText = text;
                 _lastQuotePlain = text;
@@ -1302,7 +2147,7 @@ namespace Oikonomia
                 {
                     _quoteLogCount++;
                     _log.LogInfo("[OI][ui][quote] cell=" + xBand + "_" + yBand
-                        + " effect=" + QuoteAnimation.Name(_lastQuoteEffect)
+                        + " effect=" + QuoteAnimation.Name(_quoteAnimEffect)
                         + (emergency == null ? "" : " emergency=" + emergency.Id
                             + " tags=" + EmergencyQuoteSelector.TagList(activeTags))
                         + " budget=" + budget + "/[" + min + "," + max + "]"
@@ -1325,6 +2170,9 @@ namespace Oikonomia
             key.HasSettle = _hasSettle;
             key.PosHex = _riziaPosHex;
             key.NegHex = _riziaNegHex;
+            key.Tier = EconomyPatches.CurrentIndicatorTierForCache();   
+            
+            try { key.TourismTier = EconomyConfig.TourismOn ? ReadTourismTier() : -1; } catch { key.TourismTier = -1; }
 
             if (_cacheValid && _cacheKey.Matches(key))
             {
@@ -1347,10 +2195,10 @@ namespace Oikonomia
         private const string QuoteBlockGap = "\n\n";
 
         
-        
-        
-        
-        
+
+
+
+
         private static string ComposeBudgetBlocks()
         {
             var detail = ComposeDetailCached();
@@ -1359,10 +2207,50 @@ namespace Oikonomia
             if (string.IsNullOrEmpty(quote)) return detail;
             if (detail.Length == 0 && !EconomyConfig.QuotesShowWhenDetailEmptyOn) return detail;
             
-            quote = QuoteAnimation.Stable(quote);
+            string plain = quote;
+            quote = QuoteAnimation.Stable(plain);
+            
             _lastQuoteStyled = quote;
-            return detail.Length == 0 ? quote : detail + QuoteBlockGap + quote;
+            
+            
+            
+            string emitted = QuoteFrameOrStable(plain, quote);
+            return detail.Length == 0 ? emitted : detail + QuoteBlockGap + emitted;
         }
+
+        
+
+
+
+        private static string QuoteFrameOrStable(string plain, string styledStable)
+        {
+            try
+            {
+                if (!_quoteAnimActive || _quoteTransitionActive) return styledStable;
+                int frame, total;
+                QuoteEffect effect;
+                lock (_quoteAnimLock)
+                {
+                    frame = _quoteAnimFrame;
+                    total = _quoteAnimTotal;
+                    effect = _quoteAnimEffect;
+                }
+                if (frame <= 0 || total <= 1 || frame >= total) return styledStable;
+                string rendered = QuoteAnimation.Frame(plain, effect, frame, total);
+                if (string.IsNullOrEmpty(rendered)) return styledStable;
+                _quoteComposeFrameCount++;
+                if (_quoteComposeFrameCount % 200 == 1)
+                {
+                    _log.LogInfo("[OI][ui][quote] compose-frame=" + frame + "/" + total
+                        + " effect=" + QuoteAnimation.Name(effect)
+                        + "（说明 tooltip 重问时给出的就是当前帧，不是整句）");
+                }
+                return rendered;
+            }
+            catch { return styledStable; }
+        }
+
+        private static int _quoteComposeFrameCount;   
 
         
         private static string PerfUs(long ticks, int n)
@@ -1373,9 +2261,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void PerfLog(string tag)
         {
             try
@@ -1400,15 +2288,15 @@ namespace Oikonomia
         private static object _riziaColorOwner;
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
         private static void EnsureRiziaColors()
         {
             var st = _budgetStat;
@@ -1454,15 +2342,16 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static void Post_TooltipModifier(object __instance, object __0, ref string __result)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 
@@ -1494,6 +2383,8 @@ namespace Oikonomia
 
                 
                 
+                
+                EconomyPatches.ApplyWealthNow();
                 RefreshDetailPreview("tooltip调用");
 
                 var text = ComposeBudgetBlocks();   
@@ -1509,12 +2400,13 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static void Post_StatSetupData(object __instance, object __0)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 _budgetSetupCount++;
@@ -1535,6 +2427,9 @@ namespace Oikonomia
                 AdoptBudgetStat(__instance, dataName, "Setup");
                 
                 
+                EconomyPatches.ApplyWealthNow();
+                
+                
                 CaptureBaseTooltipWidth(Reflect.Prop(__instance, "statTooltipText"));
                 
                 RefreshDetailPreview("HUD Setup(HUDStatData)");
@@ -1543,15 +2438,18 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static void AdoptBudgetStat(object instance, string statName, string how)
         {
             try
             {
                 if (instance == null || !Reflect.Usable(instance)) return;
+                
+                
+                if (IsWealthName(statName) || IsWealthName(StatNameOf(instance))) return;
                 if (_budgetStat != null && Reflect.Usable(_budgetStat)) return;
 
                 _budgetStat = instance;
@@ -1566,14 +2464,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static void Post_StatSetupNoArg(object __instance)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (EconomyConfig.InGameDetail == null || !EconomyConfig.InGameDetail.Value) return;
@@ -1590,36 +2489,43 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static void ApplyDetailToBudgetStat()
         {
+            ApplyDetailToStat(null, null);
+        }
+
+        
+
+        private static void ApplyDetailToStat(object statOverride, string textOverride)
+        {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (EconomyConfig.InGameDetail == null || !EconomyConfig.InGameDetail.Value) return;
 
-                var text = ComposeBudgetBlocks();   
+                var text = textOverride ?? ComposeBudgetBlocks();
+                if (string.IsNullOrEmpty(text)) return;   
 
                 
                 
                 
-                if (!_hasSettle) { ProbeSlotsOnce(ResolveBudgetStat()); return; }
+                if (statOverride == null && !_hasSettle) { ProbeSlotsOnce(ResolveBudgetStat()); return; }
 
-                if (text.Length == 0) return;      
-
-                var stat = ResolveBudgetStat();
+                var stat = statOverride ?? ResolveBudgetStat();
                 if (stat == null)
                 {
                     FailOnce(ref _statMissLogged, "本体预算 HUD 统计实例",
@@ -1640,16 +2546,25 @@ namespace Oikonomia
 
                 
                 
-                if (mainSlotOk) _mainTmp = mainSlot;
+                if (mainSlotOk) { _mainTmp = mainSlot; _mainTmpStat = stat; }
                 if (backupSlotOk) _backupTmp = backupSlot;
 
                 
                 var main = new AppendResult();
-                bool mainWritten = mainSlotOk && AppendToMainSlot(mainSlot, text, out main);
-                if (mainWritten && EconomyConfig.QuotesEnabledOn)
+                
+                
+                string mainBasis = (statOverride == null) ? _vanillaBase : _wealthBase;   
+                bool mainWritten = mainSlotOk && AppendToMainSlot(mainSlot, text, out main, mainBasis);
+                if (mainWritten)
                 {
-                    LockQuoteWidth(mainSlot);
-                    StartQuoteAnimation(mainSlot);
+                    
+                    
+                    
+                    
+                    
+                    EnableTooltipWrap(mainSlot);
+                    LockQuoteWidth(mainSlot, text);
+                    if (EconomyConfig.QuotesEnabledOn) StartQuoteAnimation(mainSlot);
                 }
 
                 
@@ -1671,12 +2586,12 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static object ResolveBudgetStat()
         {
             try
@@ -1718,10 +2633,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private struct AppendResult
         {
             public bool Ok;          
@@ -1735,15 +2650,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        private static bool AppendToMainSlot(object tmp, string detail, out AppendResult res)
+
+
+
+
+
+
+
+
+        private static bool AppendToMainSlot(object tmp, string detail, out AppendResult res, string basisOverride = null)
         {
             res = new AppendResult();
 
@@ -1751,7 +2666,10 @@ namespace Oikonomia
             res.OrigLen = orig.Length;
 
             bool fingerprint;
-            var merged = _mainMerge.Merge(MergeKey(tmp), orig, detail, out fingerprint);
+            
+            
+            string basis = basisOverride ?? orig;
+            var merged = _mainMerge.Merge(MergeKey(tmp), basis, detail, out fingerprint);
             res.Fingerprint = fingerprint;
             res.KeepLen = _mainMerge.LastBase == null ? 0 : _mainMerge.LastBase.Length;
             res.SegLen = merged.Length - res.KeepLen;
@@ -1788,12 +2706,12 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static bool WriteBackupSlot(object tmp, string text)        {
             var before = Describe(Reflect.Str(Reflect.Prop(tmp, "text")));
             if (!Reflect.SetPropOrField(tmp, "text", text)) return false;
@@ -1804,12 +2722,12 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static void LogInjectTargetOnce(bool mainOk, bool backupOk)
         {
             if (_injectTargetLogged) return;
@@ -1818,16 +2736,29 @@ namespace Oikonomia
                 + " + statTooltipModifierText（备用 · 整体覆盖写）"
                 + " ｜ 本次槽位可用性：主=" + (mainOk ? "可用" : "不可用")
                 + " 备=" + (backupOk ? "可用" : "不可用"));
+            
+            
+            
+            
+            
+            try
+            {
+                _log.LogInfo("[OI][ui] 配置指纹：[Economy.Quotes] Enabled=" + EconomyConfig.QuotesEnabledOn
+                    + " ｜ [Wealth] TooltipWidth=" + EconomyConfig.WealthTooltipWidthOn.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                    + (EconomyConfig.WealthTooltipWidthOn > 0f ? "（>0 ⇒ 自动宽度分支不执行）" : "（≤0 ⇒ 自动宽度生效）")
+                    + " ｜ 备用槽开关=" + EconomyConfig.InGameDetailBackupSlotOn);
+            }
+            catch { }
         }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static void LogInjection(object stat, string detail, AppendResult main,
             bool mainWritten, bool mainSlotOk, bool backupWritten, bool backupSlotOk)
         {
@@ -1848,13 +2779,13 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static void ProbeSlotsOnce(object stat)
         {
             if (_slotLogged) return;
@@ -1890,8 +2821,8 @@ namespace Oikonomia
         }
 
         
-        
-        
+
+
         private static void LogReadBack(string slotKey, string slot, string before, string wrote, string back)
         {
             if (!_readBackLogged.Add(slotKey)) return;
@@ -1916,13 +2847,13 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static void EnsureModifierVisible(object stat, string statName)
         {
             try
@@ -1959,11 +2890,326 @@ namespace Oikonomia
 
         
         
+
+
+
+
+
+
+        private static bool IsWealthName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.IndexOf("PersonalWealth", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool IsWealthStat(object instance, object statData, string statName)
+        {
+            try
+            {
+                if (IsWealthName(statName)) return true;
+                var n = Reflect.Str(Reflect.Prop(statData, "NameInDatabase"));
+                if (IsWealthName(n)) return true;
+            }
+            catch { }
+            return false;
+        }
+
         
+
+
+
+
+
+
+
+        private static string ComposeWealthBlocks()
+        {
+            try
+            {
+                int min = ReadIntVar("BaseGame.Sordland_HUDStat_PersonalWealth_Min", -40, 120);
+                int max = ReadIntVar("BaseGame.Sordland_HUDStat_PersonalWealth_Max", -40, 120);
+                int val = ReadIntVar("BaseGame.PersonalWealth", -40, 120);
+                if (min == int.MinValue) min = 0;
+                if (max == int.MinValue || max <= min) max = 15;
+                bool valKnown = val != int.MinValue;
+                if (!valKnown) val = min;
+
+                
+                
+                
+                var ctx = WealthProbe.BuildContext(IsTrue);
+                var b = ctx.Birthplace;
+                var ledger = PersonalWealthLedger.Compute(ctx, false);   
+
+                var entries = new List<InGameDetailFormat.Entry>();
+                for (int i = 0; i < ledger.Entries.Count; i++)
+                {
+                    var e = ledger.Entries[i];
+                    entries.Add(new InGameDetailFormat.Entry(e.Label, e.Delta,
+                        InGameDetailFormat.KindPerTurn, null));
+                }
+
+                string detail = "";
+                if (entries.Count > 0)
+                {
+                    
+                    
+                    
+                    detail = InGameDetailFormat.Compose(entries, ledger.Total, true,
+                        "于马伦宫下的冰山暗角", null, false, InGameDetailFormat.StyleRizia);
+                }
+
+                string line = "个人财富 " + val + "（" + min + "–" + max + "）";
+                string quote = PersonalWealthQuote.Render(val, ledger.Total);   
+
+                
+                
+                
+                var box = new System.Text.StringBuilder();
+                if (!string.IsNullOrEmpty(detail)) box.Append(detail);
+                if (!string.IsNullOrEmpty(quote))
+                {
+                    if (box.Length > 0) box.Append("\n\n");
+                    box.Append(quote);
+                }
+                _wealthDetailText = box.ToString();
+
+                
+                var sb = new System.Text.StringBuilder();
+                if (!EconomyConfig.WealthSeparateBoxOn)
+                {
+                    
+                    if (!string.IsNullOrEmpty(detail)) sb.Append(detail);
+                    if (!string.IsNullOrEmpty(quote)) sb.Append("\n\n").Append(quote);
+                }
+
+                if (!_wealthLineLogged)
+                {
+                    _wealthLineLogged = true;
+                    _log.LogInfo("[OI][ui][quote] 个人财富块：" + line
+                        + "｜档位=" + b + "｜每回合=" + ledger.Total
+                        + "｜明细条数=" + ledger.Entries.Count
+                        + "｜判词=" + (string.IsNullOrEmpty(quote) ? "无" : "有"));
+                }
+                return sb.ToString();
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][ui][quote] 个人财富块失败：" + e.Message);
+                return "";
+            }
+        }
+
         
+
+
+
+
+
+
+
+
+
+        private static void LockWealthWidthToBudget(object tmp)
+        {
+            
+            
+            try
+            {
+                var rt = tmp == null ? null : Reflect.Prop(tmp, "rectTransform");
+                if (rt == null) { LogWidthOnce("宽度设置跳过：tmp 无 rectTransform"); return; }
+
+                float want = EconomyConfig.WealthTooltipWidthOn;
+                if (want < 50f) want = 364.84f;
+
+                object cur = rt;
+                string chain = "";
+                object target = null;
+                for (int d = 0; d < 6 && cur != null; d++)
+                {
+                    cur = Reflect.Prop(cur, "parent");
+                    if (cur == null) break;
+                    var rect = Reflect.Prop(cur, "rect");
+                    float w = rect == null ? 0f : Reflect.ToFloat(Reflect.Prop(rect, "width"));
+                    string name = Reflect.Str(Reflect.Prop(cur, "name"));
+                    chain += " [" + d + "]" + name + "=" + w.ToString("0");
+                    
+                    if (target == null && w > want * 1.5f) target = cur;
+                }
+
+                if (target == null)
+                {
+                    
+                    target = Reflect.Prop(rt, "parent");
+                }
+                if (target == null) { LogWidthOnce("宽度设置跳过：找不到目标矩形" + chain); return; }
+
+                var size = Reflect.Prop(target, "sizeDelta");
+                if (size == null) { LogWidthOnce("宽度设置跳过：目标无 sizeDelta" + chain); return; }
+                float x = Reflect.ToFloat(Reflect.Prop(size, "x"));
+                float y = Reflect.ToFloat(Reflect.Prop(size, "y"));
+                object sized = Activator.CreateInstance(size.GetType(), new object[] { want, y });
+                bool ok = Reflect.SetPropOrField(target, "sizeDelta", sized);
+
+                if (_wealthWidthLogs < 6)
+                {
+                    _wealthWidthLogs++;
+                    _log.LogInfo("[OI][ui][quote] 财富宽度写 " + want.ToString("0.0")
+                        + " 到 [" + Reflect.Str(Reflect.Prop(target, "name")) + "]"
+                        + " 原宽=" + x.ToString("0.0") + " 高=" + y.ToString("0.0") + " 写入=" + ok
+                        + "｜祖先链:" + chain);
+                }
+            }
+            catch (Exception e) { _log.LogWarning("[OI][ui][quote] 财富宽度设置失败：" + e.Message); }
+        }
+
         
+        private static float BudgetTooltipWidthNow()
+        {
+            try
+            {
+                var b = _budgetStat;
+                if (b == null || !Reflect.Usable(b)) return 0f;
+                var prt = TooltipRectOf(b);
+                var size = prt == null ? null : Reflect.Prop(prt, "sizeDelta");
+                float w = size == null ? 0f : Reflect.ToFloat(Reflect.Prop(size, "x"));
+                return w > 1f ? w : 0f;
+            }
+            catch { return 0f; }
+        }
+
+        private static void LogWidthOnce(string msg)
+        {
+            if (_wealthWidthLogs >= 5) return;
+            _wealthWidthLogs++;
+            _log.LogWarning("[OI][ui][quote] " + msg);
+        }
+
         
+        private static float ComputeBudgetTooltipWidth(object fallbackStat)
+        {
+            try
+            {
+                var detailOnly = ComposeDetailCached();
+                var measureOn = _mainTmp ?? Reflect.Prop(fallbackStat, "statTooltipText");
+                if (measureOn == null || string.IsNullOrEmpty(detailOnly)) return 0f;
+                var pref = Reflect.Call1(measureOn, "GetPreferredValues", detailOnly);
+                if (pref == null) return 0f;
+                float pw = Reflect.ToFloat(Reflect.Prop(pref, "x"));
+                if (pw <= 0f) return 0f;
+                float w = (pw + 24f) * 1.40f;   
+                _baseTooltipWidth = w;
+                _log.LogInfo("[OI][ui][quote] 预算宽度基准（现算）：明细首选宽=" + pw.ToString("0.0")
+                    + " → " + w.ToString("0.0"));
+                return w;
+            }
+            catch { return 0f; }
+        }
+
         
+
+
+
+
+        private static void ApplyWealthDetailBox(object stat)
+        {
+            try
+            {
+                if (!EconomyConfig.WealthSeparateBoxOn) return;
+                string detail = _wealthDetailText;
+                if (string.IsNullOrEmpty(detail)) return;
+                var box = Reflect.Prop(stat, "statTooltipModifierText");
+                if (!Reflect.Usable(box)) { LogBoxOnce("备槽不可用，跳过新框"); return; }
+
+                var go = Reflect.Prop(box, "gameObject");
+                bool before = Reflect.ToBool(Reflect.Prop(go, "activeSelf"));
+                
+                if (!before) Reflect.Call1(go, "SetActive", true);
+                bool after = Reflect.ToBool(Reflect.Prop(go, "activeSelf"));
+
+                
+                var rt = Reflect.Prop(box, "rectTransform");
+                var sz = Reflect.Prop(rt, "sizeDelta");
+                float w = sz == null ? 288.59f : Reflect.ToFloat(Reflect.Prop(sz, "x"));
+                float h = sz == null ? 90.64f : Reflect.ToFloat(Reflect.Prop(sz, "y"));
+                int lines = detail.Split((char)10).Length;
+                float wantH = Math.Max(h, 24f * lines + 16f);
+                if (sz != null)
+                {
+                    object sized = Activator.CreateInstance(sz.GetType(), new object[] { w, wantH });
+                    Reflect.SetPropOrField(rt, "sizeDelta", sized);
+                }
+
+                
+                try
+                {
+                    Type vecType = null;
+                    var rtMain = Reflect.Prop(stat, "statTooltipText");
+                    var rtMainRect = rtMain == null ? null : Reflect.Prop(rtMain, "rectTransform");
+                    float mainW = rtMainRect == null ? 0f : Reflect.ToFloat(Reflect.Prop(Reflect.Prop(rtMainRect, "rect"), "width"));
+                    float mainH = Reflect.ToFloat(Reflect.Prop(Reflect.Prop(rtMainRect, "rect"), "height"));
+                    if (mainH <= 1f) mainH = Reflect.ToFloat(Reflect.Prop(stat, "statTooltipText") == null ? null : Reflect.Prop(Reflect.Prop(stat, "statTooltipText"), "preferredHeight"));
+                    if (mainW <= 1f) mainW = 288.59f;
+                    if (mainH <= 1f) mainH = 30f;
+                    
+                    vecType = rtMainRect == null ? null : Reflect.Prop(rtMainRect, "anchorMin").GetType();
+                    if (vecType != null)
+                    {
+                        object anchor = Activator.CreateInstance(vecType, new object[] { 0f, 1f });      
+                        Reflect.SetPropOrField(rt, "anchorMin", anchor);
+                        Reflect.SetPropOrField(rt, "anchorMax", anchor);
+                        Reflect.SetPropOrField(rt, "pivot", anchor);
+                        object pos = Activator.CreateInstance(vecType, new object[] { 0f, -(mainH + 8f) });
+                        Reflect.SetPropOrField(rt, "anchoredPosition", pos);
+                    }
+                    if (_wealthBoxLogs <= 5)
+                    {
+                        _wealthBoxLogs++;
+                        _log.LogInfo("[OI][ui][quote] 新框定位：mainW=" + mainW.ToString("0.0")
+                            + " mainH=" + mainH.ToString("0.0")
+                            + " → anchored(0," + (-(mainH + 8f)).ToString("0.0") + ")"
+                            + " 现anchored=" + Reflect.Str(Reflect.Prop(rt, "anchoredPosition"))
+                            + " rect=" + Reflect.Str(Reflect.Prop(rt, "rect")));
+                    }
+                }
+                catch (Exception e2) { LogBoxOnce("新框定位失败：" + e2.Message); }
+                bool wrote = Reflect.SetPropOrField(box, "text", detail);
+                if (_wealthBoxLogs < 5)
+                {
+                    _wealthBoxLogs++;
+                    _log.LogInfo("[OI][ui][quote] 财富明细新框：activeSelf " + before + "→" + after
+                        + "｜写入=" + wrote + "｜长度=" + detail.Length
+                        + "｜行数=" + lines + "｜sizeDelta=(" + w.ToString("0.0") + "," + wantH.ToString("0.0") + ")"
+                        + "｜prefH=" + Reflect.Str(Reflect.Prop(box, "preferredHeight")));
+                }
+            }
+            catch (Exception e) { LogBoxOnce("财富明细新框异常：" + e.Message); }
+        }
+
+        private static void LogBoxOnce(string msg)
+        {
+            if (_wealthBoxLogs >= 5) return;
+            _wealthBoxLogs++;
+            _log.LogWarning("[OI][ui][quote] " + msg);
+        }
+
+        
+        private static PersonalWealthLedger.Birthplace WealthBirthplace()
+        {
+            try
+            {
+                bool poor = IsTrue("BaseGame.Prologue_Birthplace_Deyr_Poor");
+                bool middle = IsTrue("BaseGame.Prologue_Birthplace_Holsord_Middle");
+                bool rich = IsTrue("BaseGame.Prologue_Birthplace_Lachaven_Rich");
+                int hits = (poor ? 1 : 0) + (middle ? 1 : 0) + (rich ? 1 : 0);
+                if (hits != 1) return PersonalWealthLedger.Birthplace.Unknown;
+                if (poor) return PersonalWealthLedger.Birthplace.Impoverished;
+                if (middle) return PersonalWealthLedger.Birthplace.Middle;
+                return PersonalWealthLedger.Birthplace.Wealthy;
+            }
+            catch { return PersonalWealthLedger.Birthplace.Unknown; }
+        }
+
         private static bool IsBudgetStat(object instance, object statData, string statName)
         {
             try
@@ -1980,20 +3226,24 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static bool IsBudgetName(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
+            
+            
+            
+            if (name.IndexOf("Rizia", StringComparison.OrdinalIgnoreCase) >= 0) return false;
             return name.IndexOf("GovernmentBudget", StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("HUDStat_Budget", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         
-        
-        
-        
+
+
+
         private static string StatNameOf(object instance)
         {
             try
@@ -2008,11 +3258,11 @@ namespace Oikonomia
 
         
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static void ObserveOnce(object stat, object statData, string statName, string incoming)
         {
             if (_observed) return;
@@ -2030,7 +3280,15 @@ namespace Oikonomia
                     + " | hideModifier原值=" + (hide == null ? "(字段未取到)" : hide.ToString())
                     + " | statTooltipModifierText原文本=" + Describe(orig)
                     + " | 原 result=" + Describe(incoming)
-                    + " | GetTooltipModifierTextString调用次数=" + _tooltipCallCount);
+                    + " | GetTooltipModifierTextString调用次数=" + _tooltipCallCount
+                    
+                    
+                    
+                    
+                    + " | ★TMP对齐=" + (tmp == null ? "(tmp未取到)" : (Reflect.Str(Reflect.Prop(tmp, "alignment")) ?? "(alignment未取到)"))
+                    + " | fontSize=" + (tmp == null ? "?" : (Reflect.Str(Reflect.Prop(tmp, "fontSize")) ?? "?"))
+                    + " | enableWordWrapping=" + (tmp == null ? "?" : (Reflect.Str(Reflect.Prop(tmp, "enableWordWrapping")) ?? "?"))
+                    + " | richText=" + (tmp == null ? "?" : (Reflect.Str(Reflect.Prop(tmp, "richText")) ?? "?")));
             }
             catch (Exception e)
             {
@@ -2049,11 +3307,16 @@ namespace Oikonomia
 
         
         
-        
-        
-        
+
+
+
         private static void InstallInGameDetail(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
+            
+            
+            
+            EnsurePatchBus();
+
             var statType = Reflect.FindType(asm, "TemplateHUDStat");
             var dataType = Reflect.FindType(asm, "HUDStatData");
             if (statType == null || dataType == null)
@@ -2074,10 +3337,18 @@ namespace Oikonomia
             {
                 try
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_TooltipModifier),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(tip, postfix: post);
+                    
+                    
+                    
+                    
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, tip, BusPrioInGameDetailResultWriter, ctx =>
+                    {
+                        string cur = BusResultStr(ctx);  
+                        string next = cur;
+                        Post_TooltipModifier(ctx.Instance, BusArg(ctx, 0), ref next);
+                        if (!ReferenceEquals(next, cur)) ctx.Result = next;
+                    });
                     _detailPathA = true;
                     ok++;
                     Suzerain.DiagKit.Diag.Ok("TemplateHUDStat.GetTooltipModifierTextString(HUDStatData)");
@@ -2108,10 +3379,9 @@ namespace Oikonomia
                     null, Type.EmptyTypes, null);
                 if (setupNoArg != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_StatSetupNoArg),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(setupNoArg, postfix: post);
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, setupNoArg, BusPrioInGameDetailObserve,
+                        ctx => Post_StatSetupNoArg(ctx.Instance));
                     ok++;
                     Suzerain.DiagKit.Diag.Ok("TemplateHUDStat.Setup()");
                 }
@@ -2135,10 +3405,10 @@ namespace Oikonomia
                 var setupData = AccessTools.Method(statType, "Setup", new[] { dataType });
                 if (setupData != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_StatSetupData),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(setupData, postfix: post);
+                    
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, setupData, BusPrioInGameDetailAfterStatSetup,
+                        ctx => Post_StatSetupData(ctx.Instance, BusArg(ctx, 0)));
                     ok++;
                     Suzerain.DiagKit.Diag.Ok("TemplateHUDStat.Setup(HUDStatData)（明细观测）");
                 }
@@ -2164,10 +3434,9 @@ namespace Oikonomia
                     : panelType.GetMethod("Show", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
                 if (showMethod != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_HudPanelShow),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(showMethod, postfix: post);
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, showMethod, BusPrioInGameDetailObserve,
+                        ctx => Post_HudPanelShow(ctx.Instance));
                     ok++;
                     Suzerain.DiagKit.Diag.Ok("HUDPanel.Show()（预算统计兜底定位）");
                 }
@@ -2191,10 +3460,9 @@ namespace Oikonomia
                     null, Type.EmptyTypes, null);
                 if (loc != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_SetLocalizableTexts),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(loc, postfix: post);
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, loc, BusPrioInGameDetailObserve,
+                        ctx => Post_SetLocalizableTexts(ctx.Instance));
                     ok++;
                     Suzerain.DiagKit.Diag.Ok("TemplateHUDStat.SetLocalizableTexts()（切语言后补写）");
                 }
@@ -2222,12 +3490,22 @@ namespace Oikonomia
                     BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
                 if (getter != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_GetStatTooltipText),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
                     
-                    post.priority = Priority.Last;
-                    harmony.Patch(getter, postfix: post);
+                    
+                    
+                    
+                    
+                    
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, getter, BusPrioInGameDetailResultWriter, ctx =>
+                    {
+                        string cur = BusResultStr(ctx);  
+                        string next = cur;
+                        Post_GetStatTooltipText(ctx.Instance, ref next);
+                        if (!ReferenceEquals(next, cur)) ctx.Result = next;
+                    });
+                    
+                    
                     try
                     {
                         var pi = Harmony.GetPatchInfo(getter);
@@ -2281,10 +3559,11 @@ namespace Oikonomia
 
                 if (setter != null)
                 {
-                    var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                        nameof(Post_TmpTextAssigned),
-                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-                    harmony.Patch(setter, postfix: post);
+                    
+                    
+                    
+                    BusPost(harmony, BusOwnerInGameDetail, setter, BusPrioInGameDetailObserve,
+                        ctx => Post_TmpTextAssigned(ctx.Instance, BusArg(ctx, 0)));
                     _rewriteGuardHooked = true;
                     ok++;
                     Suzerain.DiagKit.Diag.Ok(setter.DeclaringType.Name + ".set_text（重写看门狗：被改回即即时补回明细）");
@@ -2322,12 +3601,12 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static Type FindTmpTextType()
         {
             foreach (var n in new[] { "Unity.TextMeshPro", "UnityEngine.TextMeshPro" })
@@ -2357,11 +3636,12 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void Post_HudPanelShow(object __instance)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (__instance == null || !Reflect.Usable(__instance)) return;
@@ -2374,13 +3654,14 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static void Post_SetLocalizableTexts(object __instance)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (__instance == null || !ReferenceEquals(__instance, _budgetStat)) return;
@@ -2427,21 +3708,22 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static void Post_GetStatTooltipText(object __instance, ref string __result)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
                 if (EconomyConfig.InGameDetail == null || !EconomyConfig.InGameDetail.Value) return;
@@ -2455,19 +3737,70 @@ namespace Oikonomia
                     statName = StatNameOf(__instance);
                     budget = IsBudgetStat(__instance, null, statName);
                 }
-                if (!budget) return;
+                
+                
+                if (!_wealthStatSeen && __result != null
+                    && __result.Length == 49
+                    && __result.StartsWith("个人财富", StringComparison.Ordinal))
+                {
+                    _wealthStatSeen = true;
+                    _log.LogInfo("[OI][probe] 个人财富 stat 正在渲染（len=49）→ " + __result);
+                }
+                
+                bool wealth = !budget && IsWealthStat(__instance, null, statName);
+                if (!budget && !wealth) return;
                 if (statName == null) statName = StatNameOf(__instance);
                 AdoptBudgetStat(__instance, statName, "GetStatTooltipText");
                 AdoptTooltipTmps(__instance);
 
                 _producerCalls++;                                   
                 
-                var text = ComposeBudgetBlocks();
+                if (_wealthBranchLogs < 6)
+                {
+                    _wealthBranchLogs++;
+                    _log.LogInfo("[OI][wealth][branch] budget=" + budget + " wealth=" + wealth
+                        + " stat=" + Describe(statName)
+                        + " budgetStatIsSelf=" + ReferenceEquals(__instance, _budgetStat));
+                }
+                var text = budget ? ComposeBudgetBlocks() : ComposeWealthBlocks();
+                
+                
+                if (budget && _budgetTextDump < 6
+                    && !string.Equals(text, _budgetLastDumpText, StringComparison.Ordinal))
+                {
+                    _budgetTextDump++;
+                    _budgetLastDumpText = text;
+                    _log.LogInfo("[OI][ui][dump] 预算文本#" + _budgetTextDump + " len=" + text.Length + " >>> "
+                        + text.Replace("\n", " <NL> "));
+                }
+                
+                
+                if (!budget)
+                {
+                    if (!string.IsNullOrEmpty(text)) ApplyDetailToStat(__instance, text);
+                    if (text.Length == 0) return;
+                }
                 if (text.Length == 0) return;              
 
                 var before = __result;
+                if (!budget && !string.IsNullOrEmpty(before) && before.IndexOf("<size=18><i>", StringComparison.Ordinal) < 0) { _wealthBase = before; }   
+                
+                if (budget && !string.IsNullOrEmpty(before)
+                    && before.IndexOf("<size=18><i>", StringComparison.Ordinal) < 0
+                    && before.IndexOf("当前预测下的财政状态", StringComparison.Ordinal) < 0)
+                {
+                    _vanillaBase = before;
+                }
                 bool fingerprint;
                 var merged = _mainMerge.Merge(MergeKey(__instance), before, text, out fingerprint);
+                if (!budget && _wealthDiag < 6)
+                {
+                    _wealthDiag++;
+                    _log.LogInfo("[OI][wealth][merge] before=" + (before == null ? -1 : before.Length)
+                        + " text=" + text.Length + " merged=" + (merged == null ? -1 : merged.Length)
+                        + " equalBefore=" + string.Equals(merged, before, StringComparison.Ordinal)
+                        + " keyEqMain=" + ReferenceEquals(MergeKey(__instance), _mainTmp));
+                }
                 if (string.Equals(merged, before, StringComparison.Ordinal)) return;   
                 __result = merged;
 
@@ -2486,20 +3819,21 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         private static void Post_TmpTextAssigned(object __instance, object __0)
         {
+            if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             if (__instance == null) return;
             if (QuoteAnimProbe.Enabled)
             {
@@ -2550,7 +3884,14 @@ namespace Oikonomia
                 }
                 else
                 {
-                    text = ComposeBudgetBlocks();
+                    
+                    
+                    
+                    
+                    
+                    
+                    bool ownerIsBudget = _mainTmpStat == null || ReferenceEquals(_mainTmpStat, _budgetStat);
+                    text = ownerIsBudget ? ComposeBudgetBlocks() : ComposeWealthBlocks();
                 }
                 if (text.Length == 0) return;
 
@@ -2615,16 +3956,16 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void AdoptTooltipTmps(object stat)
         {
             try
             {
                 if (stat == null || !Reflect.Usable(stat)) return;
                 var main = Reflect.Prop(stat, "statTooltipText");
-                if (Reflect.Usable(main)) _mainTmp = main;
+                if (Reflect.Usable(main)) { _mainTmp = main; _mainTmpStat = stat; }
                 var backup = Reflect.Prop(stat, "statTooltipModifierText");
                 if (Reflect.Usable(backup)) _backupTmp = backup;
             }

@@ -3,8 +3,19 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
 param(
-    [string]$Exe = 'C:\Users\dell\Desktop\Suzerain\Suzerain-JSON Injector\SuzerainGUI.exe',
+    [string]$Exe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'SuzerainGUI.exe'),
     [string]$GroupMatch = '经济结算'
 )
 $ErrorActionPreference = 'Stop'
@@ -40,13 +51,27 @@ $all = $uniq
 Write-Host ("控件总数（去重）: " + $all.Count)
 
 $gb = $all | Where-Object { $_ -is [System.Windows.Forms.GroupBox] -and $_.Text -match $GroupMatch } | Select-Object -First 1
+
+
+if (-not $gb) {
+    Write-Host ('[INSTRUMENT] 未找到文本匹配 "' + $GroupMatch + '" 的 GroupBox ⇒ 一条判据都无法执行')
+    Write-Host ('             已扫到的 GroupBox：' + (((@($all | Where-Object { $_ -is [System.Windows.Forms.GroupBox] }) | ForEach-Object { '"' + $_.Text + '"' }) -join ', ') -replace '^$', '(一个都没有)'))
+    Write-Host '             本项**没有验过任何东西**，不能报"布局通过"。'
+    $form.Dispose()
+    exit 2
+}
 $client = $gb.ClientSize
 Write-Host ('客户区: ' + $client.Width + 'x' + $client.Height)
 Write-Host ''
 
-$kids = @($gb.Controls)
+$kids = @($gb.Controls | Where-Object { $_ -ne $null })
 Write-Host ('子控件数: ' + $kids.Count)
 Write-Host ''
+if ($kids.Count -eq 0) {
+    Write-Host '[INSTRUMENT] 该分组下 0 个子控件 ⇒ 没有可量的对象，不能报"布局通过"'
+    $form.Dispose()
+    exit 2
+}
 Write-Host '── 截断检查 ──'
 $trunc = 0
 foreach ($k in ($kids | Sort-Object { $_.Top }, { $_.Left })) {

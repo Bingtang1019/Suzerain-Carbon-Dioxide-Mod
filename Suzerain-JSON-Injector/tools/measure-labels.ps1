@@ -1,6 +1,6 @@
 ﻿
 
-param([string]$Exe = 'C:\Users\dell\Desktop\Suzerain\Suzerain-JSON Injector\SuzerainGUI.exe')
+param([string]$Exe = 'SuzerainGUI.exe')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 

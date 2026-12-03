@@ -8,31 +8,31 @@ using System.Text.RegularExpressions;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class ProbeHealth
     {
         private static readonly object _lock = new object();
@@ -65,8 +65,8 @@ namespace Oikonomia.Probe
         private static string[] _mounts = new string[0];
 
         
-        
-        
+
+
         public static int BeginSession(int requestedTier, bool autoDegrade, bool signalOverride)
         {
             lock (_lock)

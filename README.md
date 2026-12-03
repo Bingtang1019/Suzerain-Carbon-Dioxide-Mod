@@ -1,13 +1,15 @@
 # Suzerain: Carbon-Dioxide-Mod
 
-A source-and-build snapshot of two Suzerain projects:
+A **source** snapshot of two Suzerain projects (no build outputs, no prebuilt binaries):
 
 - **Oikonomia** — an in-game BepInEx gameplay mod (economy rules + decree changes)
 - **Suzerain-JSON Injector** — an external save editor / trainer GUI and CLI
 
-This is a distribution/reference snapshot, not the upstream development
+This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
+
+Snapshot version: **2.14.0-ctp.1** — **2026-12-01**
 
 ---
 
@@ -86,8 +88,9 @@ Main capabilities:
 - Browse all variables and entity fields present in the selected save;
 - Search, favorites, edit history and automatic Active-save synchronization.
 
-Typical flow: run `SuzerainGUI.exe` → choose save → edit values → **Save
-changes** (automatic `.bak`) → reload the save in game.
+Typical flow (once you have built the executable yourself): run `SuzerainGUI.exe`
+→ choose save → edit values → **Save changes** (automatic `.bak`) → reload the
+save in game.
 
 ## Repository contents
 
@@ -101,14 +104,11 @@ changes** (automatic `.bak`) → reload the save in game.
 │  │  └─ Oi.Verify/          verification helper plugin
 │  ├─ tests/                 economy, budget, approval and format tests
 │  ├─ tools/                 build, deploy, packaging and checking scripts
-│  ├─ bin/ obj/              build outputs copied from the original projects
 │  ├─ .gitignore
 │  └─ .gitattributes
 ├─ Suzerain-JSON-Injector/
 │  ├─ src/                   GUI, core logic and bridge integrations
 │  ├─ tools/                 JS/PowerShell self-check and contract tools
-│  ├─ bin/                   trainer executables
-│  ├─ SuzerainGUI*.exe       prebuilt GUI executables
 │  ├─ .gitignore
 │  └─ .gitattributes
 └─ _shared/
@@ -144,8 +144,9 @@ Enabled = false
 
 ### JSON Injector
 
-- Run `Suzerain-JSON-Injector\SuzerainGUI.exe`, or
-  `Suzerain-JSON-Injector\bin\SuzerainTrainer.exe` for the CLI.
+- **No executable is shipped in this snapshot.** The sources are here but the
+  project file is not (see *Build Oikonomia* below) — you must supply your own
+  project file to build `SuzerainGUI.exe` (GUI) or `SuzerainTrainer.exe` (CLI).
 - Save location is normally:
 
 ```text
@@ -172,16 +173,15 @@ Override with:
 -p:GameDir="D:\path\to\Suzerain"
 ```
 
-The injector folder contains source and prebuilt executables. Its original
-standalone project file was not present in the source snapshot.
+The injector folder contains source only. Its original standalone project file
+was not present in the source snapshot, so this repository cannot build or run
+the injector as-is.
 
 ## Included / excluded
 
 Included:
 
 - source with comments stripped;
-- `bin/` and `obj/` build outputs;
-- prebuilt injector executables;
 - this bilingual README.
 
 Excluded:
@@ -193,9 +193,10 @@ Excluded:
 
 ## Notes
 
-- `bin/obj` files are copied as-is and may contain absolute paths from the
-  original build machine.
-- This repository is a reference/distribution snapshot, not an official
+- No build outputs are shipped. Build `Oikonomia` locally to get `Oikonomia.dll`;
+  the injector cannot be built from this repository because its project file is
+  not part of the snapshot.
+- This repository is a reference snapshot, not an official
   release channel.
 - No game files are redistributed here.
 
@@ -269,8 +270,8 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 - 浏览当前存档里真实存在的全部变量和实体字段；
 - 搜索、收藏、修改历史、Active 存档自动同步。
 
-典型流程：运行 `SuzerainGUI.exe` → 选存档 → 改数值 → 点“保存修改”（自动 `.bak`）
-→ 回游戏重新读档。
+典型流程（需自己构建出 exe）：运行 `SuzerainGUI.exe` → 选存档 → 改数值 →
+点“保存修改”（自动 `.bak`）→ 回游戏重新读档。
 
 ## 仓库内容
 
@@ -284,14 +285,11 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 │  │  └─ Oi.Verify/          验证辅助插件
 │  ├─ tests/                 经济、预算、审批、格式测试
 │  ├─ tools/                 构建、部署、打包、检查脚本
-│  ├─ bin/ obj/              从原工程复制的构建产物
 │  ├─ .gitignore
 │  └─ .gitattributes
 ├─ Suzerain-JSON-Injector/
 │  ├─ src/                   GUI、核心逻辑与桥接
 │  ├─ tools/                 JS/PowerShell 自检与契约工具
-│  ├─ bin/                   trainer 可执行文件
-│  ├─ SuzerainGUI*.exe       预编译 GUI
 │  ├─ .gitignore
 │  └─ .gitattributes
 └─ _shared/
@@ -327,8 +325,8 @@ Enabled = false
 
 ### JSON Injector
 
-- 运行 `Suzerain-JSON-Injector\SuzerainGUI.exe`；
-- 或用命令行版 `Suzerain-JSON-Injector\bin\SuzerainTrainer.exe`；
+- **本快照不含任何 exe**；源码在、工程文件不在（见下「构建 Oikonomia」）；
+- 需自备工程文件才能构建出 `SuzerainGUI.exe`（GUI）或 `SuzerainTrainer.exe`（命令行版）；
 - 存档通常在：
 
 ```text
@@ -355,15 +353,13 @@ D:\Program Files (x86)\Steam\steamapps\common\Suzerain
 -p:GameDir="D:\你的\Suzerain\路径"
 ```
 
-修改器目录是源码 + 预编译 exe；原工程的独立项目文件不在源码快照里。
+修改器目录只有源码：原工程的独立项目文件不在源码快照里，因此**本仓无法直接构建或运行修改器**。
 
 ## 包含与排除
 
 包含：
 
 - 已删注释的源码；
-- `bin/`、`obj/` 构建产物；
-- 修改器预编译 exe；
 - 本双语 README。
 
 不包含：
@@ -375,6 +371,6 @@ D:\Program Files (x86)\Steam\steamapps\common\Suzerain
 
 ## 说明
 
-- `bin/obj` 是原样复制，可能保留原构建机器的绝对路径；
-- 本仓库是参考/分发快照，不是官方发布渠道；
+- 不含任何构建产物：要 `Oikonomia.dll` 请在本机构建（见上）；修改器无法从本仓构建，它的工程文件不在快照里；
+- 本仓库是参考快照，不是官方发布渠道；
 - 仓库不包含游戏本体文件。

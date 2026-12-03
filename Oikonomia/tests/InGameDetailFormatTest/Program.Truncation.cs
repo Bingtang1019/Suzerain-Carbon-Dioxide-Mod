@@ -163,9 +163,9 @@ partial class Program
     static bool Id3(long total, long a, long b, long c) { return total == a + b + c; }
 
     
-    
-    
-    
+
+
+
     static void SourceStructureAnchors()
     {
         string root = FindRepoSrcDir();

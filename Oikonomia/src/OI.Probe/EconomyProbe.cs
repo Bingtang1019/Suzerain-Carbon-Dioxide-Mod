@@ -7,16 +7,16 @@ using Suzerain.PatchBus;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
     internal static class EconomyProbe
     {
         

@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if (-not $Source) { $Source = Join-Path $root '新建 文本文档.txt' }
+if (-not $Source) { $Source = Join-Path $root 'shared\新建 文本文档.txt' }
 if (-not $Out) { $Out = Join-Path $root 'Oikonomia\src\Oikonomia\BudgetQuoteData.Generated.cs' }
 if (-not (Test-Path $Source)) { throw "找不到引文文档：$Source" }
 

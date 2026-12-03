@@ -1,3 +1,13 @@
+﻿
+
+
+
+
+
+
+
+
+
 
 
 
@@ -12,56 +22,50 @@
 
 param(
     [Parameter(Mandatory=$true)][string]$Dll,
+    
     [string]$CoreDir = '',
-    [string]$Probe = ''
+    [string]$Probe = '',
+    [switch]$AllowSkip
 )
+
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path $Dll)) { Write-Host "[STOP] DLL not found: $Dll"; exit 2 }
+
+function Skip($msg) {
+    if ($AllowSkip) {
+        Write-Host ('[SKIP] ' + $msg + ' -- 已按 -AllowSkip 降级为跳过（**未验证**）')
+        exit 0
+    }
+    Write-Host ('[STOP] ' + $msg + ' -- 无法验证即视为失败；确需跳过请显式加 -AllowSkip')
+    exit 2
+}
+
+if (-not (Test-Path $Dll)) { Write-Host ('[STOP] DLL not found: ' + $Dll); exit 2 }
 
 $repo = Split-Path $PSScriptRoot -Parent
-if (-not $Probe) { $Probe = Join-Path $repo '_staging\cfg-probe\cfg-probe.csproj' }
-if (-not $CoreDir) {
-    $cands = @(
-        'D:\Program Files (x86)\Steam\steamapps\common\Suzerain\BepInEx\core',
-        'C:\Program Files (x86)\Steam\steamapps\common\Suzerain\BepInEx\core'
-    )
-    if ($env:SUZERAIN_GAME) { $cands = @((Join-Path $env:SUZERAIN_GAME 'BepInEx\core')) + $cands }
-    foreach ($c in $cands) { if (Test-Path $c) { $CoreDir = $c; break } }
+$scanProj = Join-Path $PSScriptRoot 'cfg-default-scan\cfg-default-scan.csproj'
+if (-not (Test-Path $scanProj)) { Skip ('scanner project not found: ' + $scanProj) }
+
+
+$dotnet = $env:SUZERAIN_DOTNET
+if (-not $dotnet -or -not (Test-Path $dotnet)) {
+    foreach ($c in @(
+        (Join-Path (Split-Path $repo -Parent) '.dotnet8\dotnet.exe')
+    )) { if (Test-Path $c) { $dotnet = $c; break } }
 }
-if (-not (Test-Path $Probe)) { Write-Host "[WARN] probe project not found: $Probe -- gate skipped"; exit 0 }
-if (-not $CoreDir -or -not (Test-Path $CoreDir)) { Write-Host "[WARN] BepInEx core dir not found -- gate skipped"; exit 0 }
+if (-not $dotnet) { $dotnet = 'dotnet' }
 
-$tmp = Join-Path $env:TEMP ('cfgdef-' + (Get-Date -Format 'HHmmss'))
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-$cfg = Join-Path $tmp 'defaults.cfg'
-$dotnet = 'C:\Users\dell\.dotnet\dotnet.exe'
-if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
-$env:DOTNET_ROOT = Split-Path $dotnet -Parent
-& $dotnet run --project $Probe -c Release -v quiet --nologo -- $Dll $cfg $CoreDir 2>&1 | Out-Null
-if (-not (Test-Path $cfg)) { Write-Host "[WARN] probe produced no cfg -- gate skipped"; exit 0 }
+$out = & $dotnet run -c Release --project $scanProj --nologo -- $Dll 2>&1
+$code = $LASTEXITCODE
+$out | ForEach-Object { Write-Host ('   ' + $_) }
 
-$pats = @('[A-Za-z]:\\', '[A-Za-z]:/', '^\\\\[A-Za-z0-9]', '^/home/', '^/Users/')
-if ($env:USERNAME) { $pats += [regex]::Escape($env:USERNAME) }
-
-$hits = New-Object System.Collections.Generic.List[string]
-foreach ($line in [System.IO.File]::ReadLines($cfg)) {
-    $t = $line.Trim()
-    if ($t.Length -eq 0 -or $t.StartsWith('#')) { continue }
-    $eq = $t.IndexOf('=')
-    if ($eq -lt 0) { continue }
-    $key = $t.Substring(0, $eq).Trim()
-    $val = $t.Substring($eq + 1).Trim()
-    if ($val.Length -eq 0) { continue }
-    foreach ($p in $pats) {
-        if ([regex]::IsMatch($val, $p)) { $hits.Add($key + ' = ' + $val); break }
-    }
+if ($code -eq 0) {
+    Write-Host ('[PASS] 配置默认值检查通过（无本机绝对路径）：' + (Split-Path $Dll -Leaf))
+    exit 0
 }
-$uniq = $hits | Sort-Object -Unique
-if ($uniq.Count -gt 0) {
-    Write-Host ('[FAIL] machine-local absolute path(s) in config defaults (' + $uniq.Count + '):')
-    $uniq | Select-Object -First 12 | ForEach-Object { Write-Host ('   ' + $_) }
-    Write-Host '[HINT] default such values to "" (off) or to a path relative to the plugin folder.'
+if ($code -eq 1) {
+    Write-Host '[FAIL] 配置默认值里出现本机绝对路径/盘符/用户名 ⇒ 打包必须中止'
+    Write-Host '[HINT] 默认值改成 ""（关闭）或相对插件目录的路径；描述文本里也不要写本机路径。'
     exit 1
 }
-Write-Host ('[PASS] no machine-local absolute path in the config defaults of ' + (Split-Path $Dll -Leaf))
-exit 0
+
+Skip ('scanner failed with exit code ' + $code + '（可能是 Mono.Cecil 缺失或工程编译失败）')

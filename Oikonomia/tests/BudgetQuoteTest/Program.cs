@@ -17,6 +17,42 @@ internal static class Program
 
     private static void Main()
     {
+        
+        Check(PersonalWealthQuote.LevelOf(0) == WealthLevel.Broke, "P0 财富 0=Broke");
+        Check(PersonalWealthQuote.LevelOf(2) == WealthLevel.Broke, "P2 财富 2=Broke");
+        Check(PersonalWealthQuote.LevelOf(3) == WealthLevel.Tight, "P3 财富 3=Tight");
+        Check(PersonalWealthQuote.LevelOf(6) == WealthLevel.Tight, "P6 财富 6=Tight");
+        Check(PersonalWealthQuote.LevelOf(7) == WealthLevel.Comfortable, "P7 财富 7=Comfortable");
+        Check(PersonalWealthQuote.LevelOf(12) == WealthLevel.Comfortable, "P12 财富 12=Comfortable");
+        Check(PersonalWealthQuote.LevelOf(13) == WealthLevel.Rich, "P13 财富 13=Rich");
+        Check(PersonalWealthQuote.LevelOf(15) == WealthLevel.Rich, "P15 财富 15=Rich");
+        Check(PersonalWealthQuote.LevelOf(-5) == WealthLevel.Broke, "负财富也归 Broke");
+        Check(PersonalWealthQuote.TrendOf(-9) == WealthTrend.Draining, "T-9 Draining");
+        Check(PersonalWealthQuote.TrendOf(-2) == WealthTrend.Draining, "T-2 Draining");
+        Check(PersonalWealthQuote.TrendOf(-1) == WealthTrend.Slipping, "T-1 Slipping");
+        Check(PersonalWealthQuote.TrendOf(0) == WealthTrend.Flat, "T0 Flat");
+        Check(PersonalWealthQuote.TrendOf(1) == WealthTrend.Growing, "T1 Growing");
+        Check(PersonalWealthQuote.TrendOf(99) == WealthTrend.Growing, "T99 Growing");
+        {
+            var seen = new HashSet<int>();
+            bool allNonEmpty = true, allPlaceholder = true;
+            foreach (WealthLevel lv in Enum.GetValues(typeof(WealthLevel)))
+                foreach (WealthTrend tr in Enum.GetValues(typeof(WealthTrend)))
+                {
+                    seen.Add(PersonalWealthQuote.CellIndex(lv, tr));
+                    string t = PersonalWealthQuote.TextFor(lv, tr);
+                    if (string.IsNullOrEmpty(t)) allNonEmpty = false;
+                    if (t != PersonalWealthQuote.PlaceholderQuote) allPlaceholder = false;
+                }
+            Check(seen.Count == 16, "个人财富 16 格索引唯一");
+            Check(allNonEmpty, "16 格判词非空");
+            Check(allPlaceholder, "占位模式下 16 格全为占位文案");
+            Check(PersonalWealthQuote.PlaceholderQuote.Length > 40, "占位文案长度合理");
+            Check(PersonalWealthQuote.Render(4, 2).IndexOf("<size=18><i>", StringComparison.Ordinal) >= 0, "个人财富渲染带 TMP 外壳");
+            Check(PersonalWealthQuote.Render(4, 2).IndexOf(PersonalWealthQuote.PlaceholderQuote, StringComparison.Ordinal) > 0, "渲染内含判词");
+            Check(PersonalWealthQuote.Describe(4, 2).IndexOf("cell=", StringComparison.Ordinal) > 0, "Describe 带 cell 下标");
+        }
+
         Check(BudgetQuoteMatrix.CellCount == 16, "16 个格子");
         Check(BudgetQuoteMatrix.QuoteCount == 48, "48 条引文");
 
@@ -67,9 +103,9 @@ internal static class Program
         var expectedEffects = new[,]
         {
             { QuoteEffect.Crt,      QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Subtle },
-            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Subtle },
-            { QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Fade,     QuoteEffect.Subtle },
-            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Subtle }
+            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Subtle },
+            { QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Typewriter,     QuoteEffect.Subtle },
+            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Subtle }
         };
         for (int x = 0; x < 4; x++)
             for (int y = 0; y < 4; y++)
@@ -79,16 +115,192 @@ internal static class Program
                     "经济表现映射 x=" + x + " y=" + y);
             }
         for (int i = 0; i < 4; i++) Check(effectCounts[i] == 4, "动效分配均衡 " + i);
-        Check(QuoteAnimation.ForId("nuclear_war") == QuoteEffect.Fade, "核战争=Fade");
+        Check(QuoteAnimation.ForId("nuclear_war") == QuoteEffect.Typewriter, "核战争=打字机");
         Check(QuoteAnimation.ForId("rumburg_war_win") == QuoteEffect.Electric, "伦堡胜利=Electric");
         Check(QuoteAnimation.ForId("rumburg_war_lost") == QuoteEffect.Crt, "伦堡失败=Crt");
         Check(QuoteAnimation.ForId("global_trade_war") == QuoteEffect.Subtle, "贸易战=Subtle");
 
         string stable = QuoteAnimation.Stable("测试引文");
         Check(stable.IndexOf("<size=18><i>", StringComparison.Ordinal) >= 0, "稳定帧斜体小一号");
-        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Fade, 0, 8) == stable, "Fade 帧 0=稳定");
-        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Fade, 8, 8) == stable, "Fade 末帧=稳定");
-        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Fade, 3, 8) != stable, "Fade 中间帧有变化");
+        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Typewriter, 0, 20) == stable, "打字机 帧 0=稳定");
+        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Typewriter, 20, 20) == stable, "打字机 末帧=稳定");
+        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Typewriter, 3, 20) != stable, "打字机 中间帧有变化");
+        
+        {
+            const string q = "测试引文字符串用于打字机节拍校验";
+            int prevVisible = -1;
+            int prevVisibleLen = -1;
+            bool lenConstant = true;
+            int partialFrames = 0;
+            for (int f = 1; f < 20; f++)
+            {
+                int shown = (int)Math.Ceiling(q.Length * (double)f / 20);
+                if (shown > q.Length) shown = q.Length;
+                string fr = QuoteAnimation.Frame(q, QuoteEffect.Typewriter, f, 20);
+                string bare = fr.Replace(QuoteAnimation.QuoteOpen, "")
+                    .Replace(QuoteAnimation.QuoteClose, "")
+                    .Replace("<align=center>", "")
+                    .Replace("</align>", "")
+                    .TrimEnd((char)0x00A0).TrimEnd((char)0x56FD);
+                bool hasCursor = bare.IndexOf(QuoteAnimation.CursorGlyph, StringComparison.Ordinal) >= 0;
+
+                if (shown >= q.Length)
+                {
+                    
+                    Check(fr == QuoteAnimation.Stable(q), "打字机末步=稳定帧 f=" + f);
+                    Check(!hasCursor, "打字机打完无光标 f=" + f);
+                    continue;
+                }
+
+                partialFrames++;
+                int hideAt = bare.IndexOf(QuoteAnimation.AlphaOff, StringComparison.Ordinal);
+                Check(hideAt >= 0, "打字机未打完必有隐藏段 f=" + f);
+                string visiblePart = bare.Substring(0, hideAt);
+                int visible = visiblePart.Replace(QuoteAnimation.CursorGlyph, "").Length;
+                Check(visible == shown, "打字机可见字数=ceil 公式 f=" + f);
+                Check(visible >= prevVisible, "打字机可见字数单调 f=" + f);
+                Check(hasCursor, "打字机未打完必有光标 f=" + f);
+                Check(bare.EndsWith(QuoteAnimation.AlphaOn, StringComparison.Ordinal), "隐藏段有闭合 f=" + f);
+                int hiddenLen = bare.Length - hideAt - QuoteAnimation.AlphaOff.Length - QuoteAnimation.AlphaOn.Length;
+                Check(hiddenLen == q.Length - visible, "隐藏段长度=剩余字数 f=" + f);
+                
+                if (prevVisibleLen >= 0 && bare.Length != prevVisibleLen) lenConstant = false;
+                prevVisibleLen = bare.Length;
+                prevVisible = visible;
+            }
+            Check(partialFrames >= 15, "打字机多帧处于未打完状态（" + partialFrames + " 帧）");
+            Check(lenConstant, "打字机整段文本长度恒定（TMP 不重排版）");
+            Check(QuoteAnimation.Frame(q, QuoteEffect.Typewriter, 20, 20) == QuoteAnimation.Stable(q), "第 20 帧 = 稳定帧");
+        }
+        
+        
+        Check(QuoteAnimation.TypewriterCharFrames == 12, "打字机 12 帧/字");
+        Check(QuoteAnimation.TypewriterHoldFrames == 90, "打字机停顿 90 帧");
+        {
+            const string q = "0123456789ABCDEFGHIJ";   
+            int len = q.Length;
+            int cf = QuoteAnimation.TypewriterCharFrames;
+            int hf = QuoteAnimation.TypewriterHoldFrames;
+            int phase = QuoteAnimation.TypewriterPhaseFrames(len, cf, hf);
+            int cycle = QuoteAnimation.TypewriterCycleFrames(len, cf, hf);
+            Check(phase == len * cf + hf, "相位 = 字数×帧 + 停顿");
+            Check(phase == 240 + 90, "20 字相位 = 330");
+            Check(cycle == phase * 2, "周期 = 两倍相位");
+
+            
+            Check(QuoteAnimation.TypewriterShown(len, 0, cf, hf) == 0, "0 帧 = 0 字");
+            Check(QuoteAnimation.TypewriterShown(len, cf, cf, hf) == 1, "12 帧 = 1 字");
+            Check(QuoteAnimation.TypewriterShown(len, 240, cf, hf) == 20, "240 帧打满");
+            Check(QuoteAnimation.TypewriterShown(len, 329, cf, hf) == 20, "停顿末尾仍整句");
+
+            
+            Check(QuoteAnimation.TypewriterShown(len, phase, cf, hf) == 20, "逆向第 0 帧仍整句");
+            Check(QuoteAnimation.TypewriterShown(len, phase + cf, cf, hf) == 19, "逆向 12 帧退一个字");
+            Check(QuoteAnimation.TypewriterShown(len, phase + 240, cf, hf) == 0, "逆向 240 帧退空");
+            Check(QuoteAnimation.TypewriterShown(len, cycle - 1, cf, hf) == 0, "逆向末尾仍空");
+
+            
+            int prev = -1; bool inc = true;
+            for (int t = 0; t < phase; t += 3) { int v = QuoteAnimation.TypewriterShown(len, t, cf, hf); if (v < prev) inc = false; prev = v; }
+            Check(inc, "正向字数单调不减");
+            prev = 99; bool dec = true;
+            for (int t = phase; t < cycle; t += 3) { int v = QuoteAnimation.TypewriterShown(len, t, cf, hf); if (v > prev) dec = false; prev = v; }
+            Check(dec, "逆向字数单调不增");
+
+            
+            bool[] expect = new bool[90];
+            for (int k = 0; k < 90; k++) expect[k] = (k < 20) || (k >= 35 && k < 55) || (k >= 70);
+            bool blinkOk = true;
+            for (int k = 0; k < 90; k++) if (QuoteAnimation.TypewriterCursorBlink(k) != expect[k]) blinkOk = false;
+            Check(blinkOk, "闪烁节奏：显20/隐15/显20/隐15/显20");
+            Check(QuoteAnimation.TypewriterCursorBlink(0) && QuoteAnimation.TypewriterCursorBlink(89), "首尾都显示");
+
+            
+            Check(QuoteAnimation.TypewriterPhaseFrames(13, cf, hf) == 13 * 12 + 90, "13 字相位 = 246");
+            Check(QuoteAnimation.TypewriterPhaseFrames(36, cf, hf) == 36 * 12 + 90, "36 字相位 = 522");
+
+            
+            string q2 = "0123456789";
+            Check(QuoteAnimation.TypewriterFrame(q2, 0, true).IndexOf(QuoteAnimation.CursorGlyph, StringComparison.Ordinal) == 0, "0 字光标在行首");
+            Check(QuoteAnimation.TypewriterFrame(q2, 5, true).IndexOf(QuoteAnimation.CursorGlyph, StringComparison.Ordinal) == 5, "光标紧跟已显示的字");
+            Check(QuoteAnimation.TypewriterFrame(q2, 10, false) == q2, "打满且熄光标=整句");
+            Check(QuoteAnimation.TypewriterFrame(q2, 10, true) == q2 + QuoteAnimation.CursorGlyph, "打满且亮光标=整句+光标");
+            Check(QuoteAnimation.TypewriterFrame(q2, 0, true).Length == QuoteAnimation.TypewriterFrame(q2, 5, true).Length, "整段长度恒定");
+        }
+        
+        {
+            var B = PersonalWealthLedger.Birthplace.Unknown;
+            Check(PersonalWealthLedger.BirthplaceOf("Option_Family_Impoverished") == PersonalWealthLedger.Birthplace.Impoverished, "账本：贫困档识别");
+            Check(PersonalWealthLedger.BirthplaceOf("Option_Family_Middle") == PersonalWealthLedger.Birthplace.Middle, "账本：中产档识别");
+            Check(PersonalWealthLedger.BirthplaceOf("Option_Family_Wealthy") == PersonalWealthLedger.Birthplace.Wealthy, "账本：富裕档识别");
+            Check(PersonalWealthLedger.BirthplaceOf("") == PersonalWealthLedger.Birthplace.Unknown, "账本：空键=未知");
+            Check(PersonalWealthLedger.BirthplaceOf(null) == PersonalWealthLedger.Birthplace.Unknown, "账本：null=未知");
+
+            Check(PersonalWealthLedger.OpeningDelta(PersonalWealthLedger.Birthplace.Impoverished) == 1, "R1：贫困 +1");
+            Check(PersonalWealthLedger.OpeningDelta(PersonalWealthLedger.Birthplace.Middle) == 2, "R1：中产 +2");
+            Check(PersonalWealthLedger.OpeningDelta(PersonalWealthLedger.Birthplace.Wealthy) == 3, "R1：富裕 +3");
+            Check(PersonalWealthLedger.OpeningDelta(PersonalWealthLedger.Birthplace.Unknown) == 0, "R1：未知不加钱");
+
+            Check(PersonalWealthLedger.PerTurnDelta(PersonalWealthLedger.Birthplace.Impoverished) == 0, "R2/R3：贫困无每回合增量");
+            Check(PersonalWealthLedger.PerTurnDelta(PersonalWealthLedger.Birthplace.Middle) == 1, "R2：中产每回合 +1");
+            Check(PersonalWealthLedger.PerTurnDelta(PersonalWealthLedger.Birthplace.Wealthy) == 3, "R3：富裕每回合 +3");
+
+            var ctxMiddle = new PersonalWealthLedger.Context { Birthplace = PersonalWealthLedger.Birthplace.Middle };
+            var openMiddle = PersonalWealthLedger.Compute(ctxMiddle, true);
+            Check(openMiddle.Total == 3, "账本：中产开局合计 +3（+2 开局 / +1 每回合）");
+            Check(openMiddle.OpeningBonus == 2, "账本：开局增量单独记（+2），不进明细");
+            Check(openMiddle.Entries.Count == 1, "账本：明细只含每回合项（1 条）");
+            Check(openMiddle.Entries[0].Rule == "R2", "账本：明细里没有 R1");
+            Check(openMiddle.DetailText() == "+1 明智的投资策略", "账本：明细只写每回合增减");
+
+            var laterMiddle = PersonalWealthLedger.Compute(ctxMiddle, false);
+            Check(laterMiddle.Total == 1, "账本：中产非开局只 +1");
+            Check(laterMiddle.Entries.Count == 1, "账本：中产非开局只有一条明细");
+            Check(laterMiddle.OpeningBonus == 0, "账本：非开局没有开局增量");
+
+            var ctxWealthy = new PersonalWealthLedger.Context { Birthplace = PersonalWealthLedger.Birthplace.Wealthy };
+            Check(PersonalWealthLedger.Compute(ctxWealthy, false).Total == 3, "账本：富裕非开局 +3");
+            Check(PersonalWealthLedger.Compute(ctxWealthy, true).Total == 6, "账本：富裕开局合计 +6");
+            Check(PersonalWealthLedger.Compute(ctxWealthy, true).DetailText() == "+3 家族产业稳定分红", "账本：富裕明细只写每回合 +3");
+
+            var ctxPoor = new PersonalWealthLedger.Context { Birthplace = PersonalWealthLedger.Birthplace.Impoverished };
+            Check(PersonalWealthLedger.Compute(ctxPoor, false).Total == 0, "账本：贫困非开局 0");
+            Check(PersonalWealthLedger.Compute(ctxPoor, true).Total == 1, "账本：贫困开局 +1");
+            Check(PersonalWealthLedger.Compute(ctxPoor, true).DetailText() == "", "账本：贫困明细为空（只有一次性开局，不进明细）");
+
+            var ctxUnknown = new PersonalWealthLedger.Context { Birthplace = B };
+            var unk = PersonalWealthLedger.Compute(ctxUnknown, true);
+            Check(unk.Total == 0 && unk.Entries.Count == 0, "账本：未知档不加钱、无明细");
+            Check(unk.DetailText() == "", "账本：未知档明细为空串");
+        }
+
+        
+        {
+            Check(PersonalWealthQuote.ValueLine(7, 0, 15) == "个人财富 7（0–15）", "财富行：常规 7/0/15");
+            Check(PersonalWealthQuote.ValueLine(0, 0, 15) == "个人财富 0（0–15）", "财富行：下界 0");
+            Check(PersonalWealthQuote.ValueLine(15, 0, 15) == "个人财富 15（0–15）", "财富行：上界 15");
+            Check(PersonalWealthQuote.ValueLine(-3, 0, 15) == "个人财富 0（0–15）", "财富行：低于下界要夹紧");
+            Check(PersonalWealthQuote.ValueLine(99, 0, 15) == "个人财富 15（0–15）", "财富行：高于上界要夹紧");
+            Check(PersonalWealthQuote.ValueLine(5, 10, 10) == "个人财富 5（0–15）", "财富行：区间非法时回退 0–15");
+            Check(PersonalWealthQuote.ValueLine(5, 0, 15).StartsWith("个人财富 ", StringComparison.Ordinal), "财富行：以「个人财富 」开头");
+            Check(PersonalWealthQuote.ValueLine(5, 0, 15).IndexOf("–", StringComparison.Ordinal) > 0, "财富行：区间用 en dash");
+        }
+
+        
+        {
+            string two = "第一行引文\n—— 作者，《出处》";
+            string lb = QuoteAnimation.LeftBlock(two, 8);
+            Check(lb.StartsWith(QuoteAnimation.QuoteOpen, StringComparison.Ordinal), "LeftBlock 有外壳");
+            Check(lb.EndsWith(QuoteAnimation.QuoteClose, StringComparison.Ordinal), "LeftBlock 外壳闭合");
+            Check(lb.IndexOf("<align=left>", StringComparison.Ordinal) >= 0, "LeftBlock 用左对齐");
+            Check(lb.IndexOf("<align=center>", StringComparison.Ordinal) < 0, "LeftBlock 不混入居中");
+            int indentCount = 0, pos = 0;
+            while ((pos = lb.IndexOf("<indent=8%>", pos, StringComparison.Ordinal)) >= 0) { indentCount++; pos++; }
+            Check(indentCount == 2, "LeftBlock 两行各一个缩进标签");
+            Check(QuoteAnimation.LeftBlock("单行", 0).IndexOf("<indent=", StringComparison.Ordinal) < 0, "缩进 0 不输出标签");
+            Check(QuoteAnimation.LeftBlock("单行", 8).IndexOf("<indent=8%>", StringComparison.Ordinal) > 0, "缩进 8 输出 8%");
+        }
+
         Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Crt, 3, 12) != stable, "Crt 中间帧有变化");
         for (int f = 0; f < 12; f++)
         {
@@ -234,13 +446,13 @@ internal static class Program
                 "过渡只有外层 alpha 标签 f=" + f);
         }
 
-        string fadeTransition = QuoteAnimation.FadeTransition("测试引文", 3);
+        string twTransition = QuoteAnimation.TypewriterTransition("测试引文", 3);
         string subtleTransition = QuoteAnimation.SubtleTransition("测试引文", 3);
-        Check(fadeTransition.IndexOf("[Signal Interruption]", StringComparison.Ordinal) < 0, "Fade 不用信号标记");
+        Check(twTransition.IndexOf("[Signal Interruption]", StringComparison.Ordinal) < 0, "打字机过渡不用信号标记");
         Check(subtleTransition.IndexOf("[Signal Interruption]", StringComparison.Ordinal) < 0, "Subtle 不用信号标记");
-        Check(fadeTransition.IndexOf("▓", StringComparison.Ordinal) < 0, "Fade 过渡无像素故障");
+        Check(twTransition.IndexOf("▓", StringComparison.Ordinal) < 0, "打字机过渡无像素故障");
         Check(subtleTransition.IndexOf("▓", StringComparison.Ordinal) < 0, "Subtle 过渡无像素故障");
-        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Fade, 3, 8).IndexOf("▓", StringComparison.Ordinal) < 0, "Fade 显示无像素");
+        Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Typewriter, 3, 8).IndexOf("▓", StringComparison.Ordinal) < 0, "打字机显示无像素");
         Check(QuoteAnimation.Frame("测试引文", QuoteEffect.Subtle, 3, 9).IndexOf("▓", StringComparison.Ordinal) < 0, "Subtle 显示无像素");
 
         
@@ -263,6 +475,156 @@ internal static class Program
         var eg = EmergencyQuoteSelector.Select(new List<string> { "contana" });
         Check(EmergencyQuoteSelector.Pick(eg, 0) != null && EmergencyQuoteSelector.Pick(eg, 3) == EmergencyQuoteSelector.Pick(eg, 0), "紧急池三条循环");
 
+        
+        {
+            var c = new PersonalWealthLedger.Context { Birthplace = PersonalWealthLedger.Birthplace.Middle, TuskBribed = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 4, "O1 R6 图斯克贿赂：档位+1 与贿赂+3 = 4");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, SharesOwner = PersonalWealthLedger.ShareTusk };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 7, "O2 R9 股份全给图斯克 → R6 变 +7");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { MarcelDeal = true, SharesOwner = PersonalWealthLedger.ShareMarcel };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 5, "O3 R9 股份全给马塞尔 → R7 变 +5");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { MarcelDeal = true, MarcelKilled = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "O4 R7 马塞尔被杀 → 停发");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { MarcelDeal = true, SharesOwner = PersonalWealthLedger.ShareSplit };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 2, "O5 R9 各一半 → 不加成，R7 仍 +2");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, CorruptionUntackled = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 8, "O6 R10 腐败未治+合作 → 3+5=8");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, CorruptionUntackled = false };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 3, "O7 R10 腐败已治 → 只 +3");
+        }
+        
+        {
+            Func<string, bool> none = k => false;
+            Check(!OligarchScandal.IsExempted(none, null), "S1 无豁免 → 应惩罚");
+        }
+        {
+            Func<string, bool> marcel = k => k == OligarchScandal.KeyMarcelDeal;
+            Check(OligarchScandal.IsExempted(marcel, null), "S2 与马塞尔合作 → 豁免");
+        }
+        {
+            Func<string, bool> bias = k => k == OligarchScandal.KeyMediaBias;
+            Func<string, int, int, int> nat1 = (k, lo, hi) => k == OligarchScandal.KeyNationalization ? 1 : 0;
+            Check(OligarchScandal.IsExempted(bias, nat1), "S3 媒体偏见 ∧ 国有化≥1 → 豁免");
+            Func<string, int, int, int> nat0 = (k, lo, hi) => 0;
+            Check(!OligarchScandal.IsExempted(bias, nat0), "S4 媒体偏见但国有化=0 → 不豁免");
+        }
+        {
+            int s2, po2;
+            OligarchScandal.Next(3, 40, out s2, out po2);
+            Check(s2 == 4 && po2 == 38, "S5 未豁免：Severity+1 且 民意−2");
+        }
+        {
+            string instr = OligarchScandal.BuildInstruction();
+            Check(instr.Contains("LeakedScandals_Severity") && instr.Contains("Country_PublicOpinion") && instr.Contains("-2"), "S6 指令含两条写入");
+        }
+        
+        {
+            var c = new PersonalWealthLedger.Context { WineryInvested = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 1, "I1 R11 酒庄 → 每回合 +1");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { AnricaInvested = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 2, "I2 R12 安里卡 → 每回合 +2");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { AnricaInvested = true, AnricaWonCup = true };
+            var r = PersonalWealthLedger.Compute(c, false);
+            Check(r.Total == 12 && r.OneTimeBonus == 10, "I3 R12 夺冠 → 每回合 2 + 一次性 10");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { UnderhallInvested = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 3, "I4 R13 安德霍尔 → 每回合 +3");
+        }
+        {
+            
+            
+            
+            var c = new PersonalWealthLedger.Context
+            {
+                UnderhallInvested = true,
+                SecondMegaprojectUnderhall = true,
+                SecondMegaBuilt = 1
+            };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 5, "I5 R13 第二巨构给它且建了 1 座 → +5");
+        }
+        {
+            
+            var c = new PersonalWealthLedger.Context { UnderhallInvested = true, FirstMegaBuilt = 2 };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 5, "I5b R13 两条第一巨构 → +5");
+        }
+        {
+            
+            var c = new PersonalWealthLedger.Context { UnderhallInvested = true, FirstMegaBuilt = 1 };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 3, "I5c R13 一条第一巨构 → 仍 +3");
+        }
+        {
+            
+            var c = new PersonalWealthLedger.Context
+            {
+                UnderhallInvested = true, SecondMegaprojectUnderhall = true, SecondMegaBuilt = 2
+            };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 7, "I5d R13 第二巨构建 2 座 → +7");
+        }
+        {
+            
+            var c = new PersonalWealthLedger.Context
+            {
+                UnderhallInvested = true, SecondMegaprojectUnderhall = false, SecondMegaBuilt = 3
+            };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 3, "I5e R13 第二巨构非安德霍尔 → 不计座数");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { WineryInvested = true, AnricaInvested = true, UnderhallInvested = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 6, "I6 三线叠加 1+2+3 = 6");
+        }
+        
+        {
+            var c = new PersonalWealthLedger.Context { CampaignFinanceSigned = true };
+            var r = PersonalWealthLedger.Compute(c, false);
+            Check(r.Total == 1 && r.DetailText() == "+1 对公职人员的合法补贴", "C1 竞选资金法案 → 每回合 +1（合法补贴）");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { MarcelDeal = true };
+            Check(PersonalWealthLedger.Compute(c, false).DetailText() == "+2 科龙蒂的合作一如既往......", "C2 R7 文案为科龙蒂口径");
+        }
+        
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, TuskOut = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "X1 图斯克被捕后 R6 停付");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { MarcelDeal = true, KorontiOut = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "X2 科龙蒂被捕后 R7 停付");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, TuskOut = true, CorruptionUntackled = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "X3 图斯克出局后 R10 也停付");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskOut = true, KorontiOut = true, AvenOut = true };
+            var r = PersonalWealthLedger.Compute(c, false);
+            Check(r.Total == 3 && r.DetailText() == "+3 洛森伯格已于锁链之下......", "X4 三人全出局 → R15 +3");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskOut = true, KorontiOut = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "X5 仅两人出局 → R15 不触发");
+        }
+        {
+            var c = new PersonalWealthLedger.Context { TuskBribed = true, TuskOut = true };
+            Check(PersonalWealthLedger.Compute(c, false).Total == 0, "X6 出逃（同样计入 TuskOut）后 R6 停付");
+        }
         Console.WriteLine("═══ 结果：" + (_total - _fail) + "/" + _total + " 全部通过 ✓ ═══");
         Environment.Exit(_fail == 0 ? 0 : 1);
     }
@@ -275,7 +637,9 @@ internal static class Program
         int i = frame.IndexOf(open, StringComparison.Ordinal);
         int j = frame.LastIndexOf(close, StringComparison.Ordinal);
         if (i < 0 || j <= i) return "";
-        return frame.Substring(i + open.Length, j - i - open.Length);
+        
+        return frame.Substring(i + open.Length, j - i - open.Length)
+            .Replace("<align=center>", "").Replace("</align>", "");
     }
 
     

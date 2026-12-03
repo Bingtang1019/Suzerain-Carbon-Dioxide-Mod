@@ -23,6 +23,7 @@ namespace SuzerainTrainer
             {
                 ModPageRegistry.Register(new HbModPage(this));
                 ModPageRegistry.Register(new OiModPage(this));
+                ModPageRegistry.Register(new TpModPage(this));   
             }
 
             
@@ -47,8 +48,7 @@ namespace SuzerainTrainer
             }
 
             
-            internal sealed class OiModPage : IModPage
-            {
+            internal sealed class OiModPage : IModPage            {
                 readonly MainForm form;
                 Control cached;
                 internal OiModPage(MainForm f) { form = f; }
@@ -62,6 +62,25 @@ namespace SuzerainTrainer
                 public Control Build()
                 {
                     if (cached == null) cached = form != null ? form.pageOi : null;
+                    return cached;
+                }
+            }
+
+            
+            internal sealed class TpModPage : IModPage
+            {
+                readonly MainForm form;
+                Control cached;
+                internal TpModPage(MainForm f) { form = f; }
+                public string GroupTitle { get { return "Terra promissa (TP)"; } }
+                public string PageTitle { get { return "模组开关与状态"; } }
+                public bool Installed()
+                {
+                    try { return TpBridge.Installed(); } catch { return false; }
+                }
+                public Control Build()
+                {
+                    if (cached == null) cached = form != null ? form.pageTp : null;
                     return cached;
                 }
             }
@@ -297,7 +316,7 @@ namespace SuzerainTrainer
                 Label l2 = new Label(); l2.Text = "修正项 (Authority/Budget/Energy_Modifier_*, 双击改, 正=增益 负=减益):"; l2.Dock = DockStyle.Top; l2.Height = 22; l2.Padding = new Padding(4, 2, 0, 0);
                 lvModifier = new ListView(); lvModifier.Dock = DockStyle.Fill; lvModifier.View = View.Details; lvModifier.FullRowSelect = true;
                 lvModifier.GridLines = true; lvModifier.MultiSelect = false;
-                lvModifier.Columns.Add("修正项", -2); lvModifier.Columns.Add("当前值", 100);
+                lvModifier.Columns.Add("修正项", 480); lvModifier.Columns.Add("当前值", 120);
                 AttachFavoriteMenu(lvModifier);
                 p2.Controls.Add(lvModifier); p2.Controls.Add(l2);
                 lvModifier.DoubleClick += delegate
@@ -353,15 +372,15 @@ namespace SuzerainTrainer
                 fp.title = title; fp.keywords = keywords;
                 foreach (string pr in prefixes) fp.allPrefixes.Add(pr);
                 Panel p = new Panel(); p.Dock = DockStyle.Fill;
-                Panel top = new Panel(); top.Dock = DockStyle.Top; top.Height = 64;
+                Panel top = new Panel(); top.Dock = DockStyle.Top; top.Height = 34;
                 Label lp = new Label(); lp.Text = "范围:"; lp.Left = 10; lp.Top = 8; lp.AutoSize = true;
-                fp.cmbPrefix = new ComboBox(); fp.cmbPrefix.DropDownStyle = ComboBoxStyle.DropDownList; fp.cmbPrefix.Left = 52; fp.cmbPrefix.Top = 5; fp.cmbPrefix.Width = 300;
-                Label ls = new Label(); ls.Text = "搜索:"; ls.Left = 362; ls.Top = 8; ls.AutoSize = true;
-                fp.txtSearch = new TextBox(); fp.txtSearch.Left = 402; fp.txtSearch.Top = 5; fp.txtSearch.Width = 150;
-                Button btnRefresh = new Button(); btnRefresh.Text = "刷新"; btnRefresh.Left = 10; btnRefresh.Top = 36; btnRefresh.Width = 60;
-                fp.lblPage = new Label(); fp.lblPage.AutoSize = false; fp.lblPage.Left = 78; fp.lblPage.Top = 41; fp.lblPage.Width = 190; fp.lblPage.ForeColor = Color.DimGray;
-                fp.btnPrev = new Button(); fp.btnPrev.Text = "<"; fp.btnPrev.Left = 514; fp.btnPrev.Top = 36; fp.btnPrev.Width = 34;
-                fp.btnNext = new Button(); fp.btnNext.Text = ">"; fp.btnNext.Left = 552; fp.btnNext.Top = 36; fp.btnNext.Width = 34;
+                fp.cmbPrefix = new ComboBox(); fp.cmbPrefix.DropDownStyle = ComboBoxStyle.DropDownList; fp.cmbPrefix.Left = 52; fp.cmbPrefix.Top = 5; fp.cmbPrefix.Width = 340;
+                Label ls = new Label(); ls.Text = "搜索:"; ls.Left = 400; ls.Top = 8; ls.AutoSize = true;
+                fp.txtSearch = new TextBox(); fp.txtSearch.Left = 440; fp.txtSearch.Top = 5; fp.txtSearch.Width = 140;
+                Button btnRefresh = new Button(); btnRefresh.Text = "刷新"; btnRefresh.Left = 588; btnRefresh.Top = 5; btnRefresh.Width = 60;
+                fp.lblPage = new Label(); fp.lblPage.AutoSize = true; fp.lblPage.Left = 660; fp.lblPage.Top = 10; fp.lblPage.ForeColor = Color.DimGray;
+                fp.btnPrev = new Button(); fp.btnPrev.Text = "<"; fp.btnPrev.Left = 730; fp.btnPrev.Top = 5; fp.btnPrev.Width = 34;
+                fp.btnNext = new Button(); fp.btnNext.Text = ">"; fp.btnNext.Left = 770; fp.btnNext.Top = 5; fp.btnNext.Width = 34;
                 fp.cmbPrefix.SelectedIndexChanged += delegate { fp.page = 0; RefreshFilterPage(fp); };
                 fp.txtSearch.TextChanged += delegate { fp.page = 0; RefreshFilterPage(fp); };
                 btnRefresh.Click += delegate { fp.page = 0; RefreshFilterPage(fp); };
@@ -371,7 +390,7 @@ namespace SuzerainTrainer
                 top.Controls.Add(btnRefresh); top.Controls.Add(fp.lblPage); top.Controls.Add(fp.btnPrev); top.Controls.Add(fp.btnNext);
                 fp.lv = new ListView(); fp.lv.Dock = DockStyle.Fill; fp.lv.View = View.Details; fp.lv.FullRowSelect = true;
                 fp.lv.GridLines = true; fp.lv.MultiSelect = true;
-                fp.lv.Columns.Add("变量", -2); fp.lv.Columns.Add("当前值", 120);
+                fp.lv.Columns.Add("变量", 540); fp.lv.Columns.Add("当前值", 150);
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem miBatch = new ToolStripMenuItem("批量编辑选中项");
                 miBatch.Click += delegate { BatchEditFilterPage(fp); };
@@ -457,11 +476,10 @@ namespace SuzerainTrainer
                 string key = fp.lv.SelectedItems[0].Tag as string;
                 if (key == null) key = fp.lv.SelectedItems[0].SubItems[0].Text;
                 string cur = fp.lv.SelectedItems[0].SubItems[1].Text;
-                ListViewSnapshot snap = CaptureListView(fp.lv);
                 if (cur == "true" || cur == "false")
                 {
                     string nv = cur == "true" ? "false" : "true";
-                    if (core.SetBoolVar(key, nv)) { RefreshFilterPage(fp); RestoreListView(fp.lv, snap); SetStatus(key + ": " + cur + " -> " + nv); }
+                    if (core.SetBoolVar(key, nv)) { RefreshFilterPage(fp); SetStatus(key + ": " + cur + " -> " + nv); }
                     return;
                 }
                 if (cur == "?") return;
@@ -470,7 +488,7 @@ namespace SuzerainTrainer
                 bool ok;
                 if (IsNumeric(cur)) ok = core.SetVar(key, input);
                 else ok = core.SetStringVar(key, input);
-                if (ok) { RefreshFilterPage(fp); RestoreListView(fp.lv, snap); SetStatus(key + " -> " + input); }
+                if (ok) { RefreshFilterPage(fp); SetStatus(key + " -> " + input); }
                 else SetStatus("修改失败: " + key);
             }
 
@@ -537,7 +555,6 @@ namespace SuzerainTrainer
                 Button cc = new Button(); cc.Text = "取消"; cc.DialogResult = DialogResult.Cancel; cc.Left = 300; cc.Top = 80; cc.Width = 80;
                 f.Controls.Add(l); f.Controls.Add(t); f.Controls.Add(ok); f.Controls.Add(cc);
                 f.AcceptButton = ok; f.CancelButton = cc;
-                ScaleDialog(f);
                 if (f.ShowDialog(this) == DialogResult.OK) return t.Text.Trim();
                 return null;
             }
@@ -572,7 +589,7 @@ namespace SuzerainTrainer
                 top.Controls.Add(b1); top.Controls.Add(b2); top.Controls.Add(b3);
                 lvEvents = new ListView(); lvEvents.Dock = DockStyle.Fill; lvEvents.View = View.Details; lvEvents.FullRowSelect = true;
                 lvEvents.GridLines = true; lvEvents.MultiSelect = false;
-                lvEvents.Columns.Add("事件", -2); lvEvents.Columns.Add("值", 100);
+                lvEvents.Columns.Add("事件", 560); lvEvents.Columns.Add("值", 120);
                 AttachFavoriteMenu(lvEvents);
                 p.Controls.Add(lvEvents);
                 p.Controls.Add(top);   
@@ -744,8 +761,17 @@ namespace SuzerainTrainer
                 Label hint = new Label();
                 hint.Left = 12; hint.Top = 418; hint.Width = 760; hint.Height = 40;
                 hint.ForeColor = Color.DimGray;
+                
+                
+                
+                hint.AutoSize = true; hint.MaximumSize = new Size(760, 0);
+                hint.Padding = new Padding(0, 0, 0, 12);   
                 hint.Text = "说明：本页仅在检测到 HB 模组的状态文件时出现。开关与时次数写入 override 文件，HB 每秒轮询生效；"
-                          + "额外空中行动同样消耗战争行动点（每回合 6 点），因此次数填再大也会被行动点自然限制。";
+                          + "额外空中行动同样消耗战争行动点（每回合 6 点），因此次数填再大也会被行动点自然限制。"
+                          + "\r\n★ 本页只覆盖 override 协议认的 4 个键（enabled / autoBonusEnabled / airSupportActions / airBombardmentActions）。"
+                          + "HB 另有 16 个 cfg 开关（[Economy] 十条经济规则、[Stacking] 三条叠加、[UI] 通知、[Advanced] 日志、[General] 总开关）"
+                          + "**不在** override 协议里，只能改 BepInEx\\config\\com.dell.suzerain.horrifyingbombardment.cfg 后重启——"
+                          + "完整清单见 docs\\1.9.2-模组配置补齐-20261127.md 的对照表。";
                 p.Controls.Add(hint);
 
                 
@@ -754,7 +780,7 @@ namespace SuzerainTrainer
                 {
                     int vw = p.ClientSize.Width - 26;
                     if (vw < 220) vw = 220;
-                    try { hint.Width = vw; } catch { }
+                    try { if (hint.MaximumSize.Width != vw) hint.MaximumSize = new Size(vw, 0); } catch { }
                     try { if (lblHbVars != null) lblHbVars.Width = vw; } catch { }
                     try { if (chkHbAuto != null) chkHbAuto.Width = vw; } catch { }   
                     try
@@ -831,6 +857,7 @@ namespace SuzerainTrainer
                         (int)numOiDanger.Value, (int)numOiUnstable.Value, (int)numOiStable.Value,
                         (int)numOiGrowing.Value, (int)numOiVeryGood.Value,
                         (int)numOiRegionStep.Value, (int)numOiTaxEff.Value, (int)numOiTaxAvoid.Value,
+                        (int)numOiTaxEvasion.Value,
                         (int)numOiGrowthBonus.Value,
                         (int)numOiTourismGood.Value, (int)numOiTourismAvg.Value, (int)numOiTourismBad.Value,
                         (int)numOiTradeInc.Value, (int)numOiTradeRec.Value, (int)numOiTradeDec.Value,
@@ -882,9 +909,13 @@ namespace SuzerainTrainer
                 numOiTradeInc = MakeEcoNum(gbEco, "贸易·增加", 12, 162,  2, 84);
                 numOiTradeRec = MakeEcoNum(gbEco, "贸易·恢复", 196, 162, 1, 84);
                 numOiTradeDec = MakeEcoNum(gbEco, "贸易·减少", 380, 162, 0, 84);
+                
+                
+                
+                numOiTaxEvasion = MakeEcoNum(gbEco, "逃税(每回合)", 560, 162, -1, 104);
 
                 Label lbEcoNote = new Label();
-                lbEcoNote.Text = "旅游/贸易 = 每回合结算 · 协议/避税/增长 = 一次性 · 改动写入 override 后 ≤1 秒生效";
+                lbEcoNote.Text = "旅游/贸易 = 每回合结算 · 协议/避税/逃税/增长 = 一次性或每回合（见标签）· 改动写入 override 后 ≤1 秒生效";
                 lbEcoNote.Left = 12; lbEcoNote.Top = 194; lbEcoNote.AutoSize = true; lbEcoNote.ForeColor = Color.DimGray;
                 gbEco.Controls.Add(lbEcoNote);
 
@@ -912,17 +943,25 @@ namespace SuzerainTrainer
                 Label hint = new Label();
                 hint.Left = 12; hint.Top = 732; hint.Width = 760; hint.Height = 60;
                 hint.ForeColor = Color.DimGray;
+                hint.AutoSize = true; hint.MaximumSize = new Size(760, 0);   
+                hint.Padding = new Padding(0, 0, 0, 12);   
                 hint.Text = "说明：本页仅在检测到 安济艺术的状态文件时出现。开关写入 override 文件，模组每秒轮询生效（无需重启游戏）；"
-                          + "上限在\u201c下次打开总统令面板\u201d时生效。存档不会被模组写入——它只改运行时内存，卸载即还原原版。";
+                          + "上限在\u201c下次打开总统令面板\u201d时生效。存档不会被模组写入——它只改运行时内存，卸载即还原原版。"
+                          + "\r\n★ 本页覆盖 override 协议认的 24 个键（含 1.9.2 补齐的 taxEvasionDelta）。"
+                          + "Oikonomia 另有 64 个 cfg 布尔开关（[T1]/[T3]/[V2]/[Mega]/[Company]/[NewRegions]/[PagedDecision] 等）"
+                          + "**不在** override 协议里，只能改 BepInEx\\config\\com.dell.suzerain.oikonomia.cfg 后重启——"
+                          + "完整清单见 docs\\1.9.2-模组配置补齐-20261127.md 的对照表。";
                 p.Controls.Add(hint);
 
                 Label lblOiSt = new Label();
                 lblOiSt.Text = "桥自检结果（点上方「桥自检」按钮生成；只读，可选中复制）";
-                lblOiSt.Left = 12; lblOiSt.Top = 802; lblOiSt.AutoSize = true; lblOiSt.ForeColor = Color.DimGray;
+                
+                
+                lblOiSt.Left = 12; lblOiSt.Top = hint.Bottom + 8; lblOiSt.AutoSize = true; lblOiSt.ForeColor = Color.DimGray;
                 p.Controls.Add(lblOiSt);
 
                 txtOiSelfTest = new TextBox();
-                txtOiSelfTest.Left = 12; txtOiSelfTest.Top = 824; txtOiSelfTest.Width = 790; txtOiSelfTest.Height = 180;
+                txtOiSelfTest.Left = 12; txtOiSelfTest.Top = hint.Bottom + 30; txtOiSelfTest.Width = 790; txtOiSelfTest.Height = 180;
                 txtOiSelfTest.Multiline = true; txtOiSelfTest.ReadOnly = true; txtOiSelfTest.ScrollBars = ScrollBars.Both;
                 txtOiSelfTest.WordWrap = false; txtOiSelfTest.BackColor = Color.WhiteSmoke;
                 txtOiSelfTest.Font = new Font("Consolas", 9F);
@@ -936,21 +975,16 @@ namespace SuzerainTrainer
                 {
                     int vw = p.ClientSize.Width - 26;          
                     if (vw < 220) vw = 220;
-                    try { hint.Width = vw; } catch { }
+                    try { if (hint.MaximumSize.Width != vw) hint.MaximumSize = new Size(vw, 0); } catch { }
                     try { lblOiVars.Width = vw; } catch { }
                     if (txtOiSelfTest != null) { txtOiSelfTest.Width = vw; txtOiSelfTest.Left = 12; }
+                    
+                    
                     try
                     {
-                        int need = TextRenderer.MeasureText(hint.Text, hint.Font,
-                            new Size(vw, 10000), TextFormatFlags.WordBreak).Height + 6;
-                        if (need < 40) need = 40;
-                        if (hint.Height != need)
-                        {
-                            hint.Height = need;
-                            int y = 732 + need + 8;
-                            if (lblOiSt != null) lblOiSt.Top = y;
-                            if (txtOiSelfTest != null) txtOiSelfTest.Top = y + 22;
-                        }
+                        int y = hint.Bottom + 8;
+                        if (lblOiSt != null) lblOiSt.Top = y;
+                        if (txtOiSelfTest != null) txtOiSelfTest.Top = y + 22;
                     }
                     catch { }
                 };
@@ -958,6 +992,241 @@ namespace SuzerainTrainer
                 try { p.PerformLayout(); } catch { }
 
                 RefreshOiPanel();
+                return p;
+            }
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+
+            Control BuildTpPanel()
+            {
+                Panel p = new Panel();
+                p.Dock = DockStyle.Fill;
+                p.AutoScroll = true;
+
+                Label title = new Label();
+                title.Text = "Terra promissa（TP）模组联动";
+                title.Font = new Font(Font, FontStyle.Bold);
+                title.Left = 12; title.Top = 10; title.AutoSize = true;
+                p.Controls.Add(title);
+
+                lblTpStatus = new Label();
+                lblTpStatus.Left = 12; lblTpStatus.Top = 34; lblTpStatus.AutoSize = true;
+                lblTpStatus.ForeColor = Color.DimGray;
+                p.Controls.Add(lblTpStatus);
+
+                
+                GroupBox gbL1 = new GroupBox();
+                gbL1.Text = "热生效开关（写入 override，模组每秒轮询 · ≤1 秒生效，无需重启）";
+                gbL1.Left = 12; gbL1.Top = 66; gbL1.Width = 790; gbL1.Height = 150;
+                p.Controls.Add(gbL1);
+
+                chkTpApplyOwnerNotes = new CheckBox();
+                chkTpApplyOwnerNotes.Text = "应用所有者批注（applyOwnerNotes）";
+                chkTpApplyOwnerNotes.Left = 12; chkTpApplyOwnerNotes.Top = 24; chkTpApplyOwnerNotes.Width = 360;
+                chkTpApplyOwnerNotes.Checked = true;
+                gbL1.Controls.Add(chkTpApplyOwnerNotes);
+
+                chkTpDebug = new CheckBox();
+                chkTpDebug.Text = "全局调试模式（debugMode）";
+                chkTpDebug.Left = 12; chkTpDebug.Top = 52; chkTpDebug.Width = 360;
+                gbL1.Controls.Add(chkTpDebug);
+
+                chkTpLocalDebug = new CheckBox();
+                chkTpLocalDebug.Text = "局部调试模式（localDebugMode）";
+                chkTpLocalDebug.Left = 12; chkTpLocalDebug.Top = 80; chkTpLocalDebug.Width = 360;
+                gbL1.Controls.Add(chkTpLocalDebug);
+
+                chkTpSafe = new CheckBox();
+                chkTpSafe.Text = "安全模式（safeMode）";
+                chkTpSafe.Left = 396; chkTpSafe.Top = 24; chkTpSafe.Width = 380;
+                chkTpSafe.Checked = true;
+                gbL1.Controls.Add(chkTpSafe);
+
+                chkTpDiag = new CheckBox();
+                chkTpDiag.Text = "诊断输出（diagnostics）";
+                chkTpDiag.Left = 396; chkTpDiag.Top = 52; chkTpDiag.Width = 380;
+                gbL1.Controls.Add(chkTpDiag);
+
+                Label lbL1Note = new Label();
+                lbL1Note.Left = 12; lbL1Note.Top = 110; lbL1Note.Width = 760; lbL1Note.Height = 30;
+                lbL1Note.ForeColor = Color.DimGray;
+                lbL1Note.Text = "全局调试开启时「局部调试」自动让位（模组里两者互斥）；这 5 个键就是 TP 侧 ReadBoolOverride 的全部读取点。";
+                gbL1.Controls.Add(lbL1Note);
+
+                Button btnApply = new Button(); btnApply.Text = "应用到模组"; btnApply.Left = 12; btnApply.Top = 224; btnApply.Width = 110;
+                Button btnDefault = new Button(); btnDefault.Text = "恢复默认（删除开关文件）"; btnDefault.Left = 130; btnDefault.Top = 224; btnDefault.Width = 190;
+                Button btnRefresh = new Button(); btnRefresh.Text = "刷新"; btnRefresh.Left = 328; btnRefresh.Top = 224; btnRefresh.Width = 70;
+                p.Controls.Add(btnApply); p.Controls.Add(btnDefault); p.Controls.Add(btnRefresh);
+
+                btnApply.Click += delegate
+                {
+                    bool ok = TpBridge.WriteOverrides(chkTpApplyOwnerNotes.Checked, chkTpDebug.Checked,
+                        chkTpLocalDebug.Checked, chkTpSafe.Checked, chkTpDiag.Checked);
+                    if (ok) SetStatus("已写入 TP 开关文件（游戏内 ≤1 秒生效）");
+                    else SetStatus("写入 TP 开关文件失败：" + TpBridge.LastError);
+                    tpControlsLoaded = false;
+                    RefreshTpPanel();
+                };
+                btnDefault.Click += delegate
+                {
+                    bool ok = TpBridge.DeleteOverride();
+                    tpControlsLoaded = false;
+                    if (ok) SetStatus("已删除 TP 开关文件（恢复模组 cfg 配置）");
+                    else SetStatus("删除失败：" + TpBridge.LastError);
+                    RefreshTpPanel();
+                };
+                btnRefresh.Click += delegate { tpControlsLoaded = false; RefreshTpPanel(); };
+
+                
+                
+                object[][] defs = new object[][]
+                {
+                    new object[] { "General", "Enabled",                     "总开关（关＝不装任何补丁）" },
+                    new object[] { "General", "Verbose",                     "详细日志（Verbose）" },
+                    new object[] { "Timber",  "Enabled",                     "机制 A·木材" },
+                    new object[] { "Timber",  "RequireLocalTimberSupply",    "木材·需本国供应" },
+                    new object[] { "Naval",   "Enabled",                     "机制 B·海军援助" },
+                    new object[] { "Naval",   "UseFallbackAid",              "海军·用回退判定" },
+                    new object[] { "Zille",   "Enabled",                     "机制 C·齐勒省" },
+                    new object[] { "Zille",   "AllowStrong",                 "齐勒·放行 Strong" },
+                    new object[] { "Zille",   "AllowOverwhelming",           "齐勒·放行 Overwhelming" },
+                    new object[] { "Decrees", "Enabled",                     "法令注入总开关" },
+                    new object[] { "Decrees", "IncludeTimberExportControl",  "含·木材出口管制令" },
+                    new object[] { "Decrees", "IncludeAgriculturalCredit",   "含·农业信贷法案" },
+                    new object[] { "Decrees", "IncludeFirstBatch",           "含·第一批 10 条" },
+                    new object[] { "Decrees", "IncludeSmoke",                "含·空壳验证法令" },
+                    new object[] { "Decrees", "IncludeImportedConstructionTech", "含·进口建筑技术" },
+                    new object[] { "Decrees", "IncludeMilitaryResearchBatch","含·军事研究批次" },
+                    new object[] { "Decrees", "IncludePalaceSkyGarden",      "含·宫殿空中花园" },
+                    new object[] { "Decrees", "DryRun",                      "仅记录不注入（DryRun）" },
+                    new object[] { "Decrees", "InjectDecrees",               "注入法令条目" },
+                    new object[] { "Decrees", "InjectNews",                  "注入新闻" },
+                    new object[] { "Decrees", "InjectMonqizNewspaper",       "注入 Monqiz 报纸" },
+                    new object[] { "Decrees", "InjectApprovals",             "注入批准链" },
+                    new object[] { "Decrees", "InjectConditionals",          "注入条件" },
+                    new object[] { "Decrees", "ProbeMapping",                "映射探针" },
+                    new object[] { "Decrees", "TuneLegacyValues",            "调旧版数值" }
+                };
+
+                int rows = (defs.Length + 1) / 2;
+                int gbCfgTop = 254;
+                GroupBox gbCfg = new GroupBox();
+                gbCfg.Text = "模组 cfg 开关（BepInEx · 模组启动时读取 · 改前请先退出游戏）";
+                gbCfg.Left = 12; gbCfg.Top = gbCfgTop; gbCfg.Width = 790;
+                gbCfg.Height = 46 + rows * 26 + 40;
+                p.Controls.Add(gbCfg);
+
+                lblTpCfgState = new Label();
+                lblTpCfgState.Left = 12; lblTpCfgState.Top = 22; lblTpCfgState.Width = 760; lblTpCfgState.Height = 18;
+                lblTpCfgState.ForeColor = Color.DimGray;
+                lblTpCfgState.Text = "正在读取 cfg 路径…";
+                gbCfg.Controls.Add(lblTpCfgState);
+
+                for (int i = 0; i < defs.Length; i++)
+                {
+                    CheckBox cb = new CheckBox();
+                    cb.Text = (string)defs[i][2];
+                    cb.Left = (i % 2 == 0) ? 12 : 400;
+                    cb.Top = 46 + (i / 2) * 26;
+                    cb.Width = 380;
+                    cb.AutoSize = false;
+                    cb.Enabled = false;         
+                    gbCfg.Controls.Add(cb);
+                    tpCfgBoxes.Add(cb);
+                    tpCfgMeta.Add(new string[] { (string)defs[i][0], (string)defs[i][1], (string)defs[i][2] });
+                }
+
+                int cfgBtnTop = 46 + rows * 26 + 4;
+                Button btnCfgApply = new Button(); btnCfgApply.Text = "写入 cfg（需游戏未运行）"; btnCfgApply.Left = 12; btnCfgApply.Top = cfgBtnTop; btnCfgApply.Width = 190;
+                btnTpCfgReload = new Button(); btnTpCfgReload.Text = "重新读取 cfg"; btnTpCfgReload.Left = 210; btnTpCfgReload.Top = cfgBtnTop; btnTpCfgReload.Width = 120;
+                gbCfg.Controls.Add(btnCfgApply); gbCfg.Controls.Add(btnTpCfgReload);
+
+                btnTpCfgReload.Click += delegate { tpCfgLoaded = false; RefreshTpPanel(); };
+                btnCfgApply.Click += delegate
+                {
+                    string cfg = TpBridge.ConfigPath();
+                    if (string.IsNullOrEmpty(cfg))
+                    {
+                        MessageBox.Show(this, "读不到 TP 的 cfg 路径（state.json 里没有 configPath，或文件已被删除）。\n"
+                            + "请先启动一次游戏让模组生成 cfg 与状态文件。", "写入 cfg", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    if (TpBridge.Running())
+                    {
+                        MessageBox.Show(this, "游戏仍在运行（TP 状态文件 5 分钟内有更新）。\n\n"
+                            + "BepInEx 会在游戏退出时把内存里的配置回写 cfg，此时改盘会被覆盖成旧值 —— 看起来写了、实际无效。\n"
+                            + "请先完全退出游戏，再回来点这个按钮。", "写入 cfg",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    if (MessageBox.Show(this, "把下面 " + tpCfgBoxes.Count + " 个开关写回：\n" + cfg
+                            + "\n\n只改这些已存在的键行，其余内容不动（首次改前留一份 .bak-injector）。继续？",
+                            "写入 cfg", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+
+                    System.Collections.Generic.Dictionary<string, bool> vals =
+                        new System.Collections.Generic.Dictionary<string, bool>();
+                    for (int i = 0; i < tpCfgBoxes.Count && i < tpCfgMeta.Count; i++)
+                        vals[tpCfgMeta[i][0] + "/" + tpCfgMeta[i][1]] = tpCfgBoxes[i].Checked;
+
+                    int changed; System.Collections.Generic.List<string> missing;
+                    bool ok = TpBridge.CfgWriteBools(cfg, vals, out changed, out missing);
+                    if (!ok) SetStatus("写入 cfg 失败：" + TpBridge.LastError);
+                    else if (changed == 0 && missing.Count == 0) SetStatus("cfg 无需改动（取值已是目标值）");
+                    else SetStatus("cfg 已写入：" + changed + " 项改变"
+                        + (missing.Count > 0 ? "；" + missing.Count + " 项在文件里找不到（该 TP 版本无此键，已跳过）" : "")
+                        + "　—— 下次启动游戏生效");
+                    RefreshTpPanel();
+                };
+
+                int afterCfg = gbCfgTop + gbCfg.Height + 8;
+
+                Label lv = new Label(); lv.Text = "TP 模组运行状态（只读，每 2 秒刷新）"; lv.Left = 12; lv.Top = afterCfg; lv.AutoSize = true;
+                lv.ForeColor = Color.DimGray;
+                p.Controls.Add(lv);
+
+                lblTpVars = new Label();
+                lblTpVars.Left = 12; lblTpVars.Top = afterCfg + 22; lblTpVars.Width = 760; lblTpVars.Height = 180;
+                lblTpVars.Font = new Font("Consolas", 9.5f);
+                lblTpVars.BorderStyle = BorderStyle.FixedSingle;
+                lblTpVars.Padding = new Padding(6);
+                p.Controls.Add(lblTpVars);
+
+                Label hint = new Label();
+                hint.Left = 12; hint.Top = afterCfg + 210; hint.Width = 760; hint.Height = 60;
+                hint.ForeColor = Color.DimGray;
+                hint.AutoSize = true; hint.MaximumSize = new Size(760, 0);   
+                hint.Padding = new Padding(0, 0, 0, 12);   
+                hint.Text = "说明：本页仅在检测到 TP 的状态文件时出现。上方五键写入 override，模组每秒轮询热生效；"
+                          + "下方 cfg 开关由本修改器代写（TP 源码把 L2 的写者指定为 Injector），"
+                          + "改完必须重启游戏才生效，且必须游戏未运行，否则会被 BepInEx 回写覆盖。";
+                p.Controls.Add(hint);
+
+                p.Resize += delegate
+                {
+                    int vw = p.ClientSize.Width - 26;
+                    if (vw < 220) vw = 220;
+                    try { if (hint.MaximumSize.Width != vw) hint.MaximumSize = new Size(vw, 0); } catch { }
+                    try { if (lblTpVars != null) lblTpVars.Width = vw; } catch { }
+                    try
+                    {
+                        int need = TextRenderer.MeasureText(hint.Text, hint.Font,
+                            new Size(vw, 10000), TextFormatFlags.WordBreak).Height + 6;
+                        if (need < 40) need = 40;
+                        hint.Height = need;
+                    }
+                    catch { }
+                };
+
+                RefreshTpPanel();
                 return p;
             }
 
@@ -1012,13 +1281,20 @@ namespace SuzerainTrainer
 
                     bool running = OiBridge.Running();
                     DateTime up = OiBridge.UpdatedAt();
-                    lblOiStatus.ForeColor = running ? Color.DarkGreen : Color.DimGray;
+                                        
+                    
+                    
+                    bool hasSnap = up != DateTime.MinValue;
+                    string glyph = running ? "●" : (hasSnap ? "◐" : "○");
+                    string stateWord = running ? "游戏运行中"
+                                     : (hasSnap ? "游戏未运行（以下为上次运行快照）" : "未检测到游戏");
+                    lblOiStatus.ForeColor = running ? Color.DarkGreen : (hasSnap ? Color.DarkGoldenrod : Color.DimGray);
                     
                     int vwStatus = (lblOiStatus.Parent != null ? lblOiStatus.Parent.ClientSize.Width : 800);
                     bool narrow = vwStatus > 0 && vwStatus < 700;
-                    lblOiStatus.Text = (running ? "● 游戏运行中" : "○ 未检测到游戏")
+                    lblOiStatus.Text = glyph + " " + stateWord
                         + "   模组 " + OiBridge.State("modVersion")
-                        + (narrow ? "" : ("   最后更新 " + (up == DateTime.MinValue ? "（未知）" : up.ToString("HH:mm:ss"))
+                        + (narrow ? "" : ("   最后更新 " + (hasSnap ? up.ToString("HH:mm:ss") : "（未知）")
                                           + "   桥目录：" + OiBridge.Dir()));
 
                     if (!oiControlsLoaded)
@@ -1038,6 +1314,7 @@ namespace SuzerainTrainer
                         numOiRegionStep.Value = ClampNum(OiBridge.OverrideInt("regionStepDelta", 1), numOiRegionStep);
                         numOiTaxEff.Value = ClampNum(OiBridge.OverrideInt("taxEfficientDelta", 1), numOiTaxEff);
                         numOiTaxAvoid.Value = ClampNum(OiBridge.OverrideInt("taxAvoidanceDelta", -1), numOiTaxAvoid);
+                        numOiTaxEvasion.Value = ClampNum(OiBridge.OverrideInt("taxEvasionDelta", -1), numOiTaxEvasion);
                         numOiGrowthBonus.Value = ClampNum(OiBridge.OverrideInt("growthBonus", 1), numOiGrowthBonus);
                         numOiTourismGood.Value = ClampNum(OiBridge.OverrideInt("tourismGoodDelta", 1), numOiTourismGood);
                         numOiTourismAvg.Value = ClampNum(OiBridge.OverrideInt("tourismAverageDelta", 0), numOiTourismAvg);
@@ -1095,12 +1372,107 @@ namespace SuzerainTrainer
                 return v;
             }
 
-            void RefreshHbPanel()
+            
+
+
+
+
+            void RefreshTpPanel()
             {
+                if (lblTpStatus == null) return;
+                try
+                {
+                    if (!TpBridge.Installed())
+                    {
+                        lblTpStatus.ForeColor = Color.Firebrick;
+                        lblTpStatus.Text = "未检测到 Terra promissa（缺少 " + TpBridge.StateName + "）。安装模组并启动一次游戏即可生成。";
+                        if (lblTpVars != null) lblTpVars.Text = "桥目录：" + TpBridge.Dir();
+                        return;
+                    }
+
+                    
+                    bool running = TpBridge.Running();
+                    DateTime up = TpBridge.UpdatedAt();
+                    bool hasSnap = up != DateTime.MinValue;
+                    lblTpStatus.ForeColor = running ? Color.DarkGreen : (hasSnap ? Color.DarkGoldenrod : Color.DimGray);
+                    int vwStatus = (lblTpStatus.Parent != null ? lblTpStatus.Parent.ClientSize.Width : 800);
+                    bool narrow = vwStatus > 0 && vwStatus < 700;
+                    lblTpStatus.Text = (running ? "●" : (hasSnap ? "◐" : "○")) + " "
+                        + (running ? "游戏运行中" : (hasSnap ? "游戏未运行（以下为上次运行快照）" : "未检测到游戏"))
+                        + "   模组 " + TpBridge.State("modVersion")
+                        + (narrow ? "" : ("   最后更新 " + (hasSnap ? up.ToString("HH:mm:ss") : "（未知）")
+                                          + "   桥目录：" + TpBridge.Dir()));
+
+                    if (!tpControlsLoaded)
+                    {
+                        tpControlsLoaded = true;
+                        chkTpApplyOwnerNotes.Checked = TpBridge.OverrideBool("applyOwnerNotes", true);
+                        chkTpDebug.Checked = TpBridge.OverrideBool("debugMode", false);
+                        chkTpLocalDebug.Checked = TpBridge.OverrideBool("localDebugMode", false);
+                        chkTpSafe.Checked = TpBridge.OverrideBool("safeMode", true);
+                        chkTpDiag.Checked = TpBridge.OverrideBool("diagnostics", false);
+                    }
+
+                    string cfg = TpBridge.ConfigPath();
+                    if (!tpCfgLoaded)
+                    {
+                        tpCfgLoaded = true;
+                        if (string.IsNullOrEmpty(cfg))
+                        {
+                            for (int i = 0; i < tpCfgBoxes.Count; i++) { tpCfgBoxes[i].Enabled = false; tpCfgBoxes[i].Checked = false; }
+                            if (lblTpCfgState != null)
+                            {
+                                lblTpCfgState.ForeColor = Color.Firebrick;
+                                lblTpCfgState.Text = "读不到 cfg 路径（state.json 无 configPath 或文件已被删）—— 启动一次游戏后点「重新读取 cfg」。";
+                            }
+                        }
+                        else
+                        {
+                            if (lblTpCfgState != null)
+                            {
+                                lblTpCfgState.ForeColor = Color.DimGray;
+                                
+                                
+                                lblTpCfgState.Text = "cfg：" + Path.GetFileName(cfg)
+                                    + "　（灰掉的项 = 本版 TP 无此键；完整路径见下方运行状态）";
+                            }
+                            for (int i = 0; i < tpCfgBoxes.Count && i < tpCfgMeta.Count; i++)
+                            {
+                                bool v;
+                                bool has = TpBridge.CfgTryReadBool(cfg, tpCfgMeta[i][0], tpCfgMeta[i][1], out v);
+                                tpCfgBoxes[i].Enabled = has;
+                                tpCfgBoxes[i].Checked = has ? v : false;
+                            }
+                        }
+                    }
+
+                    StringBuilder sb = new StringBuilder();
+                    sb.AppendLine("总开关 enabled：" + OiFlag(TpBridge.State("enabled"))
+                        + "     法令条数 lawCount：" + OiTxt(TpBridge.State("lawCount")));
+                    sb.AppendLine("调试：全局 " + OiFlag(TpBridge.State("debugMode"))
+                        + "　局部 " + OiFlag(TpBridge.State("localDebugMode"))
+                        + "　　（state 里的值是模组合并 cfg+override 之后的实际状态）");
+                    sb.AppendLine("配置来源：" + (File.Exists(TpBridge.OverridePath)
+                        ? "修改器 override 文件（本页上方五键控制）" : "模组 cfg 文件（未写 override）"));
+                    sb.AppendLine("最近一次 override 请求：" + OiTxt(TpBridge.State("lastOverrideRequestId"))
+                        + "　来源：" + OiTxt(TpBridge.State("lastOverrideSource")));
+                    sb.AppendLine("──────── 路径 ────────");
+                    sb.AppendLine("状态文件：" + TpBridge.StatePath);
+                    sb.AppendLine("开关文件：" + (File.Exists(TpBridge.OverridePath) ? TpBridge.OverridePath : "（不存在，使用模组 cfg 配置）"));
+                    sb.AppendLine("cfg 文件：" + (string.IsNullOrEmpty(cfg) ? "（未读到）" : cfg));
+                    lblTpVars.Text = sb.ToString();
+                }
+                catch (Exception e)
+                {
+                    lblTpStatus.ForeColor = Color.Firebrick;
+                    lblTpStatus.Text = "读取 TP 状态失败：" + e.Message;
+                }
+            }
+
+            void RefreshHbPanel()            {
                 if (lblHbStatus == null) return;
                 try
                 {
-                    try { RealTimeBridge.TryPullState(RealTimeBridge.HbPipeName); } catch { }
                     if (!HbBridge.Installed())
                     {
                         lblHbStatus.ForeColor = Color.Firebrick;
@@ -1115,9 +1487,9 @@ namespace SuzerainTrainer
                     int vwHb = (lblHbStatus.Parent != null ? lblHbStatus.Parent.ClientSize.Width : 800);
                     bool narrowHb = vwHb > 0 && vwHb < 700;
                     lblHbStatus.Text = narrowHb
-                        ? string.Format("{0} ｜ 模组 {1}", running ? "● 运行中" : "○ 未运行", HbBridge.State("modVersion"))
+                        ? string.Format("{0} ｜ 模组 {1}", running ? "● 运行中" : "◐ 未运行", HbBridge.State("modVersion"))
                         : string.Format("{0} ｜ 模组版本 {1} ｜ 最后更新 {2} ｜ {3}",
-                            running ? "● 游戏运行中" : "○ 游戏未运行（以下为上次运行快照）",
+                            running ? "● 游戏运行中" : "◐ 游戏未运行（以下为上次运行快照）",
                             HbBridge.State("modVersion"),
                             up == DateTime.MinValue ? "未知" : up.ToString("HH:mm:ss"),
                             HbBridge.Dir());

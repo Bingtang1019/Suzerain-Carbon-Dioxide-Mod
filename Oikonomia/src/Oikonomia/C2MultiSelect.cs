@@ -23,6 +23,22 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -33,6 +49,48 @@ namespace Oikonomia
 {
     internal static partial class EconomyPatches
     {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerC2 = "Oikonomia.C2MultiSelect";
+
+        
+        private const int BusPrioC2AfterProbe = 200;
+
+        
+
+        private const int BusPrioC2Control = 1000;
+
+        
         private static int _c2Hooks;
         private static int _c2Lines;
         private const int C2LineCap = 80;
@@ -43,8 +101,38 @@ namespace Oikonomia
 
         
         
+        private const int C2PageLineCap = 60;
+        private static int _c2PageLines;
         
+        private const int C2ClickLineCap = 40;
+        private static int _c2ClickLines;
         
+        private static int _c2OnFinishLines;
+        
+        private const int C2IdxLineCap = 60;
+        private static int _c2IdxLines;
+        
+        private const int C2BudgetLineCap = 200;
+        private static int _c2BudgetLines;
+        
+        private static object _c2Panel;
+        private static string _c2PanelName = "";
+        
+        private static readonly C2Selection _c2Sel = new C2Selection();
+        
+        private static object _c2ConfirmOption;
+        
+        private static int _c2ConfirmIndex = -1;
+        private static bool _c2Active;
+        
+        private static readonly HashSet<int> _c2ExclusiveIdx = new HashSet<int>();
+        
+        private static System.Reflection.MethodInfo _c2LuaRun;
+
+        
+
+
+
         internal static void InstallC2MultiSelect(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
             try
@@ -56,22 +144,26 @@ namespace Oikonomia
                 }
                 if (asm == null) { _log.LogWarning("[OI][c2] 跳过：Assembly-CSharp 未加载"); return; }
 
-                var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_C2PageWrite), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-
                 
+                
+                EnsurePatchBus();
+
+                string engine = EconomyConfig.C2EngineValue;
                 int hit = 0;
-                hit += C2Patch(harmony, post, asm, "TemplatePagedDecisionsPage", "SetupMultipleChoicePage", 1, ref miss, "主挂点");
-                hit += C2Patch(harmony, post, asm, "TemplatePagedDecisionsPage", "Setup", 1, ref miss, "备挂点（更早）");
-                hit += C2Patch(harmony, post, asm, "PagedDecisionPanel", "CreatePage", 1, ref miss, "备挂点（最早）");
+                if (engine == "decision" || engine == "both") hit += InstallC2DecisionFamily(harmony, asm, ref miss);
+                if (engine == "legacy" || engine == "both") hit += InstallC2LegacyFamily(harmony, asm, ref miss);
                 _c2Hooks = hit;
 
                 if (hit > 0) { ok++; }
-                else { miss++; _log.LogWarning("[OI][c2] **未挂上任何挂点** ⇒ 本轮 C2 不生效（如实报告，不静默）"); }
+                else { miss++; _log.LogError("[OI][c2] ✘✘ **未挂上任何挂点** ⇒ 本轮 C2 不生效（如实报告，不静默）"); }
 
                 var cf = EconomyConfig.C2Prefixes != null ? EconomyConfig.C2Prefixes.Value : "";
-                _log.LogInfo("[OI][c2] 安装完成：钩子 " + hit + " 个｜目标族前缀 = [" + cf + "]｜"
-                    + "min=" + C2Min + " max=" + C2Max + "｜回退：cfg [C2] MultiSelect=false（关掉即完全无副作用 ✓）");
+                _log.LogInfo("[OI][c2] 安装完成：Engine=" + engine + "｜钩子 " + hit + " 个｜目标族前缀 = [" + cf + "]｜"
+                    + "min=" + C2Min + " max=" + C2Max + "｜确认项文案=[" + EconomyConfig.C2ConfirmTextValue + "]"
+                    + "｜预算闸：下限=" + EconomyConfig.C2BudgetFloorValue + "（cfg [C2] BudgetFloor）"
+                    + " 变量=" + C2BudgetRule.BudgetVar
+                    + "｜★ 判据行：[OI][c2][setup] / [OI][c2][idx] / [OI][c2][budget] / [OI][c2][pick] / [OI][c2][confirm]"
+                    + "｜回退：cfg [C2] MultiSelect=false（关掉即完全无副作用 ✓）或 [C2] Engine=legacy");
             }
             catch (Exception e)
             {
@@ -79,13 +171,593 @@ namespace Oikonomia
             }
         }
 
-        private static int C2Patch(Harmony harmony, HarmonyMethod post, Assembly asm,
+        
+        
+        
+        private static int InstallC2DecisionFamily(Harmony harmony, Assembly asm, ref int miss)
+        {
+            int hit = 0;
+            try
+            {
+                var t = Reflect.FindType(asm, "DecisionPanel");
+                if (t == null)
+                {
+                    miss++;
+                    _log.LogError("[OI][c2][decision] ✘✘ 找不到 DecisionPanel 类型 ⇒ 新族一个挂点都没挂上"
+                        + "（回退：[C2] Engine=legacy）");
+                    return 0;
+                }
+
+                
+                
+
+                
+                int n1 = 0;
+                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                {
+                    if (m == null || m.Name != "Setup" || m.GetParameters().Length != 2) continue;
+                    try
+                    {
+                        
+                        BusPost(harmony, BusOwnerC2, m, BusPrioC2AfterProbe,
+                            ctx => Post_C2DecisionSetup(ctx.Instance, BusArg(ctx, 0)));
+                        n1++;
+                        _log.LogInfo("[OI][c2][decision] 已挂 Postfix：[一] DecisionPanel.Setup("
+                            + m.GetParameters()[0].ParameterType.Name + ", " + m.GetParameters()[1].ParameterType.Name + ")");
+                    }
+                    catch (Exception e) { _log.LogError("[OI][c2][decision] ✘✘ Setup Postfix 挂载失败：" + e.GetType().Name); }
+                }
+                if (n1 == 0)
+                {
+                    miss++;
+                    _log.LogError("[OI][c2][decision] ✘✘ **未挂上** DecisionPanel.Setup(2 参数) ⇒ 新族回读与追加都不会发生");
+                }
+                else hit++;
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var t2 = Reflect.FindType(asm, "TemplateDecisionOptionButton");
+                int n2 = 0;
+                if (t2 == null)
+                {
+                    miss++;
+                    _log.LogError("[OI][c2][decision] ✘✘ 找不到 TemplateDecisionOptionButton 类型 ⇒ 多选不可用（只能单选）");
+                }
+                else
+                {
+                    foreach (var m in t2.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                    {
+                        if (m == null || m.Name != "OnClick" || m.GetParameters().Length != 0) continue;
+                        try
+                        {
+                            
+                            
+                            
+                            
+                            
+                            
+                            BusPreCtl(harmony, BusOwnerC2, m, BusPrioC2Control,
+                                ctx => { if (!Pre_C2OptionClick(ctx.Instance)) ctx.Skip = true; });
+                            n2++;
+                            _log.LogInfo("[OI][c2][decision] 已挂 Prefix：[二] TemplateDecisionOptionButton.OnClick()"
+                                + "（★ 真实点击入口）");
+                        }
+                        catch (Exception e) { _log.LogError("[OI][c2][decision] ✘✘ OnClick Prefix 挂载失败：" + e.GetType().Name); }
+                    }
+                    if (n2 == 0)
+                    {
+                        miss++;
+                        _log.LogError("[OI][c2][decision] ✘✘ **未挂上** TemplateDecisionOptionButton.OnClick(0 参数)"
+                            + " ⇒ 多选不可用（只能单选）");
+                    }
+                    else hit++;
+                }
+
+                
+                
+                
+                
+                
+                
+                
+                int n3 = 0;
+                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                {
+                    if (m == null || m.Name != "OnFinish" || m.GetParameters().Length != 1) continue;
+                    try
+                    {
+                        
+                        
+                        
+                        
+                        BusPreRo(harmony, BusOwnerC2, m, BusPrioC2AfterProbe,
+                            ctx => Pre_C2DecisionFinish(ctx.Instance, BusArg(ctx, 0)));
+                        n3++;
+                        _log.LogInfo("[OI][c2][decision] 已挂 Prefix：[三] DecisionPanel.OnFinish("
+                            + m.GetParameters()[0].ParameterType.Name + ")—— 仅自证，不改行为");
+                    }
+                    catch (Exception e) { _log.LogError("[OI][c2][decision] ✘✘ OnFinish 自证钩挂载失败：" + e.GetType().Name); }
+                }
+
+                _log.LogInfo("[OI][c2][decision] 新族挂载完成：Setup=" + n1 + " 个 · OnClick=" + n2 + " 个 · OnFinish(自证)=" + n3 + " 个"
+                    + "｜★ 可多选判据看 [OI][c2][pick] / [OI][c2][confirm] 两行"
+                    + "｜★ 入口判据看 [OI][c2][click]（OnClick）与 [OI][c2][onfinish]（应为 0 行）");
+            }
+            catch (Exception e)
+            {
+                miss++;
+                _log.LogError("[OI][c2][decision] ✘✘ 安装异常（已吞）：" + e.GetType().Name + " — " + e.Message);
+            }
+            return hit;
+        }
+
+        
+
+
+
+
+
+        private static void Post_C2DecisionSetup(object __instance, object __0)
+        {
+            try
+            {
+                if (EconomyConfig.C2MultiSelect == null || !EconomyConfig.C2MultiSelectOn) return;
+                if (__instance == null || __0 == null) return;
+
+                string name = IdentifyDecisionName(__0);
+                object props = Reflect.Prop(__0, "DecisionProperties");
+                object opts = props == null ? null : Reflect.Prop(props, "Options");
+                int optCount = ListCount(opts);
+                int shown = ListCount(Reflect.Prop(__instance, "instantiatedDecisionOptionButtons"));
+                string family;
+                bool inScope = C2Scope.Match(name, CfgPrefixes(), out family);
+
+                if (inScope || _c2PageLines < C2PageLineCap)   
+                {
+                    _c2PageLines++;
+                    _log.LogInfo("[OI][c2][page] name=" + Short(name) + " 选项=" + optCount + " 已建按钮=" + shown
+                        + " in-scope=" + (inScope ? "true ✓ 族=" + family : "false")
+                        + "（★ 这一行是「这四个决策走哪一族」的唯一判据 ✓）");
+                }
+                if (!inScope) return;
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var legal = new List<int>();
+                object btnList = Reflect.Prop(__instance, "instantiatedDecisionOptionButtons");
+                int btnCount = ListCount(btnList);
+                bool legalOk = CollectLegalIndices(btnList, btnCount, optCount, legal);
+                if (!legalOk || legal.Count == 0)
+                {
+                    legal.Clear();
+                    int fallback = optCount > 0 ? optCount : (btnCount > 0 ? btnCount : 0);
+                    for (int i = 0; i < fallback; i++) legal.Add(i);
+                    if (_c2IdxLines < C2IdxLineCap)
+                    {
+                        _c2IdxLines++;
+                        _log.LogWarning("[OI][c2][idx] 选项数=" + optCount + " 按钮数=" + btnCount
+                            + " ⇒ ⚠ 读不到按钮 index，回退连续区间 [0.." + (fallback - 1) + "]"
+                            + "｜若本页有被 Condition 过滤的选项，高位下标会选不中（本行出现即需回报）");
+                    }
+                }
+                else if (btnCount != optCount && _c2IdxLines < C2IdxLineCap)
+                {
+                    
+                    _c2IdxLines++;
+                    _log.LogInfo("[OI][c2][idx] 选项数=" + optCount + " 按钮数=" + btnCount
+                        + " 合法下标=" + Join(legal) + "（★ 按钮数<选项数 ⇒ 有选项被 Condition 过滤；"
+                        + "不是错误，是 Setup 0x009B2985 的正常行为 ⇒ 合法下标本就该跳过被过滤的那些）");
+                }
+
+                
+                int pickable = legal.Count;
+                var lim = C2Plan.Limits(pickable, C2Min, C2Max);
+                if (lim.Max <= 1)
+                {
+                    _log.LogWarning("[OI][c2][pick] ⚠ 本页只有 " + pickable + " 个可选按钮 ⇒ 多选无意义（不改行为）");
+                    return;
+                }
+
+                
+                
+                
+                
+                
+                
+                
+                
+                bool sameDecision = !string.IsNullOrEmpty(name) && _c2PanelName == name;
+                var carry = new List<int>();
+                if (sameDecision)
+                {
+                    for (int i = 0; i < _c2Sel.Picked.Count; i++) carry.Add(_c2Sel.Picked[i]);
+                }
+
+                _c2Panel = __instance;
+                _c2PanelName = name;
+                _c2Sel.Reset(legal, optCount, lim);
+                _c2Active = true;
+                _c2ConfirmOption = null;
+                _c2ConfirmIndex = -1;
+                _c2Families.Add(family);
+
+                if (sameDecision && carry.Count > 0)
+                {
+                    int dropped;
+                    int kept = _c2Sel.Restore(carry, out dropped);
+                    _log.LogWarning("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 保留已落账的 " + kept
+                        + " 项" + (dropped > 0 ? "、丢弃 " + dropped + " 项（不在本页合法下标内）" : "")
+                        + "｜★ 这些项再点只会命中 dup ⇒ **不会重跑 Instruction**（不二次扣款）");
+                }
+                else if (sameDecision)
+                {
+                    _log.LogInfo("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 已选账本为空，按新页重建");
+                }
+
+                
+                _c2ExclusiveIdx.Clear();
+                for (int i = 0; i < optCount; i++)
+                {
+                    object oi = IndexN(opts, i);
+                    if (oi != null && IsExclusiveOption(oi)) _c2ExclusiveIdx.Add(i);
+                }
+                if (_c2ExclusiveIdx.Count > 0)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var x in _c2ExclusiveIdx) { if (sb.Length > 0) sb.Append(','); sb.Append(x); }
+                    _log.LogInfo("[OI][c2][mutex] 本页否决型选项下标=[" + sb + "]"
+                        + "（判据：Instruction 既不扣预算也不改地区经济）⇒ 与其它选项互斥");
+                }
+
+                
+                
+                
+                {
+                    int projectCount = 0;
+                    for (int i = 0; i < _c2Sel.LegalCount; i++)
+                    {
+                        if (!_c2ExclusiveIdx.Contains(_c2Sel.Legal[i])) projectCount++;
+                    }
+                    if (projectCount <= 1)
+                    {
+                        _c2Active = false;
+                        _log.LogInfo("[OI][c2][skip] 本页可叠加的项目型选项只有 " + projectCount
+                            + " 个（合法下标=" + _c2Sel.LegalText() + "｜否决型=" + _c2ExclusiveIdx.Count
+                            + "）⇒ 多选无意义 ⇒ **本页按原版单选**（不追加确认项、不改行为）");
+                        return;
+                    }
+                }
+
+                
+                object sample = optCount > 0 ? IndexN(opts, 0) : null;
+                if (sample == null)
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ name=" + Short(name) + " 的 Options 里没有可克隆的选项"
+                        + " ⇒ 造不出「确认」项 ⇒ 本页退回单选（不改行为）");
+                    return;
+                }
+                object confirm = null;
+                try { confirm = Activator.CreateInstance(sample.GetType()); }
+                catch (Exception e)
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ 合成 DecisionOption 失败（无参构造）：" + e.GetType().Name
+                        + " ⇒ 本页退回单选");
+                    return;
+                }
+                string wantText = _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue);
+                Reflect.SetPropOrField(confirm, "Text", wantText);
+                Reflect.SetPropOrField(confirm, "Condition", "");
+                Reflect.SetPropOrField(confirm, "Instruction", "");
+
+                
+                string rbText = Convert.ToString(Reflect.Prop(confirm, "Text"));
+                string rbCond = Convert.ToString(Reflect.Prop(confirm, "Condition"));
+                string rbInstr = Convert.ToString(Reflect.Prop(confirm, "Instruction"));
+                if (rbText != wantText || !string.IsNullOrEmpty(rbCond) || !string.IsNullOrEmpty(rbInstr))
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ B4 合成选项回读不符：Text=\"" + Short(rbText) + "\"（期望 \"" + Short(wantText)
+                        + "\"）Condition=\"" + Short(rbCond) + "\" Instruction=\"" + Short(rbInstr) + "\" ⇒ 本页退回单选");
+                    return;
+                }
+
+                
+                var mk = FindCreateOptionButton(__instance);
+                if (mk == null)
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ B2 CreateDecisionOptionButton 取不到（DecisionPanel 上未找到 2 参方法）"
+                        + " ⇒ 无法追加确认项 ⇒ 本页退回单选");
+                    return;
+                }
+                int before = ListCount(Reflect.Prop(__instance, "instantiatedDecisionOptionButtons"));
+                
+                
+                
+                
+                _c2ConfirmIndex = _c2Sel.LegalCount > 0 ? (_c2Sel.Legal[_c2Sel.LegalCount - 1] + 1) : 1;
+                try { mk.Invoke(__instance, new object[] { confirm, _c2ConfirmIndex }); }
+                catch (Exception e)
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ CreateDecisionOptionButton 抛异常（" + e.GetType().Name
+                        + "）⇒ 本页退回单选（**面板仍是原样，游戏不受影响**）");
+                    return;
+                }
+                int after = ListCount(Reflect.Prop(__instance, "instantiatedDecisionOptionButtons"));
+                _c2ConfirmOption = confirm;
+
+                if (before >= 0 && after != before + 1)
+                {
+                    _c2Active = false;
+                    _log.LogError("[OI][c2][setup] ✘✘ B3 追加后按钮数 " + before + " → " + after + "（期望 +1）"
+                        + " ⇒ 确认项没建出来 ⇒ 本页退回单选");
+                    return;
+                }
+
+                
+                
+                SyncButtonTexts(__instance, wantText);
+
+                _log.LogInfo("[OI][c2][setup] ★ 多选模式已开：name=" + Short(name) + " 族=" + family
+                    + " " + lim.Describe() + "（cfg min=" + C2Min + " max=" + C2Max
+                    + "，本页可点=" + _c2Sel.LegalCount + " 合法下标=" + _c2Sel.LegalText() + "）"
+                    + "｜确认项已追加：index=" + _c2ConfirmIndex + " 文本=\"" + Short(wantText) + "\""
+                    + "｜B3 回读：按钮 " + before + " → " + after + " ✓");
+                _log.LogInfo("[OI][c2][setup] 选择账本：" + _c2Sel.Describe() + "（★ 每点一项会打一行 [OI][c2][pick] ✓）");
+                _log.LogInfo("[OI][c2][setup] 预算闸：下限=" + EconomyConfig.C2BudgetFloorValue
+                    + " 预算读数通道=" + C2BudgetRule.BudgetVar + "（当前读数=" + BudgetText(C2ReadBudgetVar())
+                    + "）｜★ 成本从每个选项自己的 Instruction 解析，不写死");
+            }
+            catch (Exception e)
+            {
+                _c2Active = false;
+                _log.LogError("[OI][c2][setup] ✘✘ 异常（已吞，本页退回单选）：" + e.GetType().Name + " — " + Short(e.Message));
+            }
+        }
+
+        
+
+
+
+
+
+
+
+
+        private static bool Pre_C2DecisionFinish(object __instance, object __0)
+        {
+            try
+            {
+                if (_c2OnFinishLines < 20)
+                {
+                    _c2OnFinishLines++;
+                    _log.LogInfo("[OI][c2][onfinish] ★ OnFinish 被调用了（自证行 " + _c2OnFinishLines + "）：选项=\""
+                        + Short(Convert.ToString(Reflect.Prop(__0, "Text"))) + "\""
+                        + "｜若出现这行，说明旧钩点并非死代码，请回报");
+                }
+            }
+            catch { }
+            return true;   
+        }
+
+        
+
+
+
+
+
+
+
+        private static bool Pre_C2OptionClick(object __instance)
+        {
+            try
+            {
+                if (EconomyConfig.C2MultiSelect == null || !EconomyConfig.C2MultiSelectOn) return true;
+                if (!_c2Active || _c2Panel == null || __instance == null) return true;
+
+                
+                object opt = Reflect.Prop(__instance, "currentDecisionOption");
+                if (opt == null)
+                {
+                    
+                    if (_c2ClickLines < C2ClickLineCap)
+                    {
+                        _c2ClickLines++;
+                        object d0 = Reflect.Prop(__instance, "currentDecisionData");
+                        _log.LogWarning("[OI][c2][click] ⚠ 进了 OnClick 钩子但读不到 currentDecisionOption"
+                            + "（按钮=" + Short(__instance.GetType().Name)
+                            + " 决策=" + Short(IdentifyDecisionName(d0))
+                            + "）⇒ 放行原逻辑（按单选）");
+                    }
+                    return true;
+                }
+
+                
+                int btnIndex = -1;
+                try
+                {
+                    object iv = Reflect.Prop(__instance, "index");
+                    if (iv != null) btnIndex = Convert.ToInt32(iv);
+                }
+                catch { }
+
+                
+                if (_c2ClickLines < C2ClickLineCap)
+                {
+                    _c2ClickLines++;
+                    object d0 = Reflect.Prop(__instance, "currentDecisionData");
+                    _log.LogInfo("[OI][c2][click] ★ 点击进入 OnClick 钩子：按钮=" + Short(__instance.GetType().Name)
+                        + " 决策=" + Short(IdentifyDecisionName(d0)) + " 按钮index=" + btnIndex
+                        + " 选项文本=\"" + Short(Convert.ToString(Reflect.Prop(opt, "Text"))) + "\"");
+                }
+
+                
+                
+                
+                bool isConfirm = (_c2ConfirmOption != null && ReferenceEquals(opt, _c2ConfirmOption))
+                    || (_c2ConfirmIndex >= 0 && btnIndex == _c2ConfirmIndex);
+                if (isConfirm)
+                {
+                    string whyOk;
+                    bool can = _c2Sel.CanConfirm(out whyOk);
+                    if (!can)
+                    {
+                        _log.LogWarning("[OI][c2][confirm] ⚠ 还不能确认：" + whyOk + " ⇒ **面板不关**（继续选）");
+                        return false;
+                    }
+                    _log.LogInfo("[OI][c2][confirm] ★ 确认（" + whyOk + "）⇒ 放行游戏自己的落账流程 ✓"
+                        + "｜本页已选 [" + Join(_c2Sel.Picked) + "]");
+                    _c2Active = false;
+                    _c2ConfirmOption = null;
+                    _c2Panel = null;
+                    return true;
+                }
+
+                
+                int idx = btnIndex >= 0 ? btnIndex : IndexOfOption(_c2Panel, opt);
+                if (idx < 0)
+                {
+                    _log.LogError("[OI][c2][pick] ✘✘ 点了选项但定位不到下标（引用与文本都没匹配）"
+                        + " ⇒ 放行原逻辑（这一下按单选处理）");
+                    return true;
+                }
+
+                
+                bool pickExclusive = _c2ExclusiveIdx.Contains(idx);
+                if (pickExclusive && _c2Sel.Picked.Count > 0)
+                {
+                    _log.LogWarning("[OI][c2][mutex] ⚠ 第 " + idx + " 项是「否决型」，与已选项 ["
+                        + Join(_c2Sel.Picked) + "] 互斥 ⇒ 本次不选、面板不关");
+                    return false;
+                }
+                if (!pickExclusive)
+                {
+                    for (int i = 0; i < _c2Sel.Picked.Count; i++)
+                    {
+                        if (!_c2ExclusiveIdx.Contains(_c2Sel.Picked[i])) continue;
+                        _log.LogWarning("[OI][c2][mutex] ⚠ 已选了「否决型」第 " + _c2Sel.Picked[i]
+                            + " 项 ⇒ 不能再选第 " + idx + " 项（请先取消或改选）⇒ 本次不选、面板不关");
+                        return false;
+                    }
+                }
+
+                string why;
+                
+                
+                
+                
+                
+                if (!_c2Sel.Contains(idx)
+                    && (_c2Sel.Max <= 0 || _c2Sel.Count < _c2Sel.Max)
+                    && !BudgetAllowsPick(idx, opt)) return false;
+
+                string r = _c2Sel.TryPick(idx, out why);
+                if (r != "ok")
+                {
+                    _log.LogWarning("[OI][c2][pick] ⚠ 第 " + idx + " 项未选中：" + why + " ⇒ 面板不关，已选不变（"
+                        + _c2Sel.Describe() + "）");
+                    return false;
+                }
+
+                
+                
+                
+                string instr = ReadOptionInstruction(opt);
+                bool ranOk = false;
+                if (!string.IsNullOrEmpty(instr))
+                {
+                    ranOk = RunWholeInstruction(instr);
+                    if (!ranOk)
+                        _log.LogError("[OI][c2][pick] ✘✘ 第 " + idx + " 项的 Instruction **执行未生效**（回读不符或通道失败；"
+                            + "明细看同一行的 [OI][c2][verify]）：" + Short(instr));
+                }
+                else
+                {
+                    _log.LogWarning("[OI][c2][pick] ⚠ 第 " + idx + " 项的 Instruction 为空（没有要落账的东西）");
+                }
+
+                
+                string newText = _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue);
+                if (_c2ConfirmOption != null)
+                {
+                    Reflect.SetPropOrField(_c2ConfirmOption, "Text", newText);
+                    string rb = Convert.ToString(Reflect.Prop(_c2ConfirmOption, "Text"));
+                    if (rb != newText)
+                        _log.LogWarning("[OI][c2][pick] ⚠ 确认项文案改写未生效（回读=\"" + Short(rb) + "\"）");
+                }
+
+                
+                
+                SyncButtonTexts(_c2Panel, newText);
+
+                _log.LogInfo("[OI][c2][pick] ★ 已选第 " + idx + " 项（" + _c2Sel.Describe() + "）"
+                    + " ｜ 指令执行+回读=" + (string.IsNullOrEmpty(instr) ? "空" : (ranOk ? "生效=True ✓" : "生效=False ✘"))
+                    + " ｜ 面板**不关**（多选模式）｜ 确认项=\"" + Short(newText) + "\"");
+                _c2Lines++;
+                return false;   
+            }
+            catch (Exception e)
+            {
+                _log.LogError("[OI][c2][pick] ✘✘ 异常（放行原逻辑，按单选处理）：" + e.GetType().Name + " — " + Short(e.Message));
+                return true;
+            }
+        }
+
+        
+        
+        
+        private static int InstallC2LegacyFamily(Harmony harmony, Assembly asm, ref int miss)
+        {
+            try
+            {
+                
+                
+                
+                int hit = 0;
+                hit += C2Patch(harmony, asm, "TemplatePagedDecisionsPage", "SetupMultipleChoicePage", 1, ref miss, "主挂点");
+                hit += C2Patch(harmony, asm, "TemplatePagedDecisionsPage", "Setup", 1, ref miss, "备挂点（更早）");
+                hit += C2Patch(harmony, asm, "PagedDecisionPanel", "CreatePage", 1, ref miss, "备挂点（最早）");
+                return hit;
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][c2][legacy] 安装异常（忽略）：" + e.GetType().Name);
+                return 0;
+            }
+        }
+
+        private static int C2Patch(Harmony harmony, Assembly asm,
             string typeName, string methodName, int paramCount, ref int miss, string tag)
         {
             try
             {
                 var t = Reflect.FindType(asm, typeName);
-                if (t == null) { _log.LogWarning("[OI][c2] **未挂上**" + tag + "：找不到类型 " + typeName); return 0; }
+                if (t == null) { _log.LogError("[OI][c2][legacy] ✘✘ **未挂上**" + tag + "：找不到类型 " + typeName); return 0; }
                 int n = 0;
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
@@ -93,21 +765,23 @@ namespace Oikonomia
                     if (m.GetParameters().Length != paramCount) continue;
                     try
                     {
-                        harmony.Patch(m, postfix: post);
+                        
+                        BusPost(harmony, BusOwnerC2, m, BusPrioC2AfterProbe,
+                            ctx => Post_C2PageWrite(BusArg(ctx, 0)));
                         n++;
-                        _log.LogInfo("[OI][c2] 已挂 Postfix：" + tag + " ⇒ " + typeName + "." + methodName
+                        _log.LogInfo("[OI][c2][legacy] 已挂 Postfix：" + tag + " ⇒ " + typeName + "." + methodName
                             + "(" + paramCount + " 参数)");
                     }
                     catch (Exception e)
                     {
-                        _log.LogWarning("[OI][c2] 挂载失败（跳过）：" + typeName + "." + methodName + " — " + e.Message);
+                        _log.LogError("[OI][c2][legacy] ✘✘ 挂载失败（跳过）：" + typeName + "." + methodName + " — " + e.Message);
                     }
                 }
-                if (n == 0) _log.LogWarning("[OI][c2] **未挂上**" + tag + "：" + typeName + "." + methodName
+                if (n == 0) _log.LogError("[OI][c2][legacy] ✘✘ **未挂上**" + tag + "：" + typeName + "." + methodName
                     + "(" + paramCount + ") 不存在或签名不同");
                 return n;
             }
-            catch (Exception e) { _log.LogWarning("[OI][c2] 挂点异常（忽略）：" + tag + " — " + e.Message); return 0; }
+            catch (Exception e) { _log.LogError("[OI][c2][legacy] ✘✘ 挂点异常：" + tag + " — " + e.Message); return 0; }
         }
 
         private static int C2Min
@@ -130,17 +804,18 @@ namespace Oikonomia
                 if (_c2Lines >= C2LineCap) return;
 
                 string id = Identify(page);            
-                if (!InScope(id, out string family))
+                string family;
+                if (!C2Scope.Match(id, CfgPrefixes(), out family))
                 {
                     
-                    C2Log("[OI][c2][skip] page=" + Short(id) + " 不在目标族内（配置的前缀都不匹配）⇒ 保持原样 ✓");
+                    _log.LogInfo("[OI][c2][legacy][skip] page=" + Short(id) + " 不在目标族内（配置的前缀都不匹配）⇒ 保持原样 ✓");
                     return;
                 }
 
                 var props = Reflect.Prop(page, "MultipleChoicePageProperties");
                 if (props == null)
                 {
-                    C2Log("[OI][c2][skip] page=" + Short(id) + " 族=" + family
+                    _log.LogInfo("[OI][c2][legacy][skip] page=" + Short(id) + " 族=" + family
                         + " ⇒ 该页**没有** MultipleChoicePageProperties（可能不是多选页 ✗）");
                     return;
                 }
@@ -155,16 +830,24 @@ namespace Oikonomia
                 bool w2 = Reflect.SetPropOrField(props, "MaximumChoiceCount", newMax);
                 _c2Done.Add(key);
                 _c2Lines++;
-                _c2Families.Add(family);
 
                 object chkMin = Reflect.Prop(props, "MinimumChoiceCount");
                 object chkMax = Reflect.Prop(props, "MaximumChoiceCount");
-                C2Log("[OI][c2][hit] page=" + Short(id) + " 族=" + family
+                _log.LogInfo("[OI][c2][legacy][hit] page=" + Short(id) + " 族=" + family
                     + " 旧=(min=" + S(oldMin) + ",max=" + S(oldMax) + ")"
                     + " 写=(min=" + newMin + ",max=" + newMax + ") 写入=" + (w1 && w2 ? "ok" : ("部分失败 min:" + w1 + " max:" + w2))
                     + " **回读=(min=" + S(chkMin) + ",max=" + S(chkMax) + ")**");
             }
             catch { }   
+        }
+
+        
+        
+        
+        private static string CfgPrefixes()
+        {
+            try { return EconomyConfig.C2Prefixes == null ? "" : (EconomyConfig.C2Prefixes.Value ?? ""); }
+            catch { return ""; }
         }
 
         
@@ -180,31 +863,609 @@ namespace Oikonomia
         }
 
         
-        private static bool InScope(string id, out string family)
+        private static string IdentifyDecisionName(object data)
         {
-            family = "";
-            if (string.IsNullOrEmpty(id)) return false;
-            var raw = EconomyConfig.C2Prefixes != null ? EconomyConfig.C2Prefixes.Value : "";
-            if (string.IsNullOrEmpty(raw)) return false;
-            foreach (var p in raw.Split(new[] { '|', ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
+            try
             {
-                var q = p.Trim();
-                if (q.Length == 0) continue;
-                if (id.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) { family = q; return true; }
+                var v = Reflect.Prop(data, "NameInDatabase") ?? Reflect.Prop(data, "Path") ?? Reflect.Prop(data, "Id");
+                return v == null ? "" : v.ToString();
+            }
+            catch { return ""; }
+        }
+
+        
+        private static MethodInfo FindCreateOptionButton(object panel)
+        {
+            try
+            {
+                foreach (var m in panel.GetType().GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                {
+                    if (m.Name != "CreateDecisionOptionButton") continue;
+                    if (m.GetParameters().Length == 2) return m;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        
+        private static string ReadOptionInstruction(object option)
+        {
+            try { return Convert.ToString(Reflect.Prop(option, "Instruction")) ?? ""; }
+            catch { return ""; }
+        }
+
+        
+        
+        
+
+        
+
+
+
+
+
+        private static bool CollectLegalIndices(object btnList, int btnCount, int optCount, List<int> into)
+        {
+            try
+            {
+                if (into == null) return false;
+                if (btnList == null || btnCount <= 0) return false;
+                for (int i = 0; i < btnCount; i++)
+                {
+                    object b = IndexN(btnList, i);
+                    if (b == null) return false;
+                    object iv = Reflect.Prop(b, "index");
+                    if (iv == null) return false;
+                    int v;
+                    try { v = Convert.ToInt32(iv); } catch { return false; }
+                    if (v < 0) return false;
+                    if (optCount > 0 && v >= optCount) return false;   
+                    if (!into.Contains(v)) into.Add(v);
+                }
+                return into.Count > 0;
+            }
+            catch { return false; }
+        }
+
+        
+
+
+
+
+        private static int C2ReadBudgetVar()
+        {
+            try
+            {
+                
+                int v = ReadIntVar(C2BudgetRule.BudgetVar, 0, 24);
+                if (v != int.MinValue) return v;
+                
+                return ReadIntVar(C2BudgetRule.BudgetVar, -40, 120);
+            }
+            catch { return int.MinValue; }
+        }
+
+        
+
+
+
+
+
+        private static bool BudgetAllowsPick(int idx, object opt)
+        {
+            try
+            {
+                string label = Short(Convert.ToString(Reflect.Prop(opt, "Text")));
+                var cost = C2BudgetRule.Parse(ReadOptionInstruction(opt));
+                int floor = EconomyConfig.C2BudgetFloorValue;
+                int budget = C2ReadBudgetVar();
+                var v = C2BudgetGate.Decide(cost, budget, floor);
+
+                string line = C2BudgetGate.LogLine(v, cost, label);
+                string note = C2BudgetGate.WhyAllowNote(v, cost);
+                if (note.Length > 0) line += " ｜ " + note;
+                line += " ｜ 第 " + idx + " 项 · 决策=" + Short(_c2PanelName)
+                    + " 已选=" + _c2Sel.Count + "/" + _c2Sel.Max;
+
+                if (!v.Allow)
+                {
+                    
+                    _log.LogWarning(line + " ⇒ **本次不选、面板不关**（预算不够再投一个；"
+                        + "可以先确认已选的，或改选成本更低的 —— 本页没有「取消已选」，所以已选的那几项仍然生效）");
+                    
+                    
+                    SyncButtonTexts(_c2Panel, "⚠ 预算不足：本项需 " + v.Cost + "，当前 " + v.Budget
+                        + "（选后 " + v.After + " < 下限 " + v.Floor + "）");
+                    return false;
+                }
+                if (_c2BudgetLines < C2BudgetLineCap)
+                {
+                    _c2BudgetLines++;
+                    _log.LogInfo(line);
+                }
+                else if (_c2BudgetLines == C2BudgetLineCap)
+                {
+                    _c2BudgetLines++;
+                    _log.LogInfo("[OI][c2][budget] 「允许」行已达上限 " + C2BudgetLineCap
+                        + " 行，后续不再打印（**拒绝行仍然打印**；需要全量请提高上限）");
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][c2][budget] ⚠ 闸内异常（" + e.GetType().Name + "）⇒ 放行"
+                    + "（★ 绝不让闸的故障变成玩家选不了）");
+                return true;
+            }
+        }
+
+        
+
+
+
+
+        private static System.Reflection.MethodInfo LuaRunMethod()
+        {
+            if (_c2LuaRun != null) return _c2LuaRun;
+            try
+            {
+                if (_runInstant == null) return null;
+                var t = _runInstant.DeclaringType;
+                if (t == null) return null;
+                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+                {
+                    if (m == null || m.Name != "Run") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length == 1 && ps[0].ParameterType == typeof(string)) { _c2LuaRun = m; break; }
+                }
+            }
+            catch { }
+            return _c2LuaRun;
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static bool RunWholeInstruction(string instruction)
+        {
+            if (string.IsNullOrEmpty(instruction)) return true;
+
+            
+            
+            var cost = C2BudgetRule.Parse(instruction);
+            int expect = cost.Delta;
+
+            
+            
+            
+            
+            
+            
+            
+            
+            int need = 0, declared = 0, patched = 0;
+            PillarInvestment.EnsureDeclaredForRun(out need, out declared, out patched);
+
+            
+            
+            
+            var ownFlags = OwnFlagTargets(instruction);
+            _log.LogInfo("[OI][c2][prep] 声明表：本策略需要的自有旗标=" + need + " 已声明=" + declared
+                + "/" + need + " 本次补登记=" + patched + "｜本条指令涉及自有旗标=" + ownFlags.Count);
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            var early = PillarInvestment.EarlyOutTriggers(instruction);
+            string converted = C2ConvertExpression(instruction);
+            int ownMapped = 0;
+            for (int i = 0; i < ownFlags.Count; i++)
+                
+                
+                if (converted != null
+                    && converted.IndexOf("\"" + ownFlags[i] + "\"", StringComparison.Ordinal) >= 0)
+                    ownMapped++;
+            
+            
+            
+            bool bareLeft = converted != null && HasBareNameToken(converted);
+            
+            
+            
+            
+            bool sugarLeft = converted != null
+                ? HasCompoundSugar(converted)
+                : (early.Count > 0 && HasCompoundSugar(instruction));
+
+            if (converted == null)
+                _log.LogWarning("[OI][c2][conv] ⚠ 拿不到 LuaConverter.ConvertExpression（反射失败）⇒ 判据降级为"
+                    + "静态形态判据：早退触发="
+                    + (early.Count == 0 ? "无 ✓" : string.Join(", ", early.ToArray()) + " ✘"));
+            else
+                _log.LogInfo("[OI][c2][conv] 早退触发="
+                    + (early.Count == 0 ? "无 ✓" : string.Join(", ", early.ToArray()) + " ✘")
+                    + " 自有旗标已换算=" + ownMapped + "/" + ownFlags.Count
+                    + " 换算后引号外裸名=" + (bareLeft ? "有 ✘" : "无 ✓")
+                    + " 换算结果的复合赋值糖=" + (sugarLeft ? "有 ✘" : "无 ✓")
+                    + "｜换算后=" + Short(converted));
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            bool isOurOwn = ownFlags.Count > 0;
+            if (sugarLeft && isOurOwn)
+            {
+                _log.LogError("[OI][c2][pick] ✘✘ **拒绝执行**：换算结果里仍有复合赋值糖（`+=`/`-=`）"
+                    + " ⇒ 目标 Lua（5.1）解析失败，执行只会「零生效且无日志」。"
+                    + "｜早退触发=[" + string.Join(", ", early.ToArray()) + "]"
+                    + "｜原文=" + Short(instruction) + "｜换算后=" + Short(converted));
+                return false;
+            }
+            if (sugarLeft && !isOurOwn)
+                _log.LogWarning("[OI][c2][conv] ⚠ 这条**原版**指令的换算结果里仍有复合赋值糖"
+                    + "（可能与我们的形态判据无关）⇒ 按原样放行，不改原版行为｜语句=" + Short(instruction));
+            if (converted != null && ownFlags.Count > 0 && bareLeft)
+            {
+                _log.LogError("[OI][c2][pick] ✘✘ **拒绝执行**：换算后仍有**引号外裸名**"
+                    + "（自有旗标已换算=" + ownMapped + "/" + ownFlags.Count + "）"
+                    + " ⇒ 名字不在 LuaConverter 声明表里（[OI][c2][prep] 已声明=" + declared + "/" + need + "）"
+                    + " ⇒ 那句会被原样输出、运行期 index nil ⇒ 后面语句全不执行。｜旗标=["
+                    + string.Join(", ", ownFlags.ToArray()) + "]｜换算后=" + Short(converted));
+                return false;
+            }
+
+            int before = expect != 0 ? C2ReadBudgetVar() : int.MinValue;
+
+            
+            
+            
+            bool invoked = false;
+            var m = LuaRunMethod();
+            if (m != null)
+            {
+                try { m.Invoke(null, new object[] { instruction }); invoked = true; }
+                catch (Exception e)
+                {
+                    _log.LogWarning("[OI][c2][pick] ⚠ ArticyLuaHelper.Run(整串) 抛异常："
+                        + e.GetType().Name + " — " + Short(e.Message));
+                }
+            }
+            if (!invoked)
+            {
+                
+                
+                
+                int probeBefore = C2ReadBudgetVar();
+                bool flagFree = true;
+                for (int i = 0; i < ownFlags.Count; i++)
+                    if (C2VarIsTrue(ownFlags[i]) == true) flagFree = false;
+                bool nothingHappened = probeBefore != int.MinValue && flagFree
+                    && (expect == 0 || before == int.MinValue || probeBefore == before);
+                if (!nothingHappened)
+                {
+                    _log.LogError("[OI][c2][verify] 生效=False（`Run` 抛异常，但**已有副作用可能落地** ⇒ "
+                        + "不做分段重跑，避免双扣）｜" + C2BudgetRule.BudgetVar + "=" + BudgetText(probeBefore)
+                        + "｜语句=" + Short(instruction));
+                    return false;
+                }
+                bool ok = true;
+                var parts = instruction.Split(';');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string one = parts[i] == null ? "" : parts[i].Trim();
+                    if (one.Length == 0) continue;
+                    if (!RunInstant(one + ";")) ok = false;
+                }
+                if (!ok)
+                {
+                    _log.LogWarning("[OI][c2][verify] 生效=False（执行通道本身失败：Run 与 RunInstant 都没成）");
+                    return false;
+                }
+            }
+
+            
+            
+            
+            int flagTrue = 0, flagKnown = 0;
+            for (int i = 0; i < ownFlags.Count; i++)
+            {
+                bool? v = C2VarIsTrue(ownFlags[i]);
+                if (v == null) continue;           
+                flagKnown++;
+                if (v.Value) flagTrue++;
+            }
+            if (ownFlags.Count > 0 && flagKnown > 0)
+            {
+                var sb = new StringBuilder();
+                for (int i = 0; i < ownFlags.Count; i++)
+                {
+                    bool? v = C2VarIsTrue(ownFlags[i]);
+                    sb.Append(" Variable[\"").Append(ownFlags[i]).Append("\"]=")
+                      .Append(v == null ? "未知" : (v.Value ? "True ✓" : "False ✘"));
+                }
+                string fl = "[OI][c2][verify] 旗标回读：" + flagTrue + "/" + flagKnown + " 为 True" + sb;
+                if (flagTrue == flagKnown) _log.LogInfo(fl + "（政策条目应出现在 Currently Active）");
+                else _log.LogError(fl + " ⇒ 旗标没写进去（政策条目不会亮）｜语句=" + Short(instruction));
+            }
+            bool flagsOk = flagKnown == 0 || flagTrue == flagKnown;
+
+            if (expect == 0)
+            {
+                if (ownFlags.Count > 0 && flagKnown > 0)
+                {
+                    _log.LogInfo("[OI][c2][verify] 生效=" + (flagsOk ? "True ✓" : "False ✘")
+                        + "（本项不动 " + C2BudgetRule.BudgetVar + "，判据 = 自有旗标回读）");
+                    return flagsOk;
+                }
+                _log.LogInfo("[OI][c2][verify] 生效=n/a（本项指令不动 " + C2BudgetRule.BudgetVar
+                    + "、也没有自有旗标 ⇒ 没有可回读的判据，不冒充成功）｜语句=" + Short(instruction));
+                return true;
+            }
+            int after = C2ReadBudgetVar();
+            if (before == int.MinValue || after == int.MinValue)
+            {
+                _log.LogWarning("[OI][c2][verify] 生效=未知（" + C2BudgetRule.BudgetVar + " 读不到："
+                    + (before == int.MinValue ? "执行前" : "执行后") + "探测失效）⇒ 不据此判失败");
+                return true;
+            }
+            int actual = after - before;
+            bool verified = actual == expect && flagsOk;
+            string line = "[OI][c2][verify] 执行回读：" + C2BudgetRule.BudgetVar + " " + before + " → " + after
+                + "（实测 " + (actual >= 0 ? "+" : "") + actual + "，期望 " + (expect >= 0 ? "+" : "") + expect + "）"
+                + (ownFlags.Count > 0 && flagKnown > 0 ? " ＋旗标 " + flagTrue + "/" + flagKnown : "")
+                + " ⇒ 生效=" + (verified ? "True ✓" : "False ✘");
+            if (verified) _log.LogInfo(line);
+            else
+                _log.LogError(line + " ｜判据口径（第三轮）：整串必须**形态同质** —— 含 `Variable[` 会让"
+                    + " ConvertExpression 整串早退（裸名不换算、`-=` 糖不展开）⇒ Lua 解析失败 ⇒ 零生效。"
+                    + "看同次的 [OI][c2][conv] 一行即可定位。｜语句=" + Short(instruction));
+            return verified;
+        }
+
+        
+        private static List<string> OwnFlagTargets(string instruction)
+        {
+            var back = new List<string>();
+            try
+            {
+                var targets = PillarInvestment.StatementTargets(instruction);
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    var t = targets[i];
+                    if (t.Name == null || !PillarInvestment.IsOwnFlag(t.Name)) continue;
+                    
+                    if (t.Raw != null && t.Raw.IndexOf("= true", StringComparison.Ordinal) >= 0
+                        && back.IndexOf(t.Name) < 0) back.Add(t.Name);
+                }
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][c2][conv] OwnFlagTargets 异常（忽略）：" + e.GetType().Name);
+            }
+            return back;
+        }
+
+        
+
+
+
+
+        private static string C2ConvertExpression(string expression)
+        {
+            try
+            {
+                if (_c2ConvertExpr == null)
+                {
+                    var t = ArticyVars.ResolveType("LuaConverter");
+                    if (t == null) return null;
+                    _c2ConvertExpr = t.GetMethod("ConvertExpression",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                        null, new[] { typeof(string) }, null);
+                    if (_c2ConvertExpr == null) return null;
+                }
+                return _c2ConvertExpr.Invoke(null, new object[] { expression }) as string;
+            }
+            catch (Exception e)
+            {
+                if (!_c2ConvWarned)
+                {
+                    _c2ConvWarned = true;
+                    _log.LogWarning("[OI][c2][conv] ConvertExpression 调用异常（降级为静态判据）："
+                        + e.GetType().Name + " — " + Short(e.Message));
+                }
+                return null;
+            }
+        }
+        private static System.Reflection.MethodInfo _c2ConvertExpr;
+        private static bool _c2ConvWarned;
+
+        
+        private static bool? C2VarIsTrue(string name)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(name)) return null;
+                if (_isTrue == null) return null;
+                var r = _isTrue.Invoke(null, new object[] { name });
+                if (r is bool b) return b;
+                return null;
+            }
+            catch { return null; }
+        }
+
+        
+
+
+
+
+
+        private static bool HasBareNameToken(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            bool inStr = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '"' && (i == 0 || s[i - 1] != '\\')) { inStr = !inStr; continue; }
+                if (inStr) continue;
+                if (string.CompareOrdinal(s, i, "BaseGame.", 0, 9) == 0 && i + 9 <= s.Length) return true;
+                if (string.CompareOrdinal(s, i, "BaseGameSupport.", 0, 16) == 0 && i + 16 <= s.Length) return true;
             }
             return false;
         }
 
-        private static void C2Log(string s)
+        
+
+
+
+
+
+        private static bool HasCompoundSugar(string s)
         {
-            try { _log.LogInfo(s); } catch { }
+            if (string.IsNullOrEmpty(s)) return false;
+            bool inStr = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '"' && (i == 0 || s[i - 1] != '\\')) { inStr = !inStr; continue; }
+                if (inStr) continue;
+                if (i + 1 >= s.Length) break;
+                if ((c == '+' || c == '-' || c == '*' || c == '/') && s[i + 1] == '=') return true;
+            }
+            return false;
+        }
+
+        
+
+
+
+        private static bool IsExclusiveOption(object option)
+        {
+            string ins = ReadOptionInstruction(option);
+            if (string.IsNullOrEmpty(ins)) return false;
+            return ins.IndexOf("GovernmentBudget", StringComparison.Ordinal) < 0
+                && ins.IndexOf("Economy_", StringComparison.Ordinal) < 0;
+        }
+
+        
+
+
+
+
+        private static void SyncButtonTexts(object panel, string confirmText)
+        {
+            try
+            {
+                object list = Reflect.Prop(panel, "instantiatedDecisionOptionButtons");
+                int n = Reflect.ListCount(list);
+                if (n <= 0) return;
+                for (int i = 0; i < n; i++)
+                {
+                    object btn = IndexN(list, i);
+                    if (btn == null) continue;
+                    object opt = Reflect.Prop(btn, "currentDecisionOption");
+                    if (opt == null) continue;
+                    object tmp = Reflect.Prop(btn, "decisionOptionText");
+                    if (tmp == null) continue;
+
+                    string label;
+                    if (_c2ConfirmOption != null && ReferenceEquals(opt, _c2ConfirmOption))
+                    {
+                        label = confirmText;
+                    }
+                    else
+                    {
+                        string baseText = Convert.ToString(Reflect.Prop(opt, "Text")) ?? "";
+                        int oi = IndexOfOption(panel, opt);
+                        bool picked = false;
+                        if (oi >= 0)
+                        {
+                            for (int k = 0; k < _c2Sel.Picked.Count; k++)
+                            { if (_c2Sel.Picked[k] == oi) { picked = true; break; } }
+                        }
+                        label = picked ? "✓ " + baseText : baseText;
+                    }
+                    Reflect.SetPropOrField(tmp, "text", label);
+                }
+            }
+            catch { }
+        }
+
+        
+        private static int IndexOfOption(object panel, object option)
+        {
+            try
+            {
+                object data = Reflect.Prop(panel, "currentDecisionData");
+                object props = data == null ? null : Reflect.Prop(data, "DecisionProperties");
+                object opts = props == null ? null : Reflect.Prop(props, "Options");
+                int n = ListCount(opts);
+                if (n <= 0) return -1;
+                for (int i = 0; i < n; i++)
+                {
+                    object o = IndexN(opts, i);
+                    if (o == null) continue;
+                    if (ReferenceEquals(o, option)) return i;
+                }
+                string want = Convert.ToString(Reflect.Prop(option, "Text")) ?? "";
+                if (want.Length == 0) return -1;
+                for (int i = 0; i < n; i++)
+                {
+                    object o = IndexN(opts, i);
+                    if (o == null) continue;
+                    string t = Convert.ToString(Reflect.Prop(o, "Text")) ?? "";
+                    if (t == want) return i;
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static string Join(IReadOnlyList<int> xs)
+        {
+            if (xs == null || xs.Count == 0) return "";
+            var sb = new StringBuilder();
+            for (int i = 0; i < xs.Count; i++) { if (i > 0) sb.Append(','); sb.Append(xs[i]); }
+            return sb.ToString();
         }
 
         private static string S(object o) { return o == null ? "?" : o.ToString(); }
 
         private static string Short(string s)
         {
-            if (string.IsNullOrEmpty(s)) return "(无身份)";
+            if (string.IsNullOrEmpty(s)) return "(空)";
             s = s.Replace('\n', ' ').Replace('\r', ' ').Trim();
             return s.Length <= 64 ? s : s.Substring(0, 64) + "…";
         }

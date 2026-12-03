@@ -89,47 +89,47 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public const string RiziaPerTurnLabel = "未来";
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const string RiziaThisTurnLabel = "当前";
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const string RiziaBlockSeparator = "\n\n";
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         public const string RiziaPositiveColor = "#0ED10E";
 
         
-        
-        
-        
+
+
+
         public const string RiziaNegativeColor = "#D11111";
 
         
@@ -141,14 +141,14 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public struct RiziaPalette
         {
             
@@ -175,10 +175,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         public static string NormalizeHex(string s)
         {
             if (string.IsNullOrEmpty(s)) return null;
@@ -195,18 +195,18 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         public static string RgbaToHex(double r, double g, double b)
         {
             return "#" + ByteHex(r) + ByteHex(g) + ByteHex(b);
@@ -224,28 +224,28 @@ namespace Oikonomia
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string EmitRiziaGroups(List<Row> perTurn, List<Row> oneTime, RiziaPalette palette, string title)
         {
             string a = EmitRiziaBlock(RiziaPerTurnLabel, perTurn, palette);      
@@ -264,14 +264,14 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         private static string EmitRiziaBlock(string label, List<Row> src, RiziaPalette palette)
         {
             var pos = new List<Row>();
@@ -295,9 +295,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void CollectSignGroups(List<Row> src, List<Row> pos, List<Row> neg)
         {
             if (src == null) return;
@@ -310,13 +310,13 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static void AppendRiziaGroup(StringBuilder sb, List<Row> rows, string hex)
         {
             int sum = 0;
@@ -343,10 +343,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static void SortByMagnitudeDesc(List<Row> rows)
         {
             for (int i = 1; i < rows.Count; i++)

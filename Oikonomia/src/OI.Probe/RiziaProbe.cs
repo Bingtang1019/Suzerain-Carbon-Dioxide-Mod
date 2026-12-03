@@ -11,28 +11,28 @@ using Il2Cpp = Il2CppInterop.Runtime.IL2CPP;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class RiziaProbe
     {
         public const string Version = "0.3.5";
@@ -234,8 +234,8 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
+
+
         private static Type LoadType(string fullName)
         {
             if (string.IsNullOrEmpty(fullName)) return null;
@@ -620,7 +620,7 @@ namespace Oikonomia.Probe
                             var s = Reflect.Str(ListAt(mods, i));
                             RiziaLog.Raw("      [" + i.ToString("00", CultureInfo.InvariantCulture) + "] " + Q(s));
                         }
-                        if (mc > 64) RiziaLog.Raw("      …（共" + mc + " 条，只列前 64 条；完整名单见 docs\\rizia-预算UI研究.md §3.1）");
+                        if (mc > 64) RiziaLog.Raw("      …（共" + mc + " 条，只列前 64 条；完整名单见 docs\\借鉴-里齐亚预算UI研究.md §3.1）");
                     }
                 }
 
@@ -1605,9 +1605,9 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
+
+
+
         private static bool IsA(IntPtr ptr, Type declared, string fullName)
         {
             if (declared != null && HasAnc(declared, fullName)) return true;

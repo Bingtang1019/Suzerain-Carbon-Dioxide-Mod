@@ -3,31 +3,31 @@ using System;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class BridgeOutcome
     {
         
@@ -43,14 +43,14 @@ namespace Oikonomia
         public const string ReadFailed = "read_failed";
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static string Describe(string outcome, string overridePath, string lastError)
         {
             if (outcome == VersionUnsupported)
@@ -67,8 +67,8 @@ namespace Oikonomia
         }
 
         
-        
-        
+
+
         public static string[] AllOutcomes()
         {
             return new string[] { Applied, Absent, VersionUnsupported, ReadFailed };

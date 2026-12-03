@@ -34,7 +34,7 @@ partial class Program
     
     static string RRSamplePath()
     {
-        string rel = System.IO.Path.Combine("docs", "rizia-真实明细格式-样本.txt");
+        string rel = System.IO.Path.Combine("docs", "借鉴-里齐亚真实明细格式-样本.txt");
         var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
         for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
         {
@@ -112,14 +112,14 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     static bool RRIsBlockHead(string s, bool allowLegacy)
     {
         if (string.Equals(s, InGameDetailFormat.RiziaPerTurnLabel, StringComparison.Ordinal)) return true;
@@ -133,14 +133,14 @@ partial class Program
     const string RRLegacyHead = "Per Turn:";
 
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     static string RRNormalizeSampleHead(string sample, out string why)
     {
         why = null;
@@ -159,18 +159,18 @@ partial class Program
         @"^<color=#(?<hex>[0-9A-Fa-f]{6})>\((?<val>[+-]?\d+)\)</color> (?<label>.+)$");
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
     static List<RRBlock> RRParseBlocks(string rendered, out string why, bool allowLegacy = false)
     {
         why = null;
@@ -280,10 +280,10 @@ partial class Program
     }
 
     
-    
-    
-    
-    
+
+
+
+
     static List<RRLine> RRParse(string raw, out string why, bool allowLegacy = false)
     {
         var outs = new List<RRLine>();
@@ -368,10 +368,10 @@ partial class Program
     static void RiziaRealSuite()
     {
         Console.WriteLine("");
-        Console.WriteLine("【⑮ Rizia 真机形态（黄金串派生自 docs\\rizia-真实明细格式-样本.txt）】");
+        Console.WriteLine("【⑮ Rizia 真机形态（黄金串派生自 docs\\借鉴-里齐亚真实明细格式-样本.txt）】");
 
         string sample = RRSamplePath();
-        True("⑮-A0 归档真机样本可定位（Oikonomia\\docs\\rizia-真实明细格式-样本.txt）",
+        True("⑮-A0 归档真机样本可定位（Oikonomia\\docs\\借鉴-里齐亚真实明细格式-样本.txt）",
             sample != null, sample ?? "未找到 —— 后续真机比对无法执行");
 
         string realBudget = RRSampleReturn(sample, "Rizia_HUDStat_Budget", 0);
@@ -1063,13 +1063,13 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
     static bool RRDescending(List<RRLine> lines, bool positive, out string why)
     {
         why = null;
@@ -1119,14 +1119,14 @@ partial class Program
     
 
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     static void RRLabelSets(List<InGameDetailFormat.Entry> entries,
                            out List<string> perTurn, out List<string> oneTime)
     {
@@ -1142,14 +1142,14 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     static bool RRSeparation(List<RRBlock> blocks,
                              List<string> perTurnLabels, List<string> oneTimeLabels, out string why)
     {
@@ -1212,9 +1212,9 @@ partial class Program
     }
 
     
-    
-    
-    
+
+
+
     static bool RRBlockHeadsOk(List<RRBlock> blocks, out string why)
     {
         why = null;
@@ -1241,12 +1241,12 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
     static int RRCountHeadLines(string rendered, string s)
     {
         if (string.IsNullOrEmpty(rendered) || string.IsNullOrEmpty(s)) return 0;
@@ -1256,9 +1256,9 @@ partial class Program
     }
 
     
-    
-    
-    
+
+
+
     static bool RRGroupSubtotalsOk(List<RRBlock> blocks, out string why)
     {
         why = null;
@@ -1293,8 +1293,8 @@ partial class Program
     }
 
     
-    
-    
+
+
     static bool RRIndentPairsOk(string rendered, List<RRBlock> blocks, out string why)
     {
         why = null;
@@ -1309,9 +1309,9 @@ partial class Program
     }
 
     
-    
-    
-    
+
+
+
     static bool RRLineCountOk(string rendered, List<RRBlock> blocks, out string why)
     {
         why = null;
@@ -1330,8 +1330,8 @@ partial class Program
     }
 
     
-    
-    
+
+
     static bool RRBlankLinesOk(string rendered, List<RRBlock> blocks, out string why)
     {
         why = null;

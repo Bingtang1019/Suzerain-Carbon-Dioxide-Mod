@@ -107,7 +107,15 @@ async function main() {
 
   
   log('[2/3] 有管道场景（.NET 假模组服务端）');
-  if (!ensureMock()) { warn('假模组不可用，跳过"有管道"场景'); return finish(problems.length ? 1 : 0); }
+  
+  
+  
+  
+  
+  if (!ensureMock()) {
+    bad('假模组不可用（csc.exe 缺失或 MockModBridge.cs 编译失败）⇒ [2/3] 有管道场景**未运行**，本测试的核心部分没有验过');
+    return finish(problems.length ? 1 : 0);
+  }
   try { fs.unlinkSync(mockLog); } catch { }
 
   

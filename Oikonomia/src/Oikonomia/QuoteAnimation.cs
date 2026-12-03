@@ -7,7 +7,7 @@ namespace Oikonomia
     
     internal enum QuoteEffect
     {
-        Fade = 0,       
+        Typewriter = 0,       
         Subtle = 1,     
         Electric = 2,   
         Crt = 3         
@@ -17,7 +17,7 @@ namespace Oikonomia
     {
         internal static readonly QuoteEffect[] All =
         {
-            QuoteEffect.Fade, QuoteEffect.Subtle, QuoteEffect.Electric, QuoteEffect.Crt
+            QuoteEffect.Typewriter, QuoteEffect.Subtle, QuoteEffect.Electric, QuoteEffect.Crt
         };
 
         private static readonly char[] GlitchChars = { '▓', '▒', '░', '█', '＃' };
@@ -28,15 +28,15 @@ namespace Oikonomia
         private static readonly QuoteEffect[,] CellEffects =
         {
             { QuoteEffect.Crt,      QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Subtle },
-            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Subtle },
-            { QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Fade,     QuoteEffect.Subtle },
-            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Fade,     QuoteEffect.Subtle }
+            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Subtle },
+            { QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Typewriter,     QuoteEffect.Subtle },
+            { QuoteEffect.Crt,      QuoteEffect.Electric, QuoteEffect.Typewriter,     QuoteEffect.Subtle }
         };
 
         private static readonly Dictionary<string, QuoteEffect> Specials =
             new Dictionary<string, QuoteEffect>(StringComparer.Ordinal)
             {
-                { "nuclear_war", QuoteEffect.Fade },
+                { "nuclear_war", QuoteEffect.Typewriter },
                 { "rumburg_war_lost", QuoteEffect.Crt },
                 { "rumburg_war_win", QuoteEffect.Electric },
                 { "black_tuesday", QuoteEffect.Crt },
@@ -47,11 +47,11 @@ namespace Oikonomia
         {
             switch (effect)
             {
-                case QuoteEffect.Fade: return "Fade";
+                case QuoteEffect.Typewriter: return "Typewriter";
                 case QuoteEffect.Subtle: return "Subtle";
                 case QuoteEffect.Electric: return "Electric";
                 case QuoteEffect.Crt: return "Crt";
-                default: return "Fade";
+                default: return "Typewriter";
             }
         }
 
@@ -93,19 +93,170 @@ namespace Oikonomia
         {
             switch (effect)
             {
-                case QuoteEffect.Fade: return 8;
+                case QuoteEffect.Typewriter: return 20;
                 case QuoteEffect.Subtle: return 9;
                 case QuoteEffect.Electric: return 11;
                 case QuoteEffect.Crt: return 64; 
-                default: return 8;
+                default: return 20;
             }
         }
 
         
-        internal static string Stable(string quote)
+        internal const string QuoteOpen = "<size=18><i>";
+        internal const string QuoteClose = "</i></size>";
+        internal static string Stable(string quote) { return StyledBlock(quote); }
+
+        internal const char PadGlyph = (char)0x56FD;   
+
+        internal static string StyledBlock(string text, string reference)
         {
-            return "<size=18><i>" + (quote ?? "") + "</i></size>";
+            string[] lines = (text ?? "").Split((char)10);
+            string[] refLines = (reference ?? "").Split((char)10);
+            double width = 0;
+            if (refLines.Length > 1 || lines.Length > 1)
+            {
+                for (int i = 0; i < refLines.Length; i++)
+                {
+                    double n = VisibleWidth(refLines[i]);
+                    if (n > width) width = n;
+                }
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.Append(QuoteOpen);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                sb.Append("<align=center>");
+                sb.Append(lines[i]);
+                double acc = VisibleWidth(lines[i]);
+                int pad = 0;
+                while (acc + 0.999 < width) { pad++; acc += 1.0; }
+                if (pad > 0)
+                {
+                    sb.Append(AlphaOff);
+                    for (int k = 0; k < pad; k++) sb.Append(PadGlyph);
+                    sb.Append(AlphaOn);
+                }
+                sb.Append("</align>");
+                if (i < lines.Length - 1) sb.Append((char)10);
+            }
+            sb.Append(QuoteClose);
+            return sb.ToString();
         }
+
+        internal static string StyledBlock(string text) { return StyledBlock(text, text); }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static string LeftBlock(string text, double indentPercent)
+        {
+            if (indentPercent < 0) indentPercent = 0;
+            if (indentPercent > 40) indentPercent = 40;
+            string pct = indentPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            string[] lines = (text ?? "").Split((char)10);
+            var sb = new System.Text.StringBuilder();
+            sb.Append(QuoteOpen);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                sb.Append("<align=left>");
+                if (indentPercent > 0) sb.Append("<indent=").Append(pct).Append("%>");
+                sb.Append(lines[i]).Append("</align>");
+                if (i < lines.Length - 1) sb.Append((char)10);
+            }
+            sb.Append(QuoteClose);
+            return sb.ToString();
+        }
+
+        internal static string CenteredBlock(string text)
+        {
+            return CenteredBlock(text, 0);
+        }
+
+        
+
+
+
+        internal static string CenteredBlock(string text, double indentPercent)
+        {
+            if (indentPercent < 0) indentPercent = 0;
+            if (indentPercent > 40) indentPercent = 40;
+            string pct = indentPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            string[] lines = (text ?? "").Split((char)10);
+            var sb = new System.Text.StringBuilder();
+            sb.Append(QuoteOpen);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                sb.Append("<align=center>");
+                if (indentPercent > 0) sb.Append("<indent=").Append(pct).Append("%>");
+                sb.Append(lines[i]).Append("</align>");
+                if (i < lines.Length - 1) sb.Append((char)10);
+            }
+            sb.Append(QuoteClose);
+            return sb.ToString();
+        }
+
+        internal static string StyledBlockIndent(string text, double indentPercent)
+        {
+            if (indentPercent < 0) indentPercent = 0;
+            if (indentPercent > 60) indentPercent = 60;
+            string pct = indentPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            string[] lines = (text ?? "").Split((char)10);
+            var sb = new System.Text.StringBuilder();
+            sb.Append(QuoteOpen);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                sb.Append("<align=left><indent=").Append(pct).Append("%>");
+                sb.Append(lines[i]);
+                sb.Append("</align>");
+                if (i < lines.Length - 1) sb.Append((char)10);
+            }
+            sb.Append(QuoteClose);
+            return sb.ToString();
+        }
+
+        internal static int VisibleLength(string s) { return (int)Math.Round(VisibleWidth(s)); }
+
+        internal static double VisibleWidth(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            double w = 0;
+            bool inTag = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == (char)60) { inTag = true; continue; }
+                if (c == (char)62) { inTag = false; continue; }
+                if (inTag) continue;
+                if (c == (char)0x258C) continue;
+                w += CharWidth(c);
+            }
+            return w;
+        }
+
+        internal static double CharWidth(char c)
+        {
+            if (c < 0x2E80)
+            {
+                if (c == (char)0x2014) return 1.0;
+                return 0.5;
+            }
+            return 1.0;
+        }
+
+        internal const string CursorGlyph = "▌";
+        internal const string AlphaOff = "<alpha=#00>";
+        internal const string AlphaOn = "<alpha=#FF>";
 
         
         internal const string SignalMarker = "[Signal Interruption]";
@@ -203,7 +354,7 @@ namespace Oikonomia
         }
 
         
-        internal static string FadeTransition(string quote, int frame)
+        internal static string TypewriterTransition(string quote, int frame)
         {
             int a = 255 - Math.Max(0, Math.Min(30, frame)) * 8;
             if (a < 0) a = 0;
@@ -230,8 +381,8 @@ namespace Oikonomia
             string body;
             switch (effect)
             {
-                case QuoteEffect.Fade:
-                    body = FadeBody(source, frame, total);
+                case QuoteEffect.Typewriter:
+                    body = TypewriterBody(source, frame, total);
                     break;
                 case QuoteEffect.Subtle:
                     body = SubtleBody(source, frame, total);
@@ -246,15 +397,92 @@ namespace Oikonomia
                     body = source;
                     break;
             }
-            return "<size=18><i>" + body + "</i></size>";
+            return StyledBlock(body, quote);
         }
 
-        private static string FadeBody(string quote, int frame, int total)
+        private static string TypewriterBody(string quote, int frame, int total)
         {
-            
-            int[] seq = { 0, 20, 60, 120, 200, 255, 90, 255 };
-            int a = seq[(frame - 1) % seq.Length];
-            return "<alpha=#" + a.ToString("X2") + ">" + quote + "<alpha=#FF>";
+            if (string.IsNullOrEmpty(quote)) return quote;
+            if (total <= 1 || frame >= total) return quote;
+            int shown = (int)Math.Ceiling(quote.Length * (double)frame / total);
+            return TypewriterFrame(quote, shown, shown < quote.Length);
+        }
+
+        internal static string TypewriterFrame(string quote, int shown)
+        {
+            return TypewriterFrame(quote, shown, true);
+        }
+
+        internal static string TypewriterFrame(string quote, int shown, bool cursorOn)
+        {
+            if (string.IsNullOrEmpty(quote)) return quote ?? "";
+            string cursor = cursorOn ? CursorGlyph : "";
+            if (shown <= 0) return cursor + AlphaOff + quote + AlphaOn;
+            if (shown >= quote.Length) return quote + cursor;
+            return quote.Substring(0, shown) + cursor + AlphaOff + quote.Substring(shown) + AlphaOn;
+        }
+
+        internal const int TypewriterCharFrames = 12;
+        internal const int TypewriterHoldFrames = 90;
+
+        internal static int TypewriterPhaseFrames(int length)
+        {
+            return TypewriterPhaseFrames(length, TypewriterCharFrames, TypewriterHoldFrames);
+        }
+
+        internal static int TypewriterPhaseFrames(int length, int charFrames, int holdFrames)
+        {
+            int n = length <= 0 ? 1 : length;
+            if (charFrames < 1) charFrames = 1;
+            if (holdFrames < 0) holdFrames = 0;
+            return n * charFrames + holdFrames;
+        }
+
+        internal static int TypewriterCycleFrames(int length)
+        {
+            return TypewriterCycleFrames(length, TypewriterCharFrames, TypewriterHoldFrames);
+        }
+
+        internal static int TypewriterCycleFrames(int length, int charFrames, int holdFrames)
+        {
+            return TypewriterPhaseFrames(length, charFrames, holdFrames) * 2;
+        }
+
+        internal static bool TypewriterCursorBlink(int holdTick)
+        {
+            if (holdTick < 0) return true;
+            if (holdTick < 20) return true;
+            if (holdTick < 35) return false;
+            if (holdTick < 55) return true;
+            if (holdTick < 70) return false;
+            return true;
+        }
+
+        internal static int TypewriterShown(int length, int tick)
+        {
+            return TypewriterShown(length, tick, TypewriterCharFrames, TypewriterHoldFrames);
+        }
+
+        internal static int TypewriterShown(int length, int tick, int charFrames, int holdFrames)
+        {
+            if (length <= 0) return 0;
+            if (tick < 0) tick = 0;
+            if (charFrames < 1) charFrames = 1;
+            if (holdFrames < 0) holdFrames = 0;
+            int phase = TypewriterPhaseFrames(length, charFrames, holdFrames);
+            if (tick < phase)
+            {
+                int shown = tick / charFrames;
+                return shown > length ? length : shown;
+            }
+            int gone = (tick - phase) / charFrames;
+            if (gone >= length) return 0;
+            return length - gone;
+        }
+
+        internal static bool TypewriterInReverse(int length, int tick)
+        {
+            return tick >= TypewriterPhaseFrames(length);
         }
 
         private static string SubtleBody(string quote, int frame, int total)

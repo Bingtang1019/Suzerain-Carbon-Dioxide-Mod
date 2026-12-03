@@ -13,10 +13,10 @@ using UnityEngine;
 namespace OiVerify
 {
     
-    
-    
-    
-    
+
+
+
+
     internal sealed class GameDriver
     {
         private static readonly string[] KeyFlags =
@@ -483,9 +483,9 @@ namespace OiVerify
         }
 
         
-        
-        
-        
+
+
+
         private static bool SaveMatches(object save, string needle,
             out string display, out string path)
         {

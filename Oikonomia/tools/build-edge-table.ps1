@@ -1,4 +1,4 @@
-
+﻿
 
 
 
@@ -30,6 +30,7 @@ function Norm([string]$s) {
     return $t
 }
 
+
 $index = New-Object 'System.Collections.Generic.Dictionary[string,string]'
 $total = 0
 foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
@@ -44,6 +45,7 @@ foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
     }
 }
 Write-Output ("[nodes] " + $total + "  [label-keys] " + $index.Count)
+
 
 $sw = New-Object System.IO.StreamWriter((Join-Path $OutDir 'edges.jsonl'), $false, (New-Object System.Text.UTF8Encoding($false)))
 $rxJump = [regex]'Jump to:\s*\[?([^\]\r\n]{1,200})'

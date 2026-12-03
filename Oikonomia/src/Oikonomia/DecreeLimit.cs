@@ -7,23 +7,23 @@ using BepInEx.Logging;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class DecreeLimit
     {
         private static ManualLogSource _log;
@@ -58,9 +58,9 @@ namespace Oikonomia
         
 
         
-        
-        
-        
+
+
+
         public static int ComputeCore(
             int baseValue,
             int ministryCount, int ministryBonus, int ministryTotal, int ministryFullBonus,
@@ -167,9 +167,13 @@ namespace Oikonomia
         {
             try
             {
-                var flow = EconomyPatches.FlowInstanceForLimit;
+                object flow = EconomyPatches.FlowInstanceForLimit;
+                
+                if (flow == null) flow = EconomyPatches.FlowInstanceFallback;
                 if (flow == null) return -1;
-                return Reflect.ToInt(Reflect.Prop(flow, "currentTurnNo"));
+                var v = Reflect.Prop(flow, "CurrentTurnNo");
+                if (v == null) v = Reflect.Prop(flow, "currentTurnNo");
+                return v == null ? -1 : Reflect.ToInt(v);
             }
             catch { return -1; }
         }

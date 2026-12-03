@@ -1,5 +1,5 @@
 ﻿
-param([string]$Exe = 'C:\Users\dell\Desktop\Suzerain\Suzerain-JSON Injector\SuzerainGUI.exe')
+param([string]$Exe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'SuzerainGUI.exe'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
@@ -33,7 +33,7 @@ Write-Host ('页面容器: {0}   客户区 {1}x{2}   AutoScroll={3}' -f $page.Ge
 Write-Host ('可见视口宽: {0} px' -f $vw)
 Write-Host ''
 Write-Host '── 页面直接子控件 ──'
-$over = 0; $cut = 0
+$over = 0; $cut = 0; $measured = 0
 foreach ($k in ($page.Controls | Sort-Object Top)) {
     $tx = ''; if ($k.PSObject.Properties['Text']) { $tx = [string]$k.Text; if ($tx.Length -gt 34) { $tx = $tx.Substring(0, 34) + '…' } }
     $right = $k.Left + $k.Width
@@ -41,6 +41,7 @@ foreach ($k in ($page.Controls | Sort-Object Top)) {
     $txtFit = ''
     if ($tx -and ($k -is [System.Windows.Forms.Label] -or $k -is [System.Windows.Forms.CheckBox])) {
         try {
+            $measured++
             $need = [System.Windows.Forms.TextRenderer]::MeasureText([string]$k.Text, $k.Font, (New-Object System.Drawing.Size([Math]::Max(10, [Math]::Min($k.Width, $vw - $k.Left)), 10000)), [System.Windows.Forms.TextFormatFlags]::WordBreak).Height
             $txtFit = if ($k.AutoSize) { '文本自适应' } elseif ($need -le ($k.Height + 2)) { '文本完整 ✓' } else { $cut++; ('文本裁切 ✗ 需' + $need + 'px') }
         } catch { }
@@ -56,3 +57,16 @@ if ($hint) {
 Write-Host ''
 Write-Host ('══ 汇总：文本裁切 {0} 项 · 控件框超出视口 {1} 项（信息项，仅影响可滚动宽度） → {2} ══' -f $cut, $over, $(if ($cut -eq 0) { '文本全部完整 ✓' } else { '存在文本裁切 ✗' }))
 $form.Close(); $form.Dispose()
+
+
+
+
+
+
+Write-Host ('ANCHOR_VERDICT: ' + $(if ($cut -gt 0) { 'FAIL' } else { 'PASS' }) + ' cut=' + $cut + ' over=' + $over + ' measured=' + $measured)
+if ($cut -gt 0) { exit 1 }
+if ($measured -eq 0) {
+    Write-Host '[INSTRUMENT] measured=0：一个带文本的控件都没量到 ⇒ 本项**没有验过任何东西**，不能算通过'
+    exit 2
+}
+exit 0

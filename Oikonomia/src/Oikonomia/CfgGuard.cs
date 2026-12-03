@@ -7,15 +7,15 @@ using System.Reflection;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
     internal static class CfgGuard
     {
         private static ManualLogSource _log;

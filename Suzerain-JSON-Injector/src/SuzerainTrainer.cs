@@ -90,6 +90,7 @@ public class SuzerainTrainer
         return true;
     }
 
+    
     static List<string> ScanEntities(string entityPrefix, string field)
     {
         List<string> list = new List<string>();
@@ -99,6 +100,7 @@ public class SuzerainTrainer
         return list;
     }
 
+    
 
     static bool LoadFile(string path)
     {
@@ -107,6 +109,8 @@ public class SuzerainTrainer
             byte[] raw = File.ReadAllBytes(path);
             hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
             string text = Encoding.UTF8.GetString(raw, hasBom ? 3 : 0, raw.Length - (hasBom ? 3 : 0));
+            
+            
             if (text.Trim().Length == 0)
             { Console.WriteLine("读取失败: 文件为空（" + path + "）"); loaded = false; return false; }
             if (text.IndexOf("\"variables\"", StringComparison.Ordinal) < 0 &&
@@ -173,6 +177,7 @@ public class SuzerainTrainer
         if (LoadFile(files[idx])) Console.WriteLine("已载入: " + files[idx]);
     }
 
+    
 
     static string ReadNewValue(string prompt, string cur)
     {
@@ -235,24 +240,24 @@ public class SuzerainTrainer
     static void EditCoreResources()
     {
         List<string> keys = new List<string>();
-        keys.Add("BaseGame.GovernmentBudget");   // 政府预算 HUD -20~30
-        keys.Add("BaseGame.Economy");            // 经济 0-100
-        keys.Add("BaseGame.Healthcare");         // 医疗
-        keys.Add("BaseGame.Education");          // 教育
-        keys.Add("BaseGame.PersonalWealth");     // 个人财富 0-15
-        keys.Add("BaseGame.Public_Opinion");     // 公众舆论 0-100
-        keys.Add("BaseGame.Country_Unrest");     // 国内动乱 0-10
-        keys.Add("BaseGame.Bludish_Opinion");    // Bludish舆论 -100~100
+        keys.Add("BaseGame.GovernmentBudget");   
+        keys.Add("BaseGame.Economy");            
+        keys.Add("BaseGame.Healthcare");         
+        keys.Add("BaseGame.Education");          
+        keys.Add("BaseGame.PersonalWealth");     
+        keys.Add("BaseGame.Public_Opinion");     
+        keys.Add("BaseGame.Country_Unrest");     
+        keys.Add("BaseGame.Bludish_Opinion");    
         EditNumList("核心资源", keys, delegate(string k) { return GetVar(k) ?? "(不存在)"; });
     }
 
     static void EditPolitics()
     {
         List<string> keys = new List<string>();
-        keys.Add("BaseGame.Malenyevist"); // 马列主义者 -100~100
-        keys.Add("BaseGame.Sollist");     // 索尔主义者
-        keys.Add("BaseGame.Democratic");  // 民主派
-        keys.Add("BaseGame.Capitalist");  // 资本家
+        keys.Add("BaseGame.Malenyevist"); 
+        keys.Add("BaseGame.Sollist");     
+        keys.Add("BaseGame.Democratic");  
+        keys.Add("BaseGame.Capitalist");  
         EditNumList("政治光谱", keys, delegate(string k) { return GetVar(k) ?? "(不存在)"; });
     }
 
@@ -277,6 +282,7 @@ public class SuzerainTrainer
         EditNumList("贸易谈判点", keys, delegate(string k) { return GetVar(k) ?? "(不存在)"; });
     }
 
+    
     static void EditDLCResources()
     {
         while (true)
@@ -321,6 +327,7 @@ public class SuzerainTrainer
         }
     }
 
+    
     static void EditHUDLimits()
     {
         List<string> keys = new List<string>();
@@ -337,9 +344,10 @@ public class SuzerainTrainer
         EditNumList("HUD 上下限", keys, delegate(string k) { return GetVar(k) ?? "?"; });
     }
 
+    
     static List<string> curEvents = new List<string>();
     static string curEventPrefix = "GameCondition.";
-    static int curEventFilter = 0; // 0=全部, 否则按回合
+    static int curEventFilter = 0; 
 
     static void LoadEvents()
     {
@@ -482,6 +490,8 @@ public class SuzerainTrainer
 
     static void Main(string[] args)
     {
+        
+        
         if (args.Length > 0 && args[0] == "--version")
         {
             Console.WriteLine("SuzerainTrainer " + BuildInfo.Version);

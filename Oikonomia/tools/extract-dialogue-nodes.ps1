@@ -1,4 +1,4 @@
-
+﻿
 
 
 
@@ -53,7 +53,7 @@ function SeqOk([string]$s) {
 }
 
 $sw = New-Object System.IO.StreamWriter($Out, $false, (New-Object System.Text.UTF8Encoding($false)))
-$nMenu = 0; $nDial = 0; $nJump = 0; $nJumpReal = 0; $nSeqLabel = 0; $nSeqOk = 0; $nSeqBad = 0; $prevT = $null; $prevM = $null; $prevD = $null; $prevS = $null; $prevJ = $null
+$nMenu = 0; $nDial = 0; $nJump = 0; $nJumpReal = 0; $nSeqLabel = 0; $nSeqOk = 0; $nSeqBad = 0; $prevT = $null; $prevM = $null; $prevD = $null; $prevS = $null; $prevJ = $null; $prevA = $null; $prevC = $null
 $seen = New-Object 'System.Collections.Generic.HashSet[string]'
 $n = 0
 foreach ($p in $parts) {
@@ -68,16 +68,17 @@ foreach ($p in $parts) {
         $script:nJump++
         if ($jump) { $script:nJumpReal++ }
         if ($seq) { $script:nSeqOk++ }
-        $actor = $null; $conv = $null
-        $m = $rxActor.Match($p); if ($m.Success) { $actor = $m.Groups[1].Value }
-        $m = $rxConv.Match($p);  if ($m.Success) { $conv  = $m.Groups[1].Value }
+        
+        
+        
+        $actor = $prevA; $conv = $prevC
         $o = [ordered]@{ id = $id; actor = $actor; conversant = $conv; title = $title; menu = $menu; dialogue = $dial; sequence = $seq; jump = $jump; pairing = 'n+1' }
         $sw.WriteLine(($o | ConvertTo-Json -Compress))
         $n++
         if ($n -ge $MaxRecords) { Write-Output "[cap] hit MaxRecords"; break }
     }
     
-    $prevT = $null; $prevM = $null; $prevD = $null; $prevS = $null; $prevJ = $null
+    $prevT = $null; $prevM = $null; $prevD = $null; $prevS = $null; $prevJ = $null; $prevA = $null; $prevC = $null
     $m = $rxTitle.Match($p); if ($m.Success) { $prevT = Clean2 $m.Groups[1].Value }
     $m = $rxMenu.Match($p);  if ($m.Success) { $prevM = Clean2 $m.Groups[1].Value; if ($prevM) { $script:nMenu++ } }
     $m = $rxDial.Match($p);  if ($m.Success) { $prevD = Clean2 $m.Groups[1].Value; if ($prevD) { $script:nDial++ } }
@@ -88,6 +89,8 @@ foreach ($p in $parts) {
         if (SeqOk $cand) { $prevS = $cand } else { $script:nSeqBad++ }
     }
     $m = $rxJump.Match($p);  if ($m.Success) { $prevJ = Clean2 $m.Groups[1].Value }
+    $m = $rxActor.Match($p); if ($m.Success) { $prevA = $m.Groups[1].Value }
+    $m = $rxConv.Match($p);  if ($m.Success) { $prevC = $m.Groups[1].Value }
 }
 $sw.Flush(); $sw.Close()
 Write-Output ("[records] " + $n)

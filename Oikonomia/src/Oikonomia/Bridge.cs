@@ -9,14 +9,14 @@ using BepInEx.Logging;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     internal static class Bridge
     {
         public const int ApiVersion = 2;
@@ -39,24 +39,24 @@ namespace Oikonomia
         public static string StatePath { get { return Path.Combine(Dir, "Oikonomia.state.json"); } }
         public static string OverridePath { get { return Path.Combine(Dir, "Oikonomia.override.json"); } }
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static string LastReadError { get; private set; }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         public static string LastWriteError { get; private set; }
 
         
@@ -140,18 +140,18 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         private static bool ReadOverride()
         {
             
@@ -186,9 +186,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         internal static void ApplyOverrideJson(string raw)
         {
             ResetOverrideFields();

@@ -5,20 +5,20 @@ using HarmonyLib;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class TmpSetTextHook
     {
         
@@ -26,9 +26,9 @@ namespace Oikonomia.Probe
         private static readonly string[] AsmCandidates = { "Unity.TextMeshPro", "UnityEngine.TextMeshPro" };
 
         
-        
-        
-        
+
+
+
         public static void Install(Harmony harmony, Type tmpBaseType, MethodInfo postfix)
         {
             if (harmony == null || postfix == null) return;

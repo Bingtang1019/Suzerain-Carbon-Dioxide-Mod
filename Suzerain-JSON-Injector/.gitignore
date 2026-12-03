@@ -55,3 +55,9 @@ android/local.properties
 #   tools/*.js  tools/*.ps1  tools/运行自检.bat（脚本，必须入库）
 #   tools/testdata/t1.json
 # ============================================================
+
+# ---------- 回退备份 / 临时工作区（2026-11-29 补）----------
+# SuzerainGUI.exe.bak-before-* 是回退链，不给 *.exe 规则覆盖（名字不以 .exe 结尾）
+*.bak-*
+_out/
+_brainstorm/

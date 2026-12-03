@@ -6,11 +6,11 @@ using HarmonyLib;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
+
+
+
+
+
     internal static class Reflect
     {
         
@@ -109,9 +109,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static object Call0(object obj, string name)
         {
             if (!Usable(obj)) return null;

@@ -5,7 +5,11 @@
     <RootNamespace>Suzerain.PatchBus</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.1.0</Version>
+
+    
+    <VersionPrefix>0.2</VersionPrefix>
+    <Version>0.2.0</Version>
+
     <GameDir Condition="'$(GameDir)' == ''">D:\Program Files (x86)\Steam\steamapps\common\Suzerain</GameDir>
     <BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
     <DeployDir>$(GameDir)\BepInEx\plugins</DeployDir>
@@ -17,6 +21,87 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  
+  <Target Name="GetPatchBusGeneration" BeforeTargets="InitializeSourceControlInformation;GetAssemblyVersion">
+    
+    <Exec Command="git rev-list --count HEAD -- ."
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PbCountOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_PbCountExit" />
+    </Exec>
+    
+    <Exec Command="git rev-parse HEAD"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PbHeadOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_PbHeadExit" />
+    </Exec>
+    <Exec Command="git rev-parse --show-toplevel"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PbTopOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_PbTopExit" />
+    </Exec>
+    
+    <Exec Command="git status --porcelain"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PbDirtyOut" />
+      <Output TaskParameter="ExitCode" PropertyName="_PbDirtyExit" />
+    </Exec>
+
+    <PropertyGroup>
+      <_PbCount Condition="'$(_PbCountExit)' == '0'">$([System.String]::Copy('$(_PbCountOut)').Trim())</_PbCount>
+      <_PbHead Condition="'$(_PbHeadExit)' == '0'">$([System.String]::Copy('$(_PbHeadOut)').Trim())</_PbHead>
+      <_PbTop Condition="'$(_PbTopExit)' == '0'">$([System.String]::Copy('$(_PbTopOut)').Trim())</_PbTop>
+
+      <_PbDirty Condition="'$(_PbDirtyExit)' == '0' and '$(_PbDirtyOut)' != ''">True</_PbDirty>
+      <_PbDirty Condition="'$(_PbDirtyExit)' == '0' and '$(_PbDirtyOut)' == ''">False</_PbDirty>
+      <_PbDirty Condition="'$(_PbDirty)' == ''">Unknown</_PbDirty>
+
+      
+      <_PbUseCount Condition="'$(_PbCount)' != '' and '$(_PbCount)' != '0'">true</_PbUseCount>
+      <AssemblyVersion Condition="'$(_PbUseCount)' == 'true'">0.2.$(_PbCount).0</AssemblyVersion>
+      <FileVersion    Condition="'$(_PbUseCount)' == 'true'">0.2.$(_PbCount).0</FileVersion>
+      <Version        Condition="'$(_PbUseCount)' == 'true'">0.2.$(_PbCount)</Version>
+
+      <GitCommitId     Condition="'$(_PbHead)' != ''">$(_PbHead)</GitCommitId>
+      <GitCommitShort  Condition="'$(GitCommitId)' != ''">$([System.String]::Copy('$(GitCommitId)').Substring(0,7))</GitCommitShort>
+      <GitRepoName     Condition="'$(_PbTop)' != ''">$([System.IO.Path]::GetFileName('$(_PbTop)'))</GitRepoName>
+      <GitDirty        Condition="'$(GitDirty)' == ''">$(_PbDirty)</GitDirty>
+
+      
+      <SourceRevisionId Condition="'$(SourceRevisionId)' == '' and '$(GitCommitShort)' != '' and '$(GitDirty)' == 'True'">$(GitCommitShort)-dirty</SourceRevisionId>
+      <SourceRevisionId Condition="'$(SourceRevisionId)' == '' and '$(GitCommitShort)' != '' and '$(GitDirty)' != 'True'">$(GitCommitShort)</SourceRevisionId>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(GitCommitId)' != ''">
+      
+      <AssemblyMetadata Include="GitCommit" Value="$(GitCommitId)" />
+      <AssemblyMetadata Include="GitCommitShort" Value="$(GitCommitShort)" />
+      <AssemblyMetadata Include="GitRepoName" Value="$(GitRepoName)" />
+      <AssemblyMetadata Include="GitDirty" Value="$(GitDirty)" />
+      <AssemblyMetadata Include="GitDirtyDetail" Value="proj=$(_PbDirty);shared=self" />
+      
+      <AssemblyMetadata Include="PatchBusGenCount" Value="$(_PbCount)" />
+    </ItemGroup>
+
+    <Message Importance="high"
+             Text="[patchbus-gen] repo=$(GitRepoName) commit=$(GitCommitShort) dirty=$(GitDirty) genCount=$(_PbCount) AssemblyVersion=$(AssemblyVersion) 下限=0.2.0.0" />
+    <Message Condition="'$(_PbUseCount)' != 'true'" Importance="high"
+             Text="[patchbus-gen] ★ 取不到本目录的提交计数（git 不可用或无提交）⇒ 代际号停在地板 $(Version)，发行前必须确认这份 dll 不是旧的" />
+  </Target>
+
+  <Target Name="ReportPatchBusGeneration" AfterTargets="AddSourceRevisionToInformationalVersion">
+    <Message Importance="high"
+             Text="[patchbus-gen] InformationalVersion=$(InformationalVersion) FileVersion=$(FileVersion)" />
+  </Target>
 
   <Target Name="DeployPlugin" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <MakeDir Directories="$(DeployDir)" />

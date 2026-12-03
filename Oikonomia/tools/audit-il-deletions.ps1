@@ -44,12 +44,21 @@ $ilDir    = Join-Path $repo '_analysis\il-equiv'
 
 if (-not (Test-Path $Base)) { throw "找不到基线 DLL: $Base" }
 if (-not (Test-Path $Cur))  { throw "找不到当前 DLL: $Cur" }
-if (-not (Test-Path $ilDir)) { throw "找不到 IL 比对器目录: $ilDir" }
+if (-not (Test-Path $ilDir)) {
+    
+    
+    Write-Host '[不可运行] IL 比对器目录缺失：' $ilDir
+    Write-Host '            本脚本依赖 _analysis\il-equiv（LCS 比对器），该目录当前不存在。'
+    Write-Host '            替代方案（与 LCS 无关、现在就能跑）：'
+    Write-Host '              dotnet run -c Release --project tools\il-symbol-count\il-symbol-count.csproj -- <A.dll> [<B.dll>]'
+    Write-Host '              dotnet run -c Release --project tools\_cmp\_cmp.csproj -- <A.dll> <B.dll>'
+    Write-Host '            若要恢复本脚本：把 _analysis\il-equiv 工程放回仓库根（含 il-equiv.csproj）。'
+    exit 2
+}
 
-$dotnet = 'C:\Users\dell\.dotnet\dotnet.exe'
-if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+$dotnet = $env:SUZERAIN_DOTNET
+if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 $env:DOTNET_ROOT = Split-Path $dotnet -Parent
-if ($env:DOTNET_ROOT -eq '.') { $env:DOTNET_ROOT = 'C:\Users\dell\.dotnet' }
 
 $exe = Join-Path $ilDir 'bin\Release\net6.0\il-equiv.dll'
 if (-not (Test-Path $exe)) {

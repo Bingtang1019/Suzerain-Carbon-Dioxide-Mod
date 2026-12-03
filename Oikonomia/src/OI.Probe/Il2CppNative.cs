@@ -8,23 +8,23 @@ using Il2Cpp = Il2CppInterop.Runtime.IL2CPP;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class Il2CppNative
     {
         
@@ -43,9 +43,9 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
+
+
+
         public static bool Available { get { return ProbeNativeGuard.NativeAllowed; } }
 
         
@@ -103,9 +103,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static int InteropImageCount()
         {
             try
@@ -233,9 +233,9 @@ namespace Oikonomia.Probe
         };
 
         
-        
-        
-        
+
+
+
         public static bool HasAncestor(IntPtr obj, string managedFullName)
         {
             var klass = KlassOf(obj);
@@ -272,9 +272,9 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
+
+
+
         public static bool TryMember(IntPtr obj, string member, out string display, out IntPtr refObj)
         {
             display = null; refObj = IntPtr.Zero;
@@ -391,9 +391,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         private static bool Interpret(IntPtr type, IntPtr val, bool boxed, out string display, out IntPtr refObj)
         {
             display = null; refObj = IntPtr.Zero;
@@ -549,9 +549,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static void DumpAppearance(IntPtr comp, string prefix, Action<string> raw)
         {
             if (raw == null) return;

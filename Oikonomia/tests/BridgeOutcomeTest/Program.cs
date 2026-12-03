@@ -4,16 +4,16 @@ using Oikonomia;
 namespace BridgeOutcomeTest
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
     internal static class Program
     {
         

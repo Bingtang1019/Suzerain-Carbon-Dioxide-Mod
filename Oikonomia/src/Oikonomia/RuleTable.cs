@@ -27,6 +27,14 @@ namespace Oikonomia
         public string Group;
         
         public string Source;
+        
+
+
+
+
+
+
+        public string PreviewCondition;
 
         public override string ToString()
         {
@@ -35,15 +43,15 @@ namespace Oikonomia
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
     internal static class RuleTable
     {
         
@@ -86,13 +94,13 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         private static List<RuleDef> ParseExtras(string raw)
         {
             var list = new List<RuleDef>();
@@ -124,9 +132,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         public static string KnownGroupForLabel(string label)
         {
             if (string.IsNullOrEmpty(label)) return "";

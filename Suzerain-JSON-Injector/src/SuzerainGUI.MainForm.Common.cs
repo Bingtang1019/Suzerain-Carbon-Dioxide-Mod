@@ -182,6 +182,10 @@ namespace SuzerainTrainer
                    + " hb_version=" + HbBridge.State("modVersion") + " hb_page=" + (pageHb != null) + "\n";
                 s += "oi_installed=" + OiBridge.Installed() + " oi_running=" + OiBridge.Running()
                    + " oi_version=" + OiBridge.State("modVersion") + " oi_page=" + (pageOi != null) + "\n";
+                s += "tp_installed=" + TpBridge.Installed() + " tp_running=" + TpBridge.Running()
+                   + " tp_version=" + TpBridge.State("modVersion") + " tp_page=" + (pageTp != null)
+                   + " tp_cfg=" + (TpBridge.ConfigPath().Length > 0) + "\n";
+                s += "modpages=" + ModPageRegistry.AllPages.Count + " installed=" + ModPageRegistry.InstalledPages().Count + "\n";
                 return s;
             }
 
@@ -539,9 +543,9 @@ namespace SuzerainTrainer
             }
 
             
-            
-            
-            
+
+
+
             void RunOiSelfTest()
             {
                 string report = BuildOiSelfTestReport();

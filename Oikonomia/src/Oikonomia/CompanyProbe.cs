@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using Suzerain.PatchBus;
 
 namespace Oikonomia
 {
@@ -54,8 +55,8 @@ namespace Oikonomia
         private static long _cpDropQuota;
         private static long _cpDropDup;
         
-        
-        
+
+
         private static long _cpDropDupNoted;
         private static long _cpDistinctConds;
 
@@ -96,7 +97,7 @@ namespace Oikonomia
         }
 
         
-        
+
         internal static void LogConfigFacts()
         {
             try
@@ -127,21 +128,157 @@ namespace Oikonomia
         }
 
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerCompany = "Oikonomia.CompanyProbe";
+
+        
+        private static readonly List<IDisposable> _busSubs = new List<IDisposable>();
+        private static bool _busConfigured;
+
+        
+        internal static void EnsurePatchBus()
+        {
+            if (_busConfigured) return;
+            try
+            {
+                PatchBus.Configure(null, line => { try { _log.LogInfo(line); } catch { } });
+                _busConfigured = true;
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][bus] Configure 失败（订阅仍会继续，但可能没有 [bus] install 日志）："
+                    + e.GetType().Name + " — " + e.Message);
+            }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static void DisposePatchBusSubs()
+        {
+            for (int i = _busSubs.Count - 1; i >= 0; i--)
+            { try { _busSubs[i].Dispose(); } catch { } }
+            _busSubs.Clear();
+        }
+
+        internal static void BusPost(Harmony h, string owner, MethodBase t, int prio, Action<PatchContext> cb)
+        { _busSubs.Add(PatchBus.SubscribePostfix(h, owner, t, PatchScope.Any, prio, cb)); }
+
+        internal static void BusPreRo(Harmony h, string owner, MethodBase t, int prio, Action<PatchContext> cb)
+        { _busSubs.Add(PatchBus.SubscribePrefixReadOnly(h, owner, t, PatchScope.Any, prio, cb)); }
+
+        internal static void BusPreCtl(Harmony h, string owner, MethodBase t, int prio, Action<PatchContext> cb)
+        { _busSubs.Add(PatchBus.SubscribeControlPrefix(h, owner, t, PatchScope.Any, prio, cb)); }
+
+        
+        internal static object BusArg(PatchContext ctx, int i)
+        {
+            try { var a = ctx == null ? null : ctx.Args; return a != null && i >= 0 && i < a.Length ? a[i] : null; }
+            catch { return null; }
+        }
+
+        internal static string BusStr(PatchContext ctx, int i) { try { return BusArg(ctx, i) as string; } catch { return null; } }
+
+        internal static bool BusBool(PatchContext ctx) { try { var r = ctx == null ? null : ctx.Result; return r is bool b && b; } catch { return false; } }
+
+        
+        internal static bool BusBoolArg(PatchContext ctx, int i) { try { return BusArg(ctx, i) is bool b && b; } catch { return false; } }
+
+        
+        private static void DumpBusMatrix(string why)
+        {
+            try
+            {
+                string m = PatchBus.DumpMatrix() ?? "";
+                var lines = m.Replace("\r\n", "\n").Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Length == 0) continue;
+                    _log.LogInfo(i == 0 ? (why + " " + lines[i]) : lines[i]);
+                }
+            }
+            catch (Exception e) { _log.LogWarning("[OI][bus][matrix] 矩阵转储失败：" + e.GetType().Name); }
+        }
+
+        
         internal static void InstallCompanyProbe(Harmony harmony, ref int ok, ref int miss)
         {
             try
             {
                 
                 
+                EnsurePatchBus();
+
+                
+                
                 InstallScreenDump(harmony, ref ok, ref miss);
                 InstallMenuNodeHook(harmony, ref ok, ref miss);
 
                 
-                if (EconomyConfig.T1Both == null || !EconomyConfig.T1BothOn)
+                
+                
+                
+                
+                
+                
+                if (!EconomyConfig.CompanyProbeOn)
                 {
-                    _log.LogDebug("[OI][company-spy] 已跳过（cfg 关闭）");
+                    
+                    
+                    
+                    _log.LogInfo("[OI][company-spy][gate] [Company] Probe=false ⇒ 未挂任何读口补丁"
+                        + "（★ 与 [T1] Enabled=" + (EconomyConfig.T1BothOn ? "true" : "false") + " **无关** ✓ · 本次解耦的目的 ✓）");
+                    
+                    
+                    DumpBusMatrix("[OI][bus][matrix] [Company] Probe=false 零挂载自证");
                     return;
                 }
+                _log.LogInfo("[OI][company-spy][gate] ★ 只读探针已启用：[Company] Probe=true ｜ [T1] Enabled="
+                    + (EconomyConfig.T1BothOn ? "true" : "false") + "（★ 两者互不影响 ✓ · 一律只登记、放行 ✓）");
                 var luaT = ResolveTypeSimple("Lua");
                 if (luaT != null)
                 {
@@ -153,11 +290,19 @@ namespace Oikonomia
                         if (ps.Length != 1 || ps[0].ParameterType != typeof(string)) continue;
                         try
                         {
-                            harmony.Patch(m,
-                                prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                    nameof(Pre_SpyIsTrue), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)),
-                                postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                    nameof(Post_SpyIsTrue), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            
+                            BusPreCtl(harmony, BusOwnerCompany, m, 1000, ctx =>
+                            {
+                                bool r = false;
+                                if (Pre_SpyIsTrue(BusStr(ctx, 0), ref r)) return;   
+                                ctx.Result = r;     
+                                ctx.Skip = true;    
+                            });
+                            
+                            BusPost(harmony, BusOwnerCompany, m, 100,
+                                ctx => Post_SpyIsTrue(BusStr(ctx, 0), BusBool(ctx)));
                             n++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 IsTrue 失败：" + e.GetType().Name); }
@@ -182,8 +327,14 @@ namespace Oikonomia
                         if (ps.Length != 1 || ps[0].ParameterType != typeof(string)) continue;
                         try
                         {
-                            harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Pre_SpyGetVariable), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            BusPreCtl(harmony, BusOwnerCompany, m, 1000, ctx =>
+                            {
+                                string v = BusStr(ctx, 0), v0 = v;
+                                if (!Pre_SpyGetVariable(ref v)) { ctx.Skip = true; return; }
+                                if (!string.Equals(v, v0, StringComparison.Ordinal)) ctx.Args[0] = v;
+                            });
                             n2++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 GetVariable 失败：" + e.GetType().Name); }
@@ -203,8 +354,8 @@ namespace Oikonomia
                         if (ps[0].ParameterType.Name.IndexOf("Variable", StringComparison.OrdinalIgnoreCase) < 0) continue;
                         try
                         {
-                            harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Pre_SpyGetVariableLuaValue), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            BusPreRo(harmony, BusOwnerCompany, m, 100, ctx => Pre_SpyGetVariableLuaValue(BusArg(ctx, 0)));
                             n2b++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 GetVariableLuaValue 失败：" + e.GetType().Name); }
@@ -222,8 +373,13 @@ namespace Oikonomia
                         if (ps.Length != 2 || ps[0].ParameterType != typeof(string)) continue;
                         try
                         {
-                            harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Pre_SpyGetQuestField), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            BusPreCtl(harmony, BusOwnerCompany, m, 1000, ctx =>
+                            {
+                                string q = BusStr(ctx, 0), q0 = q;
+                                if (!Pre_SpyGetQuestField(ref q, BusStr(ctx, 1))) { ctx.Skip = true; return; }
+                                if (!string.Equals(q, q0, StringComparison.Ordinal)) ctx.Args[0] = q;
+                            });
                             n2c++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 GetQuestField 失败：" + e.GetType().Name); }
@@ -242,8 +398,7 @@ namespace Oikonomia
                         if (m.Name != "OnConversationLine" || m.GetParameters().Length != 1) continue;
                         try
                         {
-                            harmony.Patch(m, postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Post_ConversationHandlerLine), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            BusPost(harmony, BusOwnerCompany, m, 100, ctx => Post_ConversationHandlerLine(BusArg(ctx, 0)));
                             nLine++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 ConversationHandler.OnConversationLine 失败：" + e.GetType().Name); }
@@ -265,8 +420,8 @@ namespace Oikonomia
                     {
                         try
                         {
-                            harmony.Patch(upd, postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Post_ConversationModelUpdateResponses), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            BusPost(harmony, BusOwnerCompany, upd, 100,
+                                ctx => Post_ConversationModelUpdateResponses(ctx.Instance, BusArg(ctx, 0)));
                             _log.LogInfo("[OI][company-spy] ConversationModel.UpdateResponses 诊断：挂上 1 个");
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 ConversationModel.UpdateResponses 失败：" + e.GetType().Name); }
@@ -283,8 +438,15 @@ namespace Oikonomia
                     {
                         try
                         {
-                            harmony.Patch(getter, postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Post_QuestConditionIsTrue), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            
+                            BusPost(harmony, BusOwnerCompany, getter, 1000, ctx =>
+                            {
+                                bool v = BusBool(ctx);
+                                Post_QuestConditionIsTrue(ctx.Instance, ref v);
+                                if (v != BusBool(ctx)) ctx.Result = v;
+                            });
                             _log.LogInfo("[OI][company-spy] QuestCondition.IsTrue 读口：挂上 1 个");
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 QuestCondition.IsTrue 失败：" + e.GetType().Name); }
@@ -305,8 +467,9 @@ namespace Oikonomia
                         if (ps.Length != 1 || ps[0].ParameterType != typeof(string)) continue;
                         try
                         {
-                            harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Pre_SpyRun), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            BusPreRo(harmony, BusOwnerCompany, m, 100, ctx => Pre_SpyRun(BusStr(ctx, 0)));
                             nw++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy-w] 挂 Lua.Run 失败：" + e.GetType().Name); }
@@ -328,8 +491,9 @@ namespace Oikonomia
                         if (ps2.Length != 2 || ps2[0].ParameterType != typeof(string)) continue;
                         try
                         {
-                            harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                nameof(Pre_SpySetVariable), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            BusPreRo(harmony, BusOwnerCompany, m, 100, ctx => Pre_SpySetVariable(BusStr(ctx, 0)));
                             nw2++;
                         }
                         catch (Exception e) { _log.LogWarning("[OI][company-spy-w] 挂 SetVariable 失败：" + e.GetType().Name); }
@@ -355,8 +519,7 @@ namespace Oikonomia
                             if (pn.IndexOf("ConditionalInstructionData", StringComparison.Ordinal) < 0) continue;
                             try
                             {
-                                harmony.Patch(m, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                                    nameof(Pre_SpyEvaluate), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                                BusPreRo(harmony, BusOwnerCompany, m, 100, ctx => Pre_SpyEvaluate(BusArg(ctx, 0)));
                                 nc++;
                             }
                             catch (Exception e) { _log.LogWarning("[OI][company-spy-w] 挂 Evaluate 失败：" + e.GetType().Name); }
@@ -366,14 +529,24 @@ namespace Oikonomia
                     if (nc > 0) ok++; else miss++;
                 }
                 catch (Exception e) { miss++; _log.LogWarning("[OI][company-spy-w] Evaluate 上下文未挂：" + e.GetType().Name); }
+
+                
+                _log.LogInfo("[OI][company-spy][gate] 安装完成：读口/write 口补丁共 " + ok + " 组已挂 ｜ ok=" + ok + " miss=" + miss
+                    + " ｜ 门禁=[Company] Probe=true（★ [T1] Enabled=" + (EconomyConfig.T1BothOn ? "true" : "false")
+                    + " **不参与** ✓）｜ 回退：cfg [Company] Probe=false ✓");
+                
+                DumpBusMatrix("[OI][bus][matrix] [Company] Probe=true 安装完成后");
             }
             catch (Exception e) { miss++; _log.LogWarning("[OI][company-spy] 安装异常（已吞）：" + e.GetType().Name + " — " + Short(e.Message)); }
         }
 
         
-        
+
         private static bool Pre_SpyIsTrue(string luaCondition, ref bool __result)
         {
+            
+            if (_cpInEval) return true;
+            _cpInEval = true;
             try
             {
                 
@@ -415,10 +588,12 @@ namespace Oikonomia
                      luaCondition.IndexOf("BaseGame", StringComparison.Ordinal) >= 0))
                     if (_cpCondDumped.Add(luaCondition)) NoteOnce("条件串全部", luaCondition, "（★ 非平凡真串 ✗ 供改判据 ✓）");
                 _cpIsTrueCalls++;                            
-                SnapshotTick();                              
+                
+                
                 BenchTick();                                 
             }
             catch { }
+            finally { _cpInEval = false; }
             return true;
         }
 
@@ -569,11 +744,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static string T3RedirectCompany(string variable)
         {
             if (!T3On || !IsCompanyReadFlag(variable)) return variable;
@@ -710,10 +885,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static bool TryT3PriorityAnswer(string cond, ref bool result)
         {
             try
@@ -788,8 +963,6 @@ namespace Oikonomia
                 if (t == null) { miss++; _log.LogWarning("[OI][company-node] 找不到 ConversationHandler ⇒ 未挂 ✗"); return; }
                 int n = 0;
                 var sigs = new System.Collections.Generic.List<string>();
-                var mi = typeof(EconomyPatches).GetMethod(nameof(Post_MenuNodeArgs),
-                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
                     var mn = m.Name;
@@ -799,7 +972,9 @@ namespace Oikonomia
                         && mn.IndexOf("OnConversationLine", StringComparison.Ordinal) < 0) continue;
                     var ps = m.GetParameters();
                     sigs.Add(mn + "(" + string.Join(",", Array.ConvertAll(ps, x => x.ParameterType.Name)) + ")");
-                    try { harmony.Patch(m, postfix: new HarmonyMethod(mi)); n++; }
+                    
+                    
+                    try { BusPost(harmony, BusOwnerCompany, m, 200, ctx => Post_MenuNodeArgs(ctx.Args)); n++; }
                     catch (Exception e) { _log.LogWarning("[OI][company-node] 挂 " + mn + " 失败 ⇒ " + e.GetType().Name); }
                 }
                 _log.LogInfo("[OI][company-node] 候选菜单/行签名 " + sigs.Count + " 个：" + string.Join(" ｜ ", sigs.ToArray()));
@@ -814,11 +989,11 @@ namespace Oikonomia
         internal static bool V2OnPublic { get { return V2On; } }
         internal static void ClearAttribution() { _cpCompanyH3 = null; _cpCompanyL1 = null; }
         
-        
-        
-        
-        
-        
+
+
+
+
+
         internal static string W5Cluster()
         {
             try
@@ -860,14 +1035,13 @@ namespace Oikonomia
                 if (t == null) { miss++; _log.LogWarning("[OI][dump] 找不到 ConversationHandler ⇒ 未挂 ✗"); return; }
                 int n = 0;
                 var sigs = new System.Collections.Generic.List<string>();
-                var mi = typeof(EconomyPatches).GetMethod(nameof(Post_DumpMenuArgs),
-                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
                     if (m.Name != "OnConversationResponseMenu") continue;
                     var ps = m.GetParameters();
                     sigs.Add(m.Name + "(" + string.Join(",", Array.ConvertAll(ps, x => x.ParameterType.Name)) + ")");
-                    try { harmony.Patch(m, postfix: new HarmonyMethod(mi)); n++; }
+                    
+                    try { BusPost(harmony, BusOwnerCompany, m, 100, ctx => Post_DumpMenuArgs(ctx.Args)); n++; }
                     catch (Exception e) { _log.LogWarning("[OI][dump] 挂菜单失败：" + m.Name + " ⇒ " + e.GetType().Name); }
                 }
                 _log.LogDebug("[OI][dump] 候选人选签名 " + sigs.Count + " 个：" + string.Join(" ｜ ", sigs.ToArray()));
@@ -878,9 +1052,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         private static void Post_MenuNode(object responses)
         {
             try
@@ -1016,7 +1190,7 @@ namespace Oikonomia
         
 
         
-        
+
         private static readonly string[] V2ListenedNames = new string[]
         {
             "BaseGameIsolated.Turn01_EnT_Listened_Highway",
@@ -1033,7 +1207,7 @@ namespace Oikonomia
         private static int V2MaxAll { get { try { return EconomyConfig.V2MaxTotal != null ? EconomyConfig.V2MaxTotal.Value : 4; } catch { return 4; } } }
 
         
-        
+
         private static bool TryV2Push(string cond, ref bool result)
         {
             try
@@ -1106,6 +1280,8 @@ namespace Oikonomia
 
         private static DateTime _cpNextSnap = DateTime.MinValue;
         
+        private static bool _cpInEval;
+        
         private static readonly HashSet<string> _cpCondDumped = new HashSet<string>(StringComparer.Ordinal);
         
         
@@ -1119,6 +1295,7 @@ namespace Oikonomia
         private static void SnapshotTick()
         {
             if (_cpInSnap) return;
+            if (_cpInEval) return;   
             
             if ((DateTime.UtcNow - _cpCensusAt).TotalSeconds >= 60.0)
             {
@@ -1327,7 +1504,7 @@ namespace Oikonomia
         }
 
         
-        
+
         internal static void ArchiveLogForMe(string why)
         {
             try
@@ -1460,7 +1637,7 @@ namespace Oikonomia
         }
 
         
-        
+
         private static object FindConversation(object db, int convId)
         {
             try
@@ -1777,8 +1954,9 @@ namespace Oikonomia
                         }
                     }
                 }
-                string dir = @"C:\Users\dell\Desktop\Suzerain\_verify\artifacts";
-                System.IO.Directory.CreateDirectory(dir);
+                
+                string dir = ProbePaths.EnsureWritable(EconomyConfig.QuotesProbeDirValue);
+                if (dir.Length == 0) throw new System.IO.IOException("探针目录不可用（cfg ProbeDir 为空且插件目录未知）");
                 string path = System.IO.Path.Combine(dir, "t3-probe-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-conv" + convId + ".md");
                 System.IO.File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false));
                 _log.LogInfo("[OI][t3][probe] 报告=" + path + " ｜ 行数=" + sb.ToString().Split('\n').Length);
@@ -1984,7 +2162,7 @@ namespace Oikonomia
         
 
         
-        
+
         private static readonly string[] ClusterH3 = new string[]
         {
             "0x0100000600035067", "0x010000060003506D", "0x0100000600035073",
@@ -2062,14 +2240,24 @@ namespace Oikonomia
 
         private static bool Pre_SpyRun(string luaCode)
         {
-            try { if (TokenHit(luaCode)) NoteWrite("Lua.Run", luaCode); }
+            try
+            {
+                if (TokenHit(luaCode)) NoteWrite("Lua.Run", luaCode);
+                
+                
+                SnapshotTick();
+                if (!_snapMovedLogged) { _snapMovedLogged = true;
+                    _log.LogInfo("[OI][snap] 快照已移出 Lua.IsTrue 热路径 ⇒ 改由 Lua.Run 驱动（2.12.5）"); }
+            }
             catch { }
             return true;
         }
 
+        private static bool _snapMovedLogged;
+
         
-        
-        
+
+
         private static bool Pre_SpySetVariable(string variable)
         {
             try

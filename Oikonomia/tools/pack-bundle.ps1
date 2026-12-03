@@ -39,6 +39,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Step($m) { Write-Host ("== " + $m) -ForegroundColor Cyan }
 function Info($m) { Write-Host ("   " + $m) }
 function Warn($m) { Write-Host ("   ! " + $m) -ForegroundColor Yellow }
+function Warn2($m) { Write-Host ("  !! " + $m) -ForegroundColor Red }
 function Fail($m) { Write-Host ("[打包失败] " + $m) -ForegroundColor Red; exit 1 }
 
 $root = Split-Path -Parent $PSScriptRoot                 

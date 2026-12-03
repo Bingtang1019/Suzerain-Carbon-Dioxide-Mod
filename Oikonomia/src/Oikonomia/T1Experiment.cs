@@ -18,11 +18,37 @@
 using System;
 using System.Reflection;
 using HarmonyLib;
+using Suzerain.PatchBus;
 
 namespace Oikonomia
 {
     internal static partial class EconomyPatches
     {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerT1Experiment = "Oikonomia.T1Experiment";
+
+        
+        private static bool _t1ExpBusInstalled;
+
         private static int _t1Lines;
         private const int T1LineCap = 20;
         private static int _t1Appended;
@@ -40,27 +66,37 @@ namespace Oikonomia
                     return;
                 }
                 if (asm == null) { _log.LogWarning("[OI][t1exp] 跳过：Assembly-CSharp 未加载"); return; }
+                if (_t1ExpBusInstalled)
+                {
+                    _log.LogWarning("[OI][t1exp] ⚠ 总线订阅已存在 ⇒ 跳过重复安装（避免 Postfix 被执行两次）");
+                    return;
+                }
 
                 var t = Reflect.FindType(asm, "ConversationHandler");
                 if (t == null) { miss++; _log.LogWarning("[OI][t1exp] **未挂上**：找不到 ConversationHandler"); return; }
-                var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_T1ResponseMenu), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
                 int n = 0;
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
                     if (m == null || m.Name != "OnConversationResponseMenu") continue;
-                    try { harmony.Patch(m, postfix: post); n++; _log.LogInfo("[OI][t1exp] 已挂 Postfix：ConversationHandler.OnConversationResponseMenu(" + m.GetParameters().Length + " 参数)"); }
+                    try
+                    {
+                        
+                        BusPost(harmony, BusOwnerT1Experiment, m, BusPrioT1ExpPost,
+                            ctx => Post_T1ResponseMenu(ctx.Instance, BusArg(ctx, 0)));
+                        n++; _log.LogInfo("[OI][t1exp] 已挂 Postfix：ConversationHandler.OnConversationResponseMenu(" + m.GetParameters().Length + " 参数)");
+                    }
                     catch (Exception e) { _log.LogWarning("[OI][t1exp] 挂载失败（跳过）：" + e.Message); }
                 }
-                if (n > 0) ok++; else { miss++; _log.LogWarning("[OI][t1exp] **未挂上**：OnConversationResponseMenu 不存在或签名不同"); }
+                if (n > 0) { ok++; _t1ExpBusInstalled = true; }
+                else { miss++; _log.LogWarning("[OI][t1exp] **未挂上**：OnConversationResponseMenu 不存在或签名不同"); }
             }
             catch (Exception e) { _log.LogWarning("[OI][t1exp] 安装异常（忽略，不影响游戏）：" + e.Message); }
         }
 
         
-        
-        
-        
+
+
+
         private static void Post_T1ResponseMenu(object __instance, object __0)
         {
             try

@@ -9,36 +9,36 @@ using HarmonyLib;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class SafeResolve
     {
         
@@ -117,9 +117,9 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
+
+
+
         public static Type FindType(string fullName)
         {
             return FindTypePreferred(fullName, null);
@@ -203,9 +203,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static string[] CandidateAssemblies(string fullName)
         {
             var l = new List<string>();
@@ -260,10 +260,10 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
+
+
+
+
         public static Type TryInteropLoadFrom(string asmName, string fullName, out string note)
         {
             note = null;
@@ -328,27 +328,27 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
-        
+
+
+
+
         public static volatile bool AllowForeignPatchStack = false;
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         public static string PatchRefusal(MethodInfo target)
         {
             if (target == null) return "方法不存在（null）";
@@ -405,7 +405,7 @@ namespace Oikonomia.Probe
         }
 
         
-        
+
         public const string ProbeOwnerPrefix = "com.dell.suzerain.oikonomia.probe";
 
         
@@ -446,10 +446,10 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
+
+
+
+
         public static bool Patchable(MethodInfo mi)
         {
             if (mi == null) return false;
@@ -487,14 +487,14 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static int RunGate(string title, string[] typeNames, Action<string> raw, string[] required)
         {
             int ok = 0;

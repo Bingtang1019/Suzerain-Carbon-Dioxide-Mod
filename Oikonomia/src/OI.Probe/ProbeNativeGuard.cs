@@ -5,20 +5,20 @@ using Il2Cpp = Il2CppInterop.Runtime.IL2CPP;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class ProbeNativeGuard
     {
         private static readonly object _lock = new object();
@@ -87,9 +87,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static bool Probe(IntPtr objPtr, string what)
         {
             if (!NativeAllowed) { Note("Probe(" + what + ")"); return false; }

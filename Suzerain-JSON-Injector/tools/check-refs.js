@@ -108,11 +108,20 @@ function scopeSelfCheck() {
 
 const RE_WIN_ABS = /[A-Za-z]:(?:\\{1,2}[^\\/:*?"<>|\r\n\t'"`,;]+){2,}/g;
 
+
+
+
+
+
 function normAbs(s) {
+  
   let t = s.replace(/\\\\/g, '\\');
+  
+  
   t = t.replace(/[。，、；：）】》」』”’"',;:)\]}>.\s]+$/, '');
   return t;
 }
+
 
 function classify(p, exempts) {
   if (/[*?]/.test(p)) return { cls: 'wildcard', why: '含通配符' };
@@ -144,13 +153,18 @@ function loadExempts(p) {
   return rows;
 }
 
+
 function enumTracked(repo) {
   try {
+    
+    
+    
     const out = cp.execSync('git -C "' + repo + '" -c core.quotepath=false ls-files',
       { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
     return out.split(/\r?\n/).filter(Boolean).map(f => path.join(repo, f));
-  } catch (e) { return null; }   // ★ git 不可用 ⇒ 返回 null，由调用方 FAIL（禁静默降级）
+  } catch (e) { return null; }   
 }
+
 
 function positiveControl() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-refs-control-'));
@@ -161,6 +175,7 @@ function positiveControl() {
   const fBad = path.join(dir, 'sample-bad.txt');
   fs.writeFileSync(fOk, "const A = '" + real + "';", 'utf8');
   fs.writeFileSync(fBad, "const B = '" + ghost + "';", 'utf8');
+  
   const litOk = (fs.readFileSync(fOk, 'utf8').match(RE_WIN_ABS) || []).map(normAbs);
   const litBad = (fs.readFileSync(fBad, 'utf8').match(RE_WIN_ABS) || []).map(normAbs);
   const okExists = litOk.length === 1 && fs.existsSync(litOk[0]);
@@ -174,6 +189,7 @@ function positiveControl() {
     ok: okExists && badFlagged
   };
 }
+
 
 function scan(roots, exts, exempts) {
   const files = [];
@@ -190,6 +206,7 @@ function scan(roots, exts, exempts) {
   const unreadable = [];
   for (const f of files) {
     let txt;
+    
     try { txt = fs.readFileSync(f, 'utf8'); } catch (e) { unreadable.push({ file: f, why: e.code || String(e) }); continue; }
     const lines = txt.split(/\r?\n/);
     lines.forEach((ln, i) => {
@@ -199,6 +216,7 @@ function scan(roots, exts, exempts) {
         const p = normAbs(h);
         const c = classify(p, exempts);
         const exists = fs.existsSync(p);
+        
         let ok = exists;
         if (c.cls === 'wildcard') {
           const pre = p.slice(0, p.search(/[*?]/));
@@ -224,9 +242,11 @@ function main(argv) {
   console.log('=== check-refs 引用闸（只读）· 空间声明 ===');
   console.log('  空间     : ' + roots.join(' ｜ '));
   console.log('  口径     : 扩展名 ' + exts.join(' ') + (includeDocs ? '（含文档）' : '（仅脚本）'));
-  console.log('  数的串   : ' + scopeShape());   // ★ 由 SCOPE 派生（不再静态复述射程）
+  console.log('  数的串   : ' + scopeShape());   
   console.log('  时点     : ' + new Date().toISOString());
 
+  
+  
   const sc = scopeSelfCheck();
   console.log('=== SCOPE 自检（每次运行都跑 · 拦"配置与实现不一致"）===');
   console.log('  ' + JSON.stringify(sc));
@@ -237,6 +257,7 @@ function main(argv) {
   }
   console.log('  ⇒ SCOPE 声明与正则行为一致 ✓');
 
+  
   const ctl = positiveControl();
   console.log('=== 阳性对照（每次运行都跑）===');
   console.log('  ' + JSON.stringify(ctl));
@@ -252,6 +273,7 @@ function main(argv) {
 
   const { files, rows, skippedSources, unreadable } = scan(roots, exts, exempts);
 
+  
   if (files.length === 0) {
     console.log('=== 来源侧 ===');
     skippedSources.forEach(s => console.log('  [SKIPPED] ' + s.src + ' —— ' + s.why));
@@ -260,6 +282,7 @@ function main(argv) {
   }
   skippedSources.forEach(s => console.log('  [SKIPPED] ' + s.src + ' —— ' + s.why));
 
+  
   if (unreadable.length) {
     console.log('=== 不可读文件（★ 显式登记，禁静默）===');
     unreadable.forEach(u => console.log('  [UNREADABLE] ' + path.relative(REPO, u.file) + ' —— ' + u.why));
@@ -279,12 +302,14 @@ function main(argv) {
   for (const r of exempt) console.log('  [EXEMPT] ' + path.relative(REPO, r.file) + ' ⇒ ' + r.path + '（理由：' + r.why + '）');
   if (wild.length) for (const r of wild) console.log('  [' + (r.ok ? 'OK' : 'FAIL') + '] wildcard ' + r.path);
 
+  
   console.log('=== 防空来源判据 ===');
   console.log('  ① must-exist 计数 K = ' + must.length + (must.length === 0 ? ' ⇒ ★★ K=0 ⇒ FAIL（不是 PASS）' : ' ⇒ ≥1 ✓'));
   console.log('  ② 阳性对照 ran=' + ctl.ran + ' ok=' + ctl.ok + ' ✓');
   console.log('  ③ 来源侧 skipped = ' + skippedSources.length + '（已显式列出，无静默）');
 
   if (must.length === 0) {
+    
     console.log('  ⇒ ★★ 本条的含义 = 【空间为空：没有可判的 must-exist 引用】');
     console.log('     ★ 它【不是】"发现了坏引用" —— 本结果里【没有任何一条指向不存在之物】✗');
     console.log('     ★ 处置方向：★ 先查【口径/空间】是否选错（扩展名？root？' + scopeHint() + '）');

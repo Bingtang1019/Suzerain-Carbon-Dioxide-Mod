@@ -4,19 +4,19 @@ using System.Collections.Generic;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class CompanyNodeMap
     {
         private static readonly Dictionary<string, string> Map =

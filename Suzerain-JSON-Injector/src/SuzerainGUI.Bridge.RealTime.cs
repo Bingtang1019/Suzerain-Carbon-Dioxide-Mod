@@ -11,29 +11,29 @@ using System.Windows.Forms;
 namespace SuzerainTrainer
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class RealTimeBridge
     {
         
@@ -49,9 +49,9 @@ namespace SuzerainTrainer
         const int ConnectTimeoutMs = 120;
 
         
-        
-        
-        
+
+
+
         const int IoTimeoutMs = 1000;
 
         
@@ -114,13 +114,13 @@ namespace SuzerainTrainer
 
         
         
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
         static NamedPipeClientStream Connect(string pipeName)
         {
             NamedPipeClientStream c = new NamedPipeClientStream(
@@ -140,14 +140,14 @@ namespace SuzerainTrainer
         sealed class ReadResult { internal bool Ok; internal byte[] Data; }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         static ReadResult ReadWithTimeout(Stream s, int count)
         {
             ReadResult r = new ReadResult();
@@ -184,18 +184,18 @@ namespace SuzerainTrainer
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
         static bool WriteWithTimeout(Stream s, byte[] data)
         {
             bool done = false;
@@ -236,9 +236,9 @@ namespace SuzerainTrainer
         internal static bool TrySend(string payload) { return TrySend(payload, OiPipeName); }
 
         
-        
-        
-        
+
+
+
         internal static bool TrySend(string payload, string pipeName)
         {
             if (string.IsNullOrEmpty(payload)) return false;
@@ -279,9 +279,9 @@ namespace SuzerainTrainer
         internal static string TryPullState() { return TryPullState(OiPipeName); }
 
         
-        
-        
-        
+
+
+
         internal static string TryPullState(string pipeName)
         {
             PipeState s = StateOf(pipeName);
@@ -387,9 +387,9 @@ namespace SuzerainTrainer
         }
 
         
-        
-        
-        
+
+
+
         internal static string Describe() { return Describe(OiPipeName); }
 
         internal static string Describe(string pipeName)

@@ -3,17 +3,17 @@ using System;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
     internal static class T3CompanyPriority
     {
         internal const string Underhall = "Underhall";
@@ -33,9 +33,9 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
+
+
+
         internal static string ChooseFromFlags(bool underhall, bool taurus, bool ssc)
         {
             if (underhall) return Underhall;
@@ -52,10 +52,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         internal static bool IsT3Conversation(string conversationTitle)
         {
             if (string.IsNullOrEmpty(conversationTitle)) return false;

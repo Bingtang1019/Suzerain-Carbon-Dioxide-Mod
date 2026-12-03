@@ -138,7 +138,7 @@ partial class Program
     }
 
     
-    
+
     static string FDecode(string s)
     {
         if (string.IsNullOrEmpty(s)) return s;

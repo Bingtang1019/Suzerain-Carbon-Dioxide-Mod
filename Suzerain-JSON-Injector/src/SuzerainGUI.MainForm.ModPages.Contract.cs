@@ -10,15 +10,15 @@ using System.Windows.Forms;
 namespace SuzerainTrainer
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
     internal interface IModPage
     {
         
@@ -35,9 +35,9 @@ namespace SuzerainTrainer
     }
 
     
-    
-    
-    
+
+
+
     internal static class ModPageRegistry
     {
         static readonly List<IModPage> pages = new List<IModPage>();
@@ -53,9 +53,9 @@ namespace SuzerainTrainer
         internal static List<IModPage> AllPages { get { return new List<IModPage>(pages); } }
 
         
-        
-        
-        
+
+
+
         internal static List<IModPage> InstalledPages()
         {
             List<IModPage> list = new List<IModPage>();

@@ -12,14 +12,14 @@ namespace SuzerainTrainer
 
     
     
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
     static class HbBridge
     {
         public const string StateName = "HorrifyingBombardment.state.json";
@@ -150,7 +150,7 @@ namespace SuzerainTrainer
                 sb.AppendLine("  \"airSupportActions\": " + supportActions + ",");
                 sb.AppendLine("  \"airBombardmentActions\": " + strikeActions + ",");
                 sb.AppendLine("  \"updatedAt\": \"" + DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture) + "\",");
-                sb.AppendLine("  \"source\": \"Suzerain 修改器 v1.7.1\"");
+                sb.AppendLine("  \"source\": \"Suzerain 修改器 v" + BuildInfo.AssemblyVersion3() + "\""); 
                 sb.AppendLine("}");
 
                 string json = sb.ToString();

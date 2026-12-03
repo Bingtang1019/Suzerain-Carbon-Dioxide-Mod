@@ -50,7 +50,7 @@ $syn = Test-SelfSyntax
 if (-not $syn.Ok) { Write-Host ('[INSTRUMENT-BROKEN] this script does not parse: ' + $syn.Why); exit 2 }
 Write-Host '[self] syntax OK'
 
-$LitRe = 'PluginVersion\s*=\s*"([^"]*)"'   # generic: whether it looks like a version is G1's equality check, not the regex
+$LitRe = 'PluginVersion\s*=\s*"([^"]*)"'   
 $VerRe = '<Version>\s*([^<\s]+)\s*</Version>'
 
 function Check-Pair {
@@ -90,7 +90,17 @@ function Check-Pair {
     
     if (-not $projVer) { $res.Reasons += 'G1: no <Version> in csproj' }
     if ($constVer -and $projVer -and ($constVer -ne $projVer)) { $res.Reasons += ('G1: banner const (' + $constVer + ') != csproj (' + $projVer + ')') }
-    if ($dv -and $projVer -and ($dv -ne $projVer)) { $res.Reasons += ('G1: DLL FileVersion (' + $dv + ') != csproj (' + $projVer + ') -- stale artifact?') }
+
+    
+    
+    
+    
+    
+    
+    $projCore = ($projVer -split '-', 2)[0]
+    if ($dv -and $projCore -and ($dv -ne $projCore)) {
+        $res.Reasons += ('G1: DLL FileVersion (' + $dv + ') != csproj numeric core (' + $projCore + ', from ' + $projVer + ') -- stale artifact?')
+    }
 
     if ($res.Reasons.Count -gt 0 -and $res.Code -eq 0) { $res.Code = 1 }
     return $res
@@ -116,7 +126,12 @@ function Check-Generated {
         Write-Host ('[G1b] generated = ' + $gg + '  |  csproj = ' + $pp + '  |  DLL = ' + $dd)
         if (-not $gv) { $res.Reasons += 'G1b: generated file carries no version constant' }
         if ($gv -and $pv -and ($gv -ne $pv)) { $res.Reasons += ('G1b: generated (' + $gv + ') != csproj (' + $pv + ')') }
-        if ($gv -and $dv -and ($gv -ne $dv)) { $res.Reasons += ('G1b: generated (' + $gv + ') != DLL (' + $dv + ')') }
+        
+        
+        
+        
+        $gvCore = if ($gv) { ($gv -split '-', 2)[0] } else { $null }
+        if ($gvCore -and $dv -and ($gvCore -ne $dv)) { $res.Reasons += ('G1b: generated core (' + $gvCore + ', from ' + $gv + ') != DLL (' + $dv + ')') }
         if ($res.Reasons.Count -gt 0) { $res.Code = 1 }
         return $res
     } catch { $res.Code = 2; $res.Reasons += ('instrument error: ' + $_.Exception.Message); return $res }

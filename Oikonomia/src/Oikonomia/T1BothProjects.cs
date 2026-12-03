@@ -26,30 +26,184 @@ using System;
 using System.Collections;
 using System.Reflection;
 using HarmonyLib;
+using Suzerain.PatchBus;
 
 namespace Oikonomia
 {
     internal static partial class EconomyPatches
     {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerT1Both = "Oikonomia.T1BothProjects";
+
+        
+        private const int BusPrioT1Observe = 100;
+        
+        private const int BusPrioT1Post = 600;
+        
+        private const int BusPrioT1Control = 1000;
+        
+        private const int BusPrioT1ExpPost = 620;
+
+        
+
+
+
+
+        private static bool _t1BusInstalled;
+
         private static int _t1bLines;
         private static int _t1bAppended;
         private static string _t1bLastKey = "";
+        
+        private static bool _t1bCapWarned;
+        
+
+
+
+
+
+
+
+        private static bool T1LegacyChain
+        {
+            get
+            {
+                try { return EconomyConfig.T1EngineLegacy; }
+                catch { return false; }
+            }
+        }
 
         
+
+
+
+
+
+
+
+
+
+
+
         internal static void InstallT1BothProjects(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
             try
             {
+                
+                
+                EnsurePatchBus();
+
                 if (EconomyConfig.T1Both == null || !EconomyConfig.T1BothOn)
                 {
                     _log.LogDebug("[OI][t1] T1 双项目补丁：已关闭（未挂任何钩子）");
+                    DumpT1BusMatrixTail("T1 关闭");
                     return;
                 }
-                if (asm == null) { _log.LogWarning("[OI][t1] 跳过：Assembly-CSharp 未加载"); return; }
+                if (asm == null)
+                {
+                    _log.LogWarning("[OI][t1] 跳过：Assembly-CSharp 未加载");
+                    DumpT1BusMatrixTail("asm 未加载");
+                    return;
+                }
+                if (_t1BusInstalled)
+                {
+                    _log.LogWarning("[OI][t1][install] ⚠ T1 的总线订阅已存在 ⇒ 跳过重复安装"
+                        + "（★ 幂等闸：防止同一份逻辑被订阅两遍而各跑一次）");
+                    DumpT1BusMatrixTail("重复安装");
+                    return;
+                }
+                _t1BusInstalled = true;
+
+                if (EconomyConfig.T1EngineLegacy)
+                {
+                    _log.LogWarning("[OI][t1][install] ★ [T1] Engine=legacy ⇒ 走 **2.12.4 之前的四补丁实现**"
+                        + "（★ 回退路径；节点文案仍走 DialogueInjector，但菜单侧仍是 b0/b1/b2/t1ask 四个补丁 ✓）");
+                    InstallT1LegacySet(harmony, asm, ref ok, ref miss);
+                    DumpT1BusMatrixTail("legacy");
+                    return;
+                }
+                InstallT1BothV2(harmony, asm, ref ok, ref miss);
+                DumpT1BusMatrixTail("v2");
+            }
+            catch (Exception e) { _log.LogWarning("[OI][t1] 安装异常（忽略，不影响游戏）：" + e.Message); }
+        }
+
+        
+
+
+
+
+
+
+
+        private static void DumpT1BusMatrixTail(string why)
+        {
+            try
+            {
+                string m = PatchBus.DumpMatrix() ?? "";
+                var lines = m.Replace("\r\n", "\n").Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Length == 0) continue;
+                    _log.LogInfo(i == 0
+                        ? "[OI][bus][matrix] B4(T1) 安装完成后（" + why + "；本片 10 处补丁 = v2 3 个目标 + legacy 3 个目标，二选一） " + lines[i]
+                        : lines[i]);
+                }
+            }
+            catch (Exception e) { _log.LogWarning("[OI][bus][matrix] 矩阵转储失败：" + e.GetType().Name); }
+        }
+
+        
+
+
+
+        private static void InstallT1LegacySet(Harmony harmony, Assembly asm, ref int ok, ref int miss)
+        {
+            try
+            {
+                
+                
+                DialogueInjector.LogInfo = _log.LogInfo;
+                DialogueInjector.LogWarn = _log.LogWarning;
+                DialogueInjector.LogError = _log.LogError;
+                _log.LogInfo("[OI][t1][install] ★ 对话注入层（DialogueInjector）已挂上日志槽 ⇒ 真机排障按 [OI][inj] 过滤 ✓");
                 var t = Reflect.FindType(asm, "ConversationHandler");
                 if (t == null) { miss++; _log.LogWarning("[OI][t1] **未挂上**：找不到 ConversationHandler"); return; }
-                var post = new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                    nameof(Post_T1Both), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
                 int n = 0;
                 if (!EconomyConfig.T1HookMenuOn)
                 {
@@ -60,7 +214,13 @@ namespace Oikonomia
                     foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                     {
                         if (m == null || m.Name != "OnConversationResponseMenu" || m.GetParameters().Length != 1) continue;
-                        try { harmony.Patch(m, postfix: post); n++; _log.LogInfo("[OI][t1] 已挂 Postfix：ConversationHandler.OnConversationResponseMenu(1 参数)"); }
+                        try
+                        {
+                            
+                            BusPost(harmony, BusOwnerT1Both, m, BusPrioT1Post,
+                                ctx => Post_T1Both(ctx.Instance, BusArg(ctx, 0)));
+                            n++; _log.LogInfo("[OI][t1] 已挂 Postfix：ConversationHandler.OnConversationResponseMenu(1 参数)");
+                        }
                         catch (Exception e) { _log.LogWarning("[OI][t1] 挂载失败（跳过）：" + e.Message); }
                     }
                     if (n > 0) ok++; else { miss++; _log.LogWarning("[OI][t1] **未挂上**：OnConversationResponseMenu(1) 不存在或签名不同"); }
@@ -78,7 +238,10 @@ namespace Oikonomia
                         var mTxt = tResp == null ? null : tResp.GetMethod("SetLocalizableTexts", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                         if (mTxt != null)
                         {
-                            harmony.Patch(mTxt, postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(nameof(Post_T1SetLocalizableTexts), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            BusPost(harmony, BusOwnerT1Both, mTxt, BusPrioT1Post,
+                                ctx => Post_T1SetLocalizableTexts(ctx.Instance));
                             _log.LogInfo("[OI][t1] 已挂 Postfix：TemplateConversationResponse.SetLocalizableTexts() ✓（文本装配点 ✓）");
                         }
                         else _log.LogWarning("[OI][t1] 未挂上 ✗：SetLocalizableTexts 未找到");
@@ -101,7 +264,10 @@ namespace Oikonomia
                         var mClick = t.GetMethod("OnResponseClick", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                         if (mClick != null)
                         {
-                            harmony.Patch(mClick, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(nameof(Prefix_T1ResponseClick), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                            
+                            
+                            BusPreRo(harmony, BusOwnerT1Both, mClick, BusPrioT1Observe,
+                                ctx => Prefix_T1ResponseClick(ctx.Instance, BusArg(ctx, 0)));
                             _log.LogInfo("[OI][t1][install] ★ 点击拦截（OnResponseClick Prefix）= 挂上 ✓");
                         }
                         else _log.LogWarning("[OI][t1][install] OnResponseClick 未找到 ⇒ 点击拦截未挂 ✗");
@@ -109,47 +275,60 @@ namespace Oikonomia
                 }
                 catch (Exception eCi) { _log.LogWarning("[OI][t1][install] 点击拦截挂载失败 ✗：" + eCi.GetType().Name + " — " + Short(eCi.Message)); }
 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 try
                 {
-                    if (!EconomyConfig.T1HookAskOn)
+                    bool hookAsk = EconomyConfig.T1HookAskOn;
+                    bool hookPrefix = EconomyConfig.T1HookPrefixOn;
+                    if (!hookAsk) _log.LogInfo("[OI][t1][install] HookAsk=false ⇒ 跳过阶段二 Ask Prefix");
+                    if (!hookPrefix) _log.LogInfo("[OI][t1][install] HookPrefix=false ⇒ 跳过两条 OnConversationResponseMenu Prefix");
+                    if (!hookAsk && !hookPrefix)
                     {
-                        _log.LogInfo("[OI][t1][install] HookAsk=false ⇒ 跳过阶段二 Ask Prefix");
-                    }
-                    else
-                    {
-                        var mAsk = t.GetMethod("OnConversationResponseMenu", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                        if (mAsk != null)
-                        {
-                            harmony.Patch(mAsk, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(nameof(Prefix_T1Ask), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
-                            _log.LogInfo("[OI][t1][install] ★ 阶段二框架（T1Ask Prefix）= 挂上 ✓（★ 默认 Enabled=false ⇒ 完全惰性 ✓）");
-                        }
-                    }
-                }
-                catch (Exception eAi) { _log.LogWarning("[OI][t1][install] 阶段二框架挂载失败 ✗：" + eAi.GetType().Name); }
-                    if (!EconomyConfig.T1HookPrefixOn)
-                    {
-                        _log.LogInfo("[OI][t1][install] HookPrefix=false ⇒ 跳过两条 OnConversationResponseMenu Prefix");
+                        _log.LogInfo("[OI][t1][install] 两个前缀开关都关 ⇒ 本目标零订阅（与迁移前一致：一个钩子都不挂）");
                     }
                     else
                     {
                         var mMenu = t.GetMethod("OnConversationResponseMenu", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                        if (mMenu != null)
+                        if (mMenu == null)
                         {
-                            try
+                            _log.LogWarning("[OI][t1][install] OnConversationResponseMenu 未找到 ⇒ 三条 Prefix 都未挂 ✗");
+                        }
+                        else
+                        {
+                            BusPreCtl(harmony, BusOwnerT1Both, mMenu, BusPrioT1Control, ctx =>
                             {
-                                harmony.Patch(mMenu, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(nameof(Prefix_T1RefArray), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
-                                _log.LogInfo("[OI][t1][install] ★ (b1) ref 版 Prefix = 挂上 ✓（★ 若 HarmonyX 拒绝 ref object ⇒ 上面会另有日志 ✓）");
-                            }
-                            catch (Exception eP1) { _log.LogWarning("[OI][t1][install] (b1) ref 版 Prefix **未挂上** ✗：" + eP1.GetType().Name + " — " + Short(eP1.Message) + "（★ 走 (b2) 退路 ✓）"); }
-                            try
+                                object a0 = BusArg(ctx, 0);
+                                
+                                if (hookAsk) Prefix_T1Ask(ctx.Instance, ref a0);
+                                if (hookPrefix)
+                                {
+                                    Prefix_T1RefArray(ctx.Instance, ref a0);   
+                                    Prefix_T1CreateBefore(ctx.Instance, a0);   
+                                }
+                                ctx.Args[0] = a0;   
+                            });
+                            if (hookAsk) _log.LogInfo("[OI][t1][install] ★ 阶段二框架（T1Ask Prefix）= 挂上 ✓（★ 默认 Enabled=false ⇒ 完全惰性 ✓）");
+                            if (hookPrefix)
                             {
-                                harmony.Patch(mMenu, prefix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(nameof(Prefix_T1CreateBefore), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                                _log.LogInfo("[OI][t1][install] ★ (b1) ref 版 Prefix = 挂上 ✓（★ 写回走总线 ref object trampoline，arity=1 在支持范围内）");
                                 _log.LogInfo("[OI][t1][install] ★ (b2) 退路 Prefix（先调 CreateResponse）= 挂上 ✓");
                             }
-                            catch (Exception eP2) { _log.LogWarning("[OI][t1][install] (b2) 退路 Prefix 未挂上 ✗：" + eP2.GetType().Name); }
+                            _log.LogInfo("[OI][t1][install] ★ 三条菜单 Prefix 共用**一个** ControlPrefix（一个 `ref` 接力链）｜原生注册顺序 Ask→b1→b2 ✓");
                         }
-                        else _log.LogWarning("[OI][t1][install] OnConversationResponseMenu 未找到 ⇒ 两条 Prefix 都未挂 ✗");
                     }
+                }
+                catch (Exception eAi) { _log.LogWarning("[OI][t1][install] 三条菜单 Prefix 挂载失败 ✗：" + eAi.GetType().Name + " — " + Short(eAi.Message)); }
                 }
                 catch (Exception ePx) { _log.LogWarning("[OI][t1][install] Prefix 安装异常：" + ePx.GetType().Name); }
                 _log.LogInfo("[OI][t1] 安装完成：钩子 " + n + "｜特征串=[" + CfgT1("TargetText", "")
@@ -193,7 +372,18 @@ namespace Oikonomia
             try
             {
                 if (EconomyConfig.T1Both == null || !EconomyConfig.T1BothOn) return;
-                if (_t1bLines >= 40) return;
+                if (_t1bLines >= 40)
+                {
+                    
+                    
+                    
+                    if (!_t1bCapWarned)
+                    {
+                        _t1bCapWarned = true;
+                        _log.LogWarning("[OI][t1] ⚠ b0 已达 " + _t1bLines + " 屏上限 ⇒ 本局后续不再追加（核查报告 🔴-4；b1/b2 不受此闸影响）");
+                    }
+                    return;
+                }
                 if (__instance == null || __0 == null) return;
 
                 
@@ -1046,11 +1236,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static readonly System.Collections.Generic.Dictionary<string, Type> _typeCache =
             new System.Collections.Generic.Dictionary<string, Type>(StringComparer.Ordinal);
         private static readonly System.Collections.Generic.HashSet<string> _typeLogged =
@@ -1240,13 +1430,13 @@ namespace Oikonomia
         }
 
         
-        
-        
+
+
         private static readonly System.Collections.Generic.HashSet<int> _t1Ours = new System.Collections.Generic.HashSet<int>();
 
         
-        
-        
+
+
         private static void Post_T1SetLocalizableTexts(object __instance)
         {
             
@@ -1278,8 +1468,8 @@ namespace Oikonomia
         }
 
         
-        
-        
+
+
         private static bool Prefix_T1RefArray(object __instance, ref object __0)
         {
             try
@@ -1379,29 +1569,66 @@ namespace Oikonomia
                         if (de0 == null) _log.LogWarning("[OI][t1][dest] 第 0 项 destinationEntry 为 null ⇒ 无法克隆 ✗");
                         else
                         {
-                            var tyDE = de0.GetType();
-                            var ctorDE = tyDE.GetConstructor(new[] { tyDE });
-                            object deClone = null;
-                            if (ctorDE != null) { deClone = ctorDE.Invoke(new object[] { de0 }); _log.LogInfo("[OI][t1][dest] ★ 已用拷贝构造克隆对话条目 ✓"); }
-                            else _log.LogWarning("[OI][t1][dest] 未找到拷贝构造 ⇒ 无法克隆（★ 退路：仍用原条目 ⇒ 行为会走 H-3 ✗）");
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            int convId1 = -1, tplId1 = -1;
+                            try { convId1 = Convert.ToInt32(Reflect.Prop(de0, "conversationID")); } catch { convId1 = -1; }
+                            try { tplId1 = Convert.ToInt32(Reflect.Prop(de0, "id")); } catch { tplId1 = -1; }
+
+                            
+                            
+                            string line1 = CfgT1("T1BothLine", "我决定同时推进 H-3 公路与 L-1 高铁两个项目——两者即刻开工。");
+                            string optText1 = CfgT1("OptionText", "同时为两个项目拨款");
+                            string symonA = CfgT1("T1ChainSymon", "谈判将于今年年中开始，您可以将合同授予您选择的公司。");
+                            string symonB = CfgT1("T1ChainSymon2", "我们估计，如果每一步都能顺利完成，工程将在两年内完成。");
+                            string symonAll = string.IsNullOrEmpty(symonB) ? symonA : symonA + "\n" + symonB;
+                            var specs1 = new[]
+                            {
+                                InjectNodeSpec.Option(line1, optText1, 10, "旁白（我们的落点）"),
+                                InjectNodeSpec.Line(CfgT1("T1ChainLileas", "感谢上帝，我就知道你是个明白事理的人。"), 44, "莉亚斯"),
+                                InjectNodeSpec.Line(CfgT1("T1ChainGus", "这是个了不起的选择，总统先生。"), 35, "格斯"),
+                                InjectNodeSpec.Line(symonAll, 51, "西蒙"),
+                            };
+                            
+                            
+                            specs1[0].Sequence = "Variable[\"BaseGameSupport.Journal_Turn01_PickedHighway\"] = true;\nVariable[\"BaseGameSupport.Journal_Turn01_PickedRailway\"] = true;";
+
+                            var oc1 = DialogueInjector.Inject(convId1, tplId1, de0, specs1,
+                                InjectRejoin.TextAnchorNext("谈判将于今年年中开始", 8), "t1chain");
+                            object deClone = oc1.Entry;
+                            bool okDe = false;
                             if (deClone != null)
                             {
-                                string seq = "Variable[\"BaseGameSupport.Journal_Turn01_PickedHighway\"] = true;\nVariable[\"BaseGameSupport.Journal_Turn01_PickedRailway\"] = true;";
-                                bool okSeq = Reflect.SetPropOrField(deClone, "Sequence", seq);
-                                bool okCur = Reflect.SetPropOrField(deClone, "currentSequence", seq);
-                                string cnd = Short(Convert.ToString(Reflect.Prop(deClone, "conditionsString")));
-                                string usr = Short(Convert.ToString(Reflect.Prop(deClone, "userScript")));
-                                string did = Convert.ToString(Reflect.Prop(deClone, "id"));
-                                string ttl = Short(Convert.ToString(Reflect.Prop(deClone, "Title")));
-                                _log.LogInfo("[OI][t1][dest] 克隆体：Sequence 写入=" + okSeq + " currentSequence=" + okCur
-                                    + " ｜ conditionsString=" + cnd + " userScript=" + usr + " id=" + did + " Title=" + ttl);
-                                try
-                                {
-                                    if (!string.IsNullOrEmpty(cnd)) { bool okCl = Reflect.SetPropOrField(deClone, "conditionsString", ""); _log.LogInfo("[OI][t1][dest] 克隆体带条件 ⇒ 已清空：" + okCl + "（★ 只清克隆体 ✓ 原条目未动 ✓）"); }
-                                }
-                                catch (Exception eCl) { _log.LogWarning("[OI][t1][dest] 清条件异常：" + eCl.GetType().Name); }
-                                bool okDe = Reflect.SetPropOrField(ours, "destinationEntry", deClone);
+                                okDe = Reflect.SetPropOrField(ours, "destinationEntry", deClone);
+                                _log.LogInfo("[OI][t1][dest] ★ 注入层返回入口节点 id=" + Convert.ToString(Reflect.Prop(deClone, "id"))
+                                    + " ｜ fields[\"en\"]=" + Short(DialogueInjector.EntryField(deClone, DialogueInjector.FieldEn))
+                                    + " ｜ 装到我们那一项：写入=" + okDe + "（★ 成败看上面 [OI][inj] 的断言，不看这个 bool）");
+                            }
+                            else
+                            {
+                                _log.LogError("[OI][t1][dest] ✘✘ 注入层没返回入口节点（见上面 [OI][inj] 的 ✘ 行）"
+                                    + " ⇒ 我们那一项没有自己的落点 ⇒ 点它不会播我们那句。判定="
+                                    + (oc1 == null ? "null" : oc1.Verdict()));
+                            }
 
+                            
+                            
+                            
+                            if (T1LegacyChain)
+                            {
                                 
                                 try
                                 {
@@ -1735,6 +1962,7 @@ namespace Oikonomia
                                     }
                                 }
                                 catch (Exception eC3) { _log.LogWarning("[OI][t1][chain3] 造链异常：" + eC3.GetType().Name + " — " + Short(eC3.Message)); }
+                            }   
 
                                 
                                 
@@ -1840,7 +2068,6 @@ namespace Oikonomia
                                 _log.LogInfo("[OI][t1][dest] ★ 已把【克隆条目】装到我们那一项：写入=" + okDe + "（★ 原两项的条目未动 ✓）");
 
                                 _log.LogInfo("[OI][t1][dest] 复读我们那一项：destinationEntry.Sequence=" + Short(Convert.ToString(Reflect.Prop(Reflect.Prop(ours, "destinationEntry"), "Sequence"))) + "（★ 应含两个 Picked… ✓）");
-                            }
                         }
                     }
                     catch (Exception eD) { _log.LogWarning("[OI][t1][dest] 异常：" + eD.GetType().Name + " — " + Short(eD.Message)); }
@@ -1876,7 +2103,7 @@ namespace Oikonomia
         }
 
         
-        
+
         private static bool Prefix_T1CreateBefore(object __instance, object __0)
         {
             try
@@ -1900,7 +2127,24 @@ namespace Oikonomia
                 if (n < 0) return true;
                 object first = IndexN(__0, 0);
                 object ours = null;
-                try { ours = Activator.CreateInstance(first.GetType(), new object[] { Reflect.Prop(first, "formattedText"), Reflect.Prop(first, "destinationEntry"), true }); }
+                try
+                {
+                    
+                    
+                    object de0B2 = Reflect.Prop(first, "destinationEntry");
+                    int convB2 = -1, tplB2 = -1;
+                    try { convB2 = Convert.ToInt32(Reflect.Prop(de0B2, "conversationID")); } catch { convB2 = -1; }
+                    try { tplB2 = Convert.ToInt32(Reflect.Prop(de0B2, "id")); } catch { tplB2 = -1; }
+                    string lineB2 = CfgT1("T1BothLine", "我决定同时推进 H-3 公路与 L-1 高铁两个项目——两者即刻开工。");
+                    var ocB2 = DialogueInjector.Inject(convB2, tplB2, de0B2,
+                        new[] { InjectNodeSpec.Option(lineB2, CfgT1("OptionText", "同时为两个项目拨款"), 10, "旁白（b2 落点）") },
+                        InjectRejoin.InheritTemplateNext(), "t1b2");
+                    object destB2 = ocB2.Entry != null ? ocB2.Entry : de0B2;
+                    ours = Activator.CreateInstance(first.GetType(), new object[] { Reflect.Prop(first, "formattedText"), destB2, true });
+                    _log.LogInfo("[OI][t1][b2] 落点节点=" + (ocB2.Entry != null
+                        ? "注入层 ✓ id=" + Convert.ToString(Reflect.Prop(ocB2.Entry, "id"))
+                        : "退回原条目 ✗（见 [OI][inj] 的 ✘ 行）") + " 判定=" + ocB2.Verdict());
+                }
                 catch (Exception eC2) { _log.LogWarning("[OI][t1][b2] 克隆 Response 失败：" + eC2.GetType().Name); }
                 if (ours == null) return true;
                 var cr = __instance.GetType().GetMethod("CreateResponse", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
@@ -1919,14 +2163,14 @@ namespace Oikonomia
         
 
         
-        
-        
-        
+
+
+
 
         
-        
-        
-        
+
+
+
         private static bool InScopeFirst2(object arr)
         {
             try
@@ -2010,10 +2254,10 @@ namespace Oikonomia
 
 
         
-        
-        
-        
-        
+
+
+
+
         private static bool Prefix_T1ResponseClick(object __instance, object __0)
         {
             try
@@ -2081,10 +2325,10 @@ namespace Oikonomia
             catch (Exception e) { _log.LogWarning("[OI][t1][clickin] 异常（放行）：" + e.GetType().Name); return true; }
         }
         
-        
-        
-        
-        
+
+
+
+
         private static void Diag(string msg)
         {
             try { if (CfgT1("Diag", "false") == "true") _log.LogInfo(msg); }
@@ -2092,7 +2336,7 @@ namespace Oikonomia
         }
 
         
-        
+
         private static string _t1AskLastKey = "";
         
         private static string _t1AskTryKey = "";
@@ -2100,13 +2344,13 @@ namespace Oikonomia
         
         private static string _t1AskCreatedKey = "";
         
-        private static string _t1AskNodeKey = "";
-        private static object _t1AskNode = null;
+        
+        
         
         private static string _t1AskDumpKey = "";
 
         
-        
+
         private static string EntryField(object entry, string title)
         {
             try
@@ -2132,11 +2376,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static object FindTargetEntry(object db, object conv, int convId, string askKey, out string how)
         {
             how = "none";
@@ -2178,7 +2422,7 @@ namespace Oikonomia
         }
 
         
-        
+
         private static void T1AskClick()
         {
             try { _log.LogInfo("[OI][t1ask] ★ 我们的第三项被点击（回调进来了 ✓）⇒ 跳转交给游戏自己的 OnResponseClick ✓"); }
@@ -2186,11 +2430,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         private static object ResolveDb(out string how)
         {
             how = "none";
@@ -2277,10 +2521,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static bool Prefix_T1Ask(object __instance, ref object __0)
         {
             try
@@ -2374,56 +2618,44 @@ namespace Oikonomia
                 _log.LogInfo("[OI][t1ask] db=有 ✓ convId=" + convId + " Conversation=" + (conv == null ? "取不到 ✗" : "有 ✓"));
                 if (conv == null) return true;
                 
-                object simonNode = (_t1AskNodeKey == askKey) ? _t1AskNode : null;
-                if (simonNode != null) _log.LogInfo("[OI][t1ask] 复用本屏先前建好的节点 ✓ id=" + Convert.ToString(Reflect.Prop(simonNode, "id")));
-                else
-                {
-                    var anm2 = conv.GetType().GetMethod("AddNewDialogueEntry");
-                    if (anm2 != null) { try { simonNode = anm2.Invoke(conv, new object[] { srcEntry, simonText, 0, false }); } catch (Exception eA2) { _log.LogWarning("[OI][t1ask] AddNewDialogueEntry 异常：" + eA2.GetType().Name); } }
-                    if (simonNode == null) { _log.LogWarning("[OI][t1ask] 新节点登记失败 ⇒ 放弃 ✗"); return true; }
-                    _t1AskNodeKey = askKey; _t1AskNode = simonNode;
-                }
-                Reflect.SetPropOrField(simonNode, "ActorID", 51);
-                Reflect.SetPropOrField(simonNode, "ConversantID", 5);
-                Reflect.SetPropOrField(simonNode, "currentDialogueText", simonText);
-                Reflect.SetPropOrField(simonNode, "currentLocalizedDialogueText", simonText);
-                Reflect.SetPropOrField(simonNode, "currentMenuText", simonText);
-                Reflect.SetPropOrField(simonNode, "currentLocalizedMenuText", simonText);
-                _log.LogInfo("[OI][t1ask] ★ 西蒙节点已登记：id=" + Convert.ToString(Reflect.Prop(simonNode, "id")) + " 文本=" + Short(simonText) + " ✓");
                 
                 
                 
-                try
-                {
-                    string cnd0 = Convert.ToString(Reflect.Prop(simonNode, "conditionsString"));
-                    if (!string.IsNullOrEmpty(cnd0)) { bool okC = Reflect.SetPropOrField(simonNode, "conditionsString", ""); _log.LogInfo("[OI][t1ask] 新节点清掉继承的条件：" + okC + "（★ 只动我们这条 ✓）"); }
-                    bool okS1 = Reflect.SetPropOrField(simonNode, "Sequence", "Continue()");
-                    bool okS2 = Reflect.SetPropOrField(simonNode, "currentSequence", "Continue()");
-                    _log.LogInfo("[OI][t1ask] 新节点行为 = Continue()（Sequence 写=" + okS1 + " · currentSequence 写=" + okS2 + "）✓");
-                }
-                catch (Exception eCln) { _log.LogWarning("[OI][t1ask] 清条件/设行为异常：" + eCln.GetType().Name); }
+                
                 
                 string howTarget = "none";
                 object target = FindTargetEntry(db, conv, convId, askKey, out howTarget);
                 _log.LogInfo("[OI][t1ask] 目标节点（我已经决定了。）=" + (target == null
                     ? "取不到 ✗（Articy Id / 文本 / int 三种都试过 ✓ —— 见上面的条目清单 ✓）"
                     : "有 ✓ id=" + Convert.ToString(Reflect.Prop(target, "id")) + " via " + howTarget));
-                object lnk = null;
-                var clm = simonNode.GetType().GetMethod("CopyLinks");
-                object srcLinks = Reflect.Prop(srcEntry, "outgoingLinks");
-                if (clm != null && srcLinks != null) { try { lnk = clm.Invoke(simonNode, new object[] { srcLinks }); } catch { } }
-                if (lnk != null && target != null)
+                InjectRejoin rjAsk;
+                if (target != null)
                 {
-                    object f0 = IndexN(lnk, 0);
-                    if (f0 != null)
-                    {
-                        Reflect.SetPropOrField(f0, "destinationConversationID", Reflect.Prop(target, "conversationID"));
-                        Reflect.SetPropOrField(f0, "destinationDialogueID", Reflect.Prop(target, "id"));
-                        Reflect.SetPropOrField(simonNode, "outgoingLinks", lnk);
-                        _log.LogInfo("[OI][t1ask] ★ 节点链接 ⇒ 指向「我已经决定了。」（id=" + Convert.ToString(Reflect.Prop(target, "id")) + "）✓");
-                    }
+                    int tConv = convId, tId = -1;
+                    try { tConv = Convert.ToInt32(Reflect.Prop(target, "conversationID")); } catch { tConv = convId; }
+                    try { tId = Convert.ToInt32(Reflect.Prop(target, "id")); } catch { tId = -1; }
+                    rjAsk = InjectRejoin.Fixed(tConv < 0 ? convId : tConv, tId);
                 }
-                else _log.LogWarning("[OI][t1ask] 链接或目标缺 ⇒ 节点已建但不会跳转 ✗（★ 不影响阶段一 ✓）");
+                else rjAsk = InjectRejoin.TextAnchorNode("我已经决定了。", 8);
+                int srcConv = convId, srcId = -1;
+                try { srcConv = Convert.ToInt32(Reflect.Prop(srcEntry, "conversationID")); } catch { srcConv = convId; }
+                try { srcId = Convert.ToInt32(Reflect.Prop(srcEntry, "id")); } catch { srcId = -1; }
+                
+                
+                var simonSpec = InjectNodeSpec.Line(simonText, 51, "西蒙");
+                simonSpec.Sequence = "Continue()";
+                var ocAsk = DialogueInjector.Inject(srcConv < 0 ? convId : srcConv, srcId, srcEntry,
+                    new[] { simonSpec }, rjAsk, "t1ask");
+                object simonNode = ocAsk.Entry;
+                if (simonNode == null)
+                {
+                    _log.LogError("[OI][t1ask] ✘✘ 注入层没返回西蒙节点（见上面 [OI][inj] 的 ✘ 行）"
+                        + " ⇒ 本屏不追加选项（★ 不影响阶段一 ✓）判定=" + ocAsk.Verdict());
+                    return true;
+                }
+                _log.LogInfo("[OI][t1ask] ★ 西蒙节点（由注入层建）id=" + Convert.ToString(Reflect.Prop(simonNode, "id"))
+                    + " ｜ fields[\"en\"]=" + Short(DialogueInjector.EntryField(simonNode, DialogueInjector.FieldEn))
+                    + " ｜ 判定=" + ocAsk.Verdict() + " ✓");
                 object ours = null;
                 try
                 {

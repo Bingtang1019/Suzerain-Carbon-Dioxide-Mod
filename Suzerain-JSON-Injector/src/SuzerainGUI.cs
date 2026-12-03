@@ -183,11 +183,13 @@ namespace SuzerainTrainer
                 Console.WriteLine("OI_PANEL=" + OiBridge.State("panelName"));
                 Console.WriteLine("OI_ENACTED=" + OiBridge.State("enactedCount"));
                 Console.WriteLine("OI_DIR=" + OiBridge.Dir());
-                bool w = OiBridge.WriteOverride(true, 500, true, true, true, -2, -1, 0, 1, 1, 1, 1, -1, 1,
+                bool w = OiBridge.WriteOverride(true, 500, true, true, true, -2, -1, 0, 1, 1, 1, 1, -1, -2, 1,
                     1, 0, -1, 2, 1, 0, 1, true, 4);   
                 
                 Console.WriteLine("OI_WRITE=" + w + (w ? "" : (" err=" + OiBridge.LastError)));
                 Console.WriteLine("OI_READBACK_NEW=" + OiBridge.OverrideInt("tourismGoodDelta", -999) + "/" + OiBridge.OverrideInt("tradeIncreasedDelta", -999) + "/" + OiBridge.OverrideInt("tradeDealBonus", -999));
+                
+                Console.WriteLine("OI_READBACK_TAXEVASION=" + OiBridge.OverrideInt("taxEvasionDelta", -999) + " (期望 -2)");
                 Console.WriteLine("OI_READBACK_MAX=" + OiBridge.OverrideInt("maxDecrees", -999));
                 Console.WriteLine("OI_READBACK_ENABLED=" + OiBridge.OverrideBool("enabled", false));
                 Console.WriteLine("OI_READBACK_HIDECOUNTER=" + OiBridge.OverrideBool("hidePageCounter", false));
@@ -213,11 +215,78 @@ namespace SuzerainTrainer
                 Console.WriteLine("TP_WRITE=" + w + (w ? "" : (" err=" + TpBridge.LastError)));
                 bool readback = TpBridge.OverrideBool("debugMode", false);
                 Console.WriteLine("TP_READBACK=" + readback);
+                
+                bool k1 = TpBridge.OverrideBool("applyOwnerNotes", false);
+                bool k2 = TpBridge.OverrideBool("localDebugMode", true);    
+                bool k3 = TpBridge.OverrideBool("safeMode", false);
+                bool k4 = TpBridge.OverrideBool("diagnostics", true);
+                Console.WriteLine("TP_KEYS applyOwnerNotes=" + k1 + " localDebugMode=" + k2
+                    + " safeMode=" + k3 + " diagnostics=" + k4 + " (期望 T/F/T/F)");
+                bool keysOk = k1 && !k2 && k3 && !k4;
                 bool d = TpBridge.DeleteOverride();
                 Console.WriteLine("TP_DELETE=" + d);
                 Console.WriteLine("TP_OVERRIDE_AFTER_DELETE=" + File.Exists(TpBridge.OverridePath));
-                Console.WriteLine((w && readback && TpBridge.OverrideBool("debugMode", false) == false
+                Console.WriteLine((w && readback && keysOk && TpBridge.OverrideBool("debugMode", false) == false
                     && !File.Exists(TpBridge.OverridePath)) ? "TPTEST_OK" : "TPTEST_WARN");
+                return 0;
+            }
+            
+            
+            
+            if (args.Length >= 2 && args[0] == "--cfgtest")
+            {
+                string cfgPath = args[1];
+                Console.WriteLine("CFG_PATH=" + cfgPath);
+                Console.WriteLine("CFG_EXISTS=" + File.Exists(cfgPath));
+                if (!File.Exists(cfgPath)) { Console.WriteLine("CFGTEST_WARN"); return 2; }
+                string[] sections = { "General", "Timber", "Naval", "Zille", "Decrees" };
+                string[][] keys = {
+                    new string[] { "Enabled", "Verbose" },
+                    new string[] { "Enabled", "RequireLocalTimberSupply" },
+                    new string[] { "Enabled", "UseFallbackAid" },
+                    new string[] { "Enabled", "AllowStrong", "AllowOverwhelming" },
+                    new string[] { "Enabled", "IncludeTimberExportControl", "IncludeAgriculturalCredit",
+                        "IncludeFirstBatch", "IncludeSmoke", "IncludeImportedConstructionTech",
+                        "IncludeMilitaryResearchBatch", "IncludePalaceSkyGarden", "DryRun", "InjectDecrees",
+                        "InjectNews", "InjectMonqizNewspaper", "InjectApprovals", "InjectConditionals",
+                        "ProbeMapping", "TuneLegacyValues" }
+                };
+                int seen = 0, absent = 0;
+                for (int si = 0; si < sections.Length; si++)
+                    for (int ki = 0; ki < keys[si].Length; ki++)
+                    {
+                        bool v;
+                        if (TpBridge.CfgTryReadBool(cfgPath, sections[si], keys[si][ki], out v))
+                        { seen++; Console.WriteLine("  [" + sections[si] + "] " + keys[si][ki] + " = " + v); }
+                        else { absent++; Console.WriteLine("  [" + sections[si] + "] " + keys[si][ki] + " = (文件里没有)"); }
+                    }
+                Console.WriteLine("CFG_KEYS 读到 " + seen + " 个，缺失 " + absent + " 个");
+                
+                string tSec = null, tKey = null; bool tVal = false;
+                for (int si = 0; si < sections.Length && tSec == null; si++)
+                    for (int ki = 0; ki < keys[si].Length; ki++)
+                        if (TpBridge.CfgTryReadBool(cfgPath, sections[si], keys[si][ki], out tVal)) { tSec = sections[si]; tKey = keys[si][ki]; break; }
+                if (tSec == null) { Console.WriteLine("CFGTEST_WARN 没有可往返的键"); return 2; }
+                string before = File.ReadAllText(cfgPath);
+                System.Collections.Generic.Dictionary<string, bool> one = new System.Collections.Generic.Dictionary<string, bool>();
+                one[tSec + "/" + tKey] = !tVal;
+                int changed; System.Collections.Generic.List<string> missing;
+                bool okW = TpBridge.CfgWriteBools(cfgPath, one, out changed, out missing);
+                bool after; TpBridge.CfgTryReadBool(cfgPath, tSec, tKey, out after);
+                string mid = File.ReadAllText(cfgPath);
+                Console.WriteLine("CFG_WRITE=" + okW + " changed=" + changed + " missing=" + missing.Count
+                    + " 读回=" + after + "（期望 " + (!tVal) + "）");
+                one[tSec + "/" + tKey] = tVal;
+                bool okR = TpBridge.CfgWriteBools(cfgPath, one, out changed, out missing);
+                string restored = File.ReadAllText(cfgPath);
+                bool back; TpBridge.CfgTryReadBool(cfgPath, tSec, tKey, out back);
+                Console.WriteLine("CFG_RESTORE=" + okR + " changed=" + changed + " 读回=" + back + "（期望 " + tVal + "）");
+                Console.WriteLine("CFG_BACKUP=" + File.Exists(cfgPath + ".bak-injector"));
+                
+                bool onlyThatLine = (mid.Length != before.Length) || (restored == before);
+                Console.WriteLine("CFG_ROUNDTRIP_BYTES=" + (restored == before) + "（还原后与原文件逐字节相同）");
+                Console.WriteLine((okW && after == !tVal && okR && back == tVal && restored == before && seen > 0)
+                    ? "CFGTEST_OK" : "CFGTEST_WARN");
                 return 0;
             }
             Application.Run(new MainForm(args.Length > 0 ? args[0] : null));

@@ -66,6 +66,7 @@ function norm(s) {
     .toLowerCase();
 }
 
+
 function probe(text, ntext, raw) {
   const n = norm(raw);
   if (!n) return { state: 'empty' };
@@ -77,6 +78,13 @@ function probe(text, ntext, raw) {
     : '(连前 6 字的线索都找不到)';
   return { state: 'miss', around };
 }
+
+
+
+
+
+
+
 
 function parseArgs(argv) {
   const r = { file: null, musts: [], absents: [], tsv: false, err: null };
@@ -111,6 +119,7 @@ function parseArgs(argv) {
     else { r.musts.push(a); sawAfterMust = true; }
   }
 
+  
   if (mustGiven && !sawAfterMust) {
     return { ...r, err: '--must 后面没有跟任何特征串（想核验以 -- 开头的字面串？用 --must=串 或 --must -- 串）' };
   }
@@ -122,6 +131,10 @@ function parseArgs(argv) {
   }
   return r;
 }
+
+
+
+
 
 function check(file, musts, absents, tsv) {
   const text = fs.readFileSync(file, 'utf8');
@@ -138,7 +151,7 @@ function check(file, musts, absents, tsv) {
   for (const raw of absents) {
     const r = probe(text, ntext, raw);
     if (r.state === 'empty') { rows.push({ dir: 'absent', raw, state: 'empty' }); continue; }
-    if (r.state === 'miss') rows.push({ dir: 'absent', raw, state: 'ok' });   // 期望未命中 ∩ 实际未命中 = 已归零
+    if (r.state === 'miss') rows.push({ dir: 'absent', raw, state: 'ok' });   
     else { unexpected++; rows.push({ dir: 'absent', raw, state: 'unexpected' }); }
   }
 
@@ -178,6 +191,7 @@ function check(file, musts, absents, tsv) {
   return unexpected === 0 ? 0 : 1;
 }
 
+
 function selfTest() {
   const tmp = path.join(os.tmpdir(), 'check-strings-selftest.txt');
   fs.writeFileSync(tmp,
@@ -195,11 +209,13 @@ function selfTest() {
   say('4/6', 'absent 负向：把"确实存在"的串当 --absent ⇒ 必须判「意外」');
   R.push(['absent 负', check(tmp, [], ['旧串OLDTOKEN'], true), 1]);
 
+  
   say('5/6', '悬空开关：--must x --absent（后者后面空着）⇒ 必须返回用法错误，不许静默');
   const p5 = parseArgs(['x.txt', '--must', '一个串', '--absent']);
   console.log('      → parseArgs.err = ' + JSON.stringify(p5.err));
   R.push(['悬空开关报错', p5.err ? 2 : 0, 2]);
 
+  
   say('6/6', '-- 终止符：--must -- --absent ⇒ 一个字面量、计数=1，且文中确有该串 ⇒ 命中');
   const p6 = parseArgs([tmp, '--must', '--', '--absent']);
   console.log('      → musts = ' + JSON.stringify(p6.musts) + '（长度应为 1）');
@@ -215,6 +231,7 @@ function selfTest() {
   console.log('\nSELFTEST_FAIL：' + bad.map(([n, got, want]) => n + ' got=' + got + ' want=' + want).join(' · '));
   return 1;
 }
+
 
 const argv = process.argv.slice(2);
 if (argv.includes('--self-test')) process.exit(selfTest());

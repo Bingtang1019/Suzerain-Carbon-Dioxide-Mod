@@ -3,5 +3,14 @@
 
 
 
-const live = 'C:\\Users\\dell\\Desktop\\Suzerain\\_shared\\docs\\团队协作规则.md';
+
+
+
+
+
+
+
+
+
+const live = 'C:\\Users\\dell\\Desktop\\Suzerain\\shared\\tools\\check-strings.js';
 console.log(live);

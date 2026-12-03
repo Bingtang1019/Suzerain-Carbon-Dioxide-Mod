@@ -6,11 +6,11 @@ using HarmonyLib;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
+
+
+
+
+
     internal static class Reflect
     {
         public static Type FindType(Assembly asm, string name)
@@ -122,6 +122,23 @@ namespace Oikonomia
             try { return o != null && Convert.ToBoolean(o); } catch { return false; }
         }
 
+        
+        public static float ToFloat(object o)
+        {
+            try
+            {
+                if (o == null) return 0f;
+                if (o is float) return (float)o;
+                if (o is double) return (float)(double)o;
+                if (o is int) return (float)(int)o;
+                float f;
+                if (float.TryParse(o.ToString(), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out f)) return f;
+            }
+            catch { }
+            return 0f;
+        }
+
         public static string Str(object o)
         {
             try { return o == null ? null : o.ToString(); } catch { return null; }
@@ -157,10 +174,10 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
+
+
+
+
         public static string SetPropOrFieldReason(object obj, string name, object value)
         {
             if (!Usable(obj)) return "对象不可用（null 或 Il2Cpp 空指针）";

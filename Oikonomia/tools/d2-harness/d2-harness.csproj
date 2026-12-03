@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>d2-harness</AssemblyName>
+    <RootNamespace>D2Harness</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <RestorePackagesPath>$(MSBuildProjectDirectory)\obj\packages</RestorePackagesPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\PagedDecision\PagedDecisionContract.cs" Link="UnderTest\PagedDecisionContract.cs" />
+    <Compile Include="..\..\src\Oikonomia\PagedDecision\PagedDecisionIds.cs" Link="UnderTest\PagedDecisionIds.cs" />
+    <Compile Include="..\..\src\Oikonomia\PagedDecision\PagedDecisionModel.cs" Link="UnderTest\PagedDecisionModel.cs" />
+    <Compile Include="..\..\src\Oikonomia\PagedDecision\PagedDecisionContent.cs" Link="UnderTest\PagedDecisionContent.cs" />
+    
+    <Compile Include="../../../shared/EntityIds.cs" Link="Shared\EntityIds.cs" />
+    <Compile Include="../../../shared/DecisionContract.cs" Link="Shared\DecisionContract.cs" />
+    <Compile Include="../../../shared/StoryPackPolicy.cs" Link="Shared\StoryPackPolicy.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -9,10 +9,10 @@ using BepInEx.Logging;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
+
+
+
+
     internal static class ProbeLog
     {
         private static ManualLogSource _log;
@@ -30,21 +30,21 @@ namespace Oikonomia.Probe
         
         public static volatile bool HoverTrace;
         
-        
-        
-        
+
+
+
         public static volatile string Stamp = "";
         
-        
-        
-        
-        
-        
+
+
+
+
+
         public static volatile bool InteropLoadFrom;
         
-        
-        
-        
+
+
+
         public static volatile bool PatchOnForeign;
 
         public static string Dir
@@ -97,9 +97,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static string DefaultCfg()
         {
             return "{\n"
@@ -127,7 +127,30 @@ namespace Oikonomia.Probe
                 + "  \"signalOverride\": false,\n"
                 + "  \"//signalOverride\": \"true ＝即使从未观测到过「正常退出」信号，也允许按 tier 请求值运行（默认 false ＝上限钉在安全层）\",\n"
                 + "  \"testWrite\": false,\n  \"writeTest\": false,\n  \"verbose\": true,\n"
-                + "  \"hoverTrace\": false,\n  \"stamp\": \"\"\n}\n";
+                + "  \"hoverTrace\": false,\n  \"stamp\": \"\",\n"
+                + "  \"//─ 决策注入探针 P1~P5（五个互不依赖，默认全关；挂载决策在启动时做出 ⇒ 改完必须重启）─\": \"\",\n"
+                + "  \"probeP1\": false,\n  \"probeP1b\": false,\n  \"probeP2\": false,\n  \"probeP3\": false,\n"
+                + "  \"probeP4\": false,\n  \"probeP4c\": false,\n  \"probeP4d\": false,\n  \"probeP4e\": false,\n"
+                + "  \"probeP5\": false,\n  \"probeP5b\": false,\n"
+                + "  \"//probeP1\": \"偏移映射自证（闸门）：挂 EntityDataManager.FilterWIPEntities Postfix，RVA 0x00845780，零冲突，不需要任何危险开关\",\n"
+                + "  \"//probeP1b\": \"数 LoadDataFromTextAssets 被调几次（幂等验证）。需 safeStackOnForeignGameMethod=true；可选补强\",\n"
+                + "  \"//probeP2\": \"哨兵法（新闻标题插 12 字符零宽标记）。需 safeStackOnForeignGameMethod=true\",\n"
+                + "  \"//probeP3\": \"惰性注入一条 ConditionalInstructionData（turn=step=-1，永不触发）。需 safeStackOnForeignGameMethod=true\",\n"
+                + "  \"//probeP4\": \"ARM / PROCESS 打点（EnableDecision / TryProcessDecision）。零冲突，可直接挂\",\n"
+                + "  \"//probeP4c\": \"EvaluateCurrentStep 打点。★默认关 —— 生产代码 FullRunProbe.cs:316 已占该点，开了需 safeStackOnForeignGameMethod=true 且会叠链\",\n"
+                + "  \"//probeP4d\": \"DecisionPanel.Setup 打点。★默认关 —— 生产代码 FullRunProbe.cs:332-334 已占该点（decision.open 事件更全）\",\n"
+                + "  \"//probeP4e\": \"ArticyLuaHelper.Run 打点（阳性对照，用于判 EnableDecision 挂不上时到底是名字错还是探针没工作）。高频，只在排障时开\",\n"
+                + "  \"//probeP5\": \"读 EntityTextAssets.gameFlowData.name（只读 name，不读 .text），零风险，单独会话跑\",\n"
+                + "  \"//probeP5b\": \"UnityEngine.TextAsset.get_text 探针（interop detour）。需 tmpHooks=true；0.3.3/0.3.4 崩溃类就在这一级 ⇒ 最后单独一次会话，且先确认 probe-health.json 的 lastCleanExit=true\",\n"
+                + "  \"probeP3Turn\": -1,\n  \"probeP3Step\": -1,\n  \"probeP3Priority\": -1,\n"
+                + "  \"//probeP3Turn/Step/Priority\": \"-1/-1/-1 = 惰性档（谓词 cmp eax,1; jl ⇒ 恒假，零行为影响）。只有跑触发档 P3b 时才改成具体回合/步（值从 P4 的 step.enter 日志读回来），那时 priority 自动取 1000\",\n"
+                + "  \"probeP2Marker\": \"\\u200bOI_SENT_DP\",\n"
+                + "  \"//probeP2Marker\": \"哨兵 = 零宽空格 + ASCII 标记。零宽空格在前 ⇒ 屏上不可见但仍可 IndexOf；同时打 StoryPack_Main 与 StoryPack_Rizia 两处（get_NewsData 有 StoryPack 过滤）\",\n"
+                + "  \"//决策探针判据文档\": \"Oikonomia/docs/探针-真机操作单-20261119.md（操作步骤 + 15 行判据表 + 复原/卸载）\",\n"
+                
+                
+                + ProbeR1Cfg.DefaultCfgFragment
+                + "  \"//R1 判据文档\": \"Oikonomia/docs/探针-R1写回能力验证-20261119.md（怎么开 / 看哪几行 / 怎么复原）\"\n}\n";
         }
 
         private static void WriteHeader()
@@ -239,9 +262,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static void Raw(string msg)
         {
             Append(msg + Environment.NewLine);

@@ -7,8 +7,8 @@ namespace Oikonomia
     internal static class EmergencyQuoteSelector
     {
         
-        
-        
+
+
         internal static List<string> BuildTags(bool emergency, bool arcasia, bool contana, bool monarchy)
         {
             var tags = new List<string>();

@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if (-not $Source) { $Source = Join-Path $root 'dian.txt' }
+if (-not $Source) { $Source = Join-Path $root 'shared\dian.txt' }
 if (-not $Out) { $Out = Join-Path $root 'Oikonomia\src\Oikonomia\EmergencyQuoteData.Generated.cs' }
 if (-not (Test-Path $Source)) { throw "找不到紧急状态文档：$Source" }
 

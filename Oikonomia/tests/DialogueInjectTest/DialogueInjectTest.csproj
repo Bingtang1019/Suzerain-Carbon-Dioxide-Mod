@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DialogueInjectTest</AssemblyName>
+    <RootNamespace>DialogueInjectTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="FakeDialogue.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\DialogueInjector.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\T1FlowCore.cs" />
+    <Compile Include="..\..\src\Oikonomia\C2SelectCore.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\T1PersistGuardCore.cs" />
+  </ItemGroup>
+
+</Project>

@@ -4,21 +4,21 @@ using System.Reflection;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class MemberWriteCore
     {
         private const BindingFlags Flags =

@@ -1,4 +1,4 @@
-
+﻿
 
 
 
@@ -30,6 +30,7 @@ function Cut([string]$s, [int]$n) {
     return $s.Substring(0, $n) + '...'
 }
 
+
 $index = New-Object 'System.Collections.Generic.Dictionary[string,string]'
 $total = 0; $entries = 0; $entrySeq = 0; $entryJump = 0; $seqOkAll = 0
 foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
@@ -38,6 +39,7 @@ foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
     $id = F $line 'id'; $t = F $line 'title'; $m = F $line 'menu'; $d = F $line 'dialogue'
     $sq = F $line 'sequence'; $jp = F $line 'jump'
     if ($sq) { $seqOkAll++ }
+    
     $kt = N $t; if ($kt -and $kt.Length -ge 4 -and -not $index.ContainsKey($kt)) { $index[$kt] = $id }
     foreach ($f in @($d, $m)) { $k = N $f; if ($k -and $k.Length -ge 12 -and -not $index.ContainsKey($k)) { $index[$k] = $id } }
     $schema = $false
@@ -49,6 +51,7 @@ foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
     }
 }
 
+
 $out = New-Object System.Collections.Generic.List[string]
 $tEdges = 0; $tEntryEdges = 0; $tResolved = 0
 $n = 0; $resolved = 0
@@ -59,7 +62,7 @@ foreach ($line in [System.IO.File]::ReadLines($Nodes)) {
     $schema2 = $false; if ($t -and ($t -match 'CustomFieldType|InputId|OutputId|Sequence|Description')) { $schema2 = $true }
     $tEdges++
     $isEntry = ((($d) -or ($m)) -and -not $schema2)
-    if ($isEntry) { $tEntryEdges++ } else { continue }   # edge table only over tightened real entries
+    if ($isEntry) { $tEntryEdges++ } else { continue }   
     if ($n -ge $Samples) { break }
     $id = F $line 'id'
     $to = $null

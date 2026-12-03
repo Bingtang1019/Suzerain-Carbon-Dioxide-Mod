@@ -27,7 +27,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PluginName = 'Oikonomia.dll'
-$PluginNames = @('Oikonomia.dll', 'HorrifyingBombardment.dll', 'HB.WarProbe.dll')   
+$PluginNames = @('Oikonomia.dll', 'Suzerain.PatchBus.dll', 'HorrifyingBombardment.dll', 'HB.WarProbe.dll')   
+
+
+$SharedDeps = @('Suzerain.PatchBus.dll')
+
+$BusConsumers = @('HB.WarProbe.dll', 'HorrifyingBombardment.dll')
 $CfgName    = 'com.dell.suzerain.oikonomia.cfg'
 $scriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -63,8 +68,9 @@ function Normalize-Dir([string]$p) {
     if ([string]::IsNullOrWhiteSpace($p)) { return '' }
     $p = $p.Trim().Trim('"')
     try {
-        if (Test-Path $p -PathType Leaf) { $p = Split-Path $p -Parent }     # 传进来的是 exe
+        if (Test-Path $p -PathType Leaf) { $p = Split-Path $p -Parent }     
     } catch { }
+    
     return $p
 }
 
@@ -77,12 +83,14 @@ function Add-Candidate([string]$dir, [string]$source) {
     [void]$script:candidates.Add([pscustomobject]@{ Dir = $d; Source = $source; Score = (Get-GameScore $d) })
 }
 
+
 function Get-ArgPaths {
     $out = New-Object System.Collections.ArrayList
     if ($GameDir) { [void]$out.Add($GameDir) }
     if ($Rest) { foreach ($r in $Rest) { if ($r -and $r.ToString().Trim().Length -gt 0) { [void]$out.Add($r.ToString()) } } }
     return $out
 }
+
 
 function Get-FromProcess {
     try {
@@ -91,6 +99,7 @@ function Get-FromProcess {
     } catch { }
     return ''
 }
+
 
 function Get-SteamLibraries {
     $roots = New-Object System.Collections.ArrayList
@@ -115,13 +124,13 @@ function Get-SteamLibraries {
                     $txt = Get-Content $vdf -Raw
                     foreach ($m in [regex]::Matches($txt, '"path"\s+"([^"]+)"')) {
                         $p = $m.Groups[1].Value -replace '\\\\', '\'
-                        if ($p) { [void]$libs.Add($p) }
+                        if ($p -and (Test-Path -LiteralPath $p)) { [void]$libs.Add($p) }
                     }
                 } catch { }
             }
         }
     }
-    return ($libs | Select-Object -Unique)
+    return ($libs | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
 }
 
 
@@ -139,6 +148,7 @@ function Get-FromGog {
     }
     return $out
 }
+
 
 function Get-FromEpic {
     $out = New-Object System.Collections.ArrayList
@@ -347,7 +357,9 @@ if ($explicitPaths.Count -gt 0 -and $script:candidates.Count -eq 0) {
 
 if ($script:candidates.Count -eq 0) { $q = Get-FromProcess; if ($q) { Add-Candidate $q "运行中的游戏进程" } }
 if ($script:candidates.Count -eq 0) {
-    foreach ($lib in (Get-SteamLibraries)) { Add-Candidate (Join-Path $lib 'steamapps\common\Suzerain') "Steam 库" }
+    foreach ($lib in (Get-SteamLibraries)) {
+    try { Add-Candidate (Join-Path $lib 'steamapps\common\Suzerain') "Steam 库" } catch { }
+}
 }
 if ($script:candidates.Count -eq 0) {
     foreach ($g in (Get-FromGog)) { Add-Candidate $g "GOG 注册表" }
@@ -388,7 +400,43 @@ $cfgDir    = Join-Path $game 'BepInEx\config'
 
 if ($Uninstall) {
     $any = $false
-    foreach ($pn in $PluginNames) { $p = Join-Path $pluginDir $pn; if (Test-Path $p) { Remove-Item $p -Force -ErrorAction SilentlyContinue; Info "已删除 $pn"; $any = $true } }
+    
+    
+    
+    
+    
+    $sharedLeft = @()
+    foreach ($pn in $PluginNames) {
+        $p = Join-Path $pluginDir $pn
+        if (-not (Test-Path $p)) { continue }
+        if ($SharedDeps -contains $pn) { $sharedLeft += $pn; continue }   
+        Remove-Item $p -Force -ErrorAction SilentlyContinue
+        Info "已删除 $pn"
+        $any = $true
+    }
+    foreach ($pn in $sharedLeft) {
+        $p = Join-Path $pluginDir $pn
+        if (-not (Test-Path $p)) { continue }
+        
+        
+        
+        
+        $needBy = $null
+        foreach ($dll in @(Get-ChildItem -LiteralPath $pluginDir -Filter *.dll -ErrorAction SilentlyContinue)) {
+            if ($dll.Name -ieq $pn) { continue }
+            try {
+                $txt = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dll.FullName))
+                if ($txt.IndexOf('Suzerain.PatchBus', [System.StringComparison]::Ordinal) -ge 0) { $needBy = $dll.Name; break }
+            } catch { }
+        }
+        if ($needBy) {
+            Info ("保留 $pn（仍被引用：" + $needBy + "）")
+            continue
+        }
+        Remove-Item $p -Force -ErrorAction SilentlyContinue
+        Info "已删除 $pn"
+        $any = $true
+    }
     if (-not $any) { Info "未安装（插件目录下未找到本包内的模组）" }
     Info "配置与日志保留（如不需要可手动删除 BepInEx\config\$CfgName）"
     Write-Host ""
@@ -457,6 +505,42 @@ foreach ($pn in $PluginNames) {
     if (-not $srcDll) {
         if (Test-Path (Join-Path $pluginDir $pn)) { Info ("已就位（随前置铺设）：" + $pn); $installed++; continue }
         Warn ("安装包内找不到 $pn，已跳过"); continue
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    if ($SharedDeps -contains $pn) {
+        $tgtDll = Join-Path $pluginDir $pn
+        $tgtVer = $null
+        $srcVer = $null
+        try {
+            if (Test-Path -LiteralPath $tgtDll) {
+                $tv = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($tgtDll).FileVersion
+                if ($tv) { $tgtVer = [version]$tv }
+            }
+        } catch { }
+        try {
+            $sv2 = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($srcDll).FileVersion
+            if ($sv2) { $srcVer = [version]$sv2 }
+        } catch { }
+        if ($tgtVer -and $srcVer -and ($tgtVer -gt $srcVer)) {
+            Warn ("拒绝降级 " + $pn + "：现役已是 " + $tgtVer.ToString() + "，本安装包内是 " + $srcVer.ToString())
+            Warn ("  装旧代不会报错，只会静默丢功能。请改用与你现役同代或更新的安装包；")
+            Warn ("  已跳过该文件（其它文件照常安装）。")
+            continue
+        } elseif ($tgtVer -and $srcVer) {
+            Info ("代际检查：" + $pn + " 现役 " + $tgtVer.ToString() + " → 包内 " + $srcVer.ToString() + "（不降级）")
+        }
     }
     try { Copy-Item $srcDll (Join-Path $pluginDir $pn) -Force -ErrorAction Stop; Info ("已安装：" + $pn); $installed++ }
     catch { Warn ("$pn 复制失败：" + $_.Exception.Message) }

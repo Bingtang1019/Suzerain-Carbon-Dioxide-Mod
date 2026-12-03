@@ -16,7 +16,9 @@ internal static class Program
     private const string TypeName = "OneTimeDecreesPanelProperties";
     private const string MemberName = "MaxNumberOfEnactedDecrees";
     private const string ExpectedInteropSha =
-        "f4df4960b1a7e90d2db5e7e01713d31d8150632b82c743cac975f95cacb7299b";
+        
+        
+        "8273f0183937054c2d9ad498e2efa163c1b50587a547bfdf78738660aa31378a";
     private const int ExpectedChecks = 11;
     private static int _fails;
     private static int _total;

@@ -23,7 +23,7 @@ const CLI_SOURCES = ['src/SuzerainTrainer.cs', 'src/SuzerainGUI.Version.cs'];
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
-const VERSION = 'v1.9.1';
+const VERSION = 'v1.9.3';
 
 
 
@@ -146,6 +146,7 @@ check('dict-sync', '翻译词典完整性（Words/Exact/Prefixes + 重复键）'
   if (n > 0) { bad('词典缺少 ' + n + ' 个字典定义（Words/Exact/Prefixes）'); return; }
   const words = (s.match(/\{ "[A-Za-z0-9_]+", "[^"]+" \}/g) || []).length;
   if (words < 500) { bad('词根数量异常：' + words + '（期望 >= 500，对照表生成后应同步更新）'); return; }
+  
   const seen = new Set(); const dups = [];
   const wre = /\{ "([A-Za-z0-9_]+)", "[^"]*" \}/g;
   let dm;
@@ -260,6 +261,14 @@ check('bridge-contract', '桥协议契约（模组 state/override 键 ↔ 修改
   const script = 'tools/check-bridge-contract.js';
   if (!exists(script)) { skip('桥契约核对：缺少 ' + script + ' —— 本项未运行'); return; }
   const r = runCmd([process.execPath, path.join(root, script)]);
+  
+  
+  
+  if (!r.ok && /INSTRUMENT_INVALID|仪器无效/.test(r.out)) {
+    bad('桥契约核对**仪器无效**（0 个模组被对账）：' +
+        (r.out.split('\n').filter(l => /覆盖：|结果：|✗/.test(l)).slice(0, 3).join(' | ') || '无输出'));
+    return;
+  }
   if (r.ok) ok('桥契约核对通过（' + r.out.split('\n').filter(l => l.trim()).slice(-1)[0].trim().slice(0, 90) + '）');
   else {
     const lines = r.out.split('\n').filter(l => /✗|缺失|MISSING/.test(l));
@@ -272,19 +281,44 @@ check('bridge-contract', '桥协议契约（模组 state/override 键 ↔ 修改
 
 
 
+
+
+
+
+
+
+
+function psHosts() {
+  const list = [];
+  for (const h of ['pwsh', 'powershell']) {
+    const probe = spawnSync(h, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'],
+      { encoding: 'utf8', timeout: 20000 });
+    if (!probe.error && probe.status === 0) list.push(h);
+  }
+  return list;
+}
 function runLayoutScript(rel, exe) {
   const p = path.join(root, rel);
   if (!fs.existsSync(p)) return { status: 'missing' };
-  const r = spawnSync('powershell', ['-STA', '-ExecutionPolicy', 'Bypass', '-File', p, '-Exe', exe],
-    { cwd: root, encoding: 'utf8', timeout: 180000 });
-  if (r.error) {
+  const hosts = psHosts();
+  if (hosts.length === 0) return { status: 'error', detail: '未找到任何 PowerShell 宿主（pwsh / powershell）' };
+  let last = null;
+  for (const host of hosts) {
+    const r = spawnSync(host, ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', p, '-Exe', exe],
+      { cwd: root, encoding: 'utf8', timeout: 180000 });
+    if (r.error) {
+      
+      if (String(r.error.code) === 'ETIMEDOUT' || /timed?out/i.test(r.error.message || '')) return { status: 'timeout', detail: r.error.message };
+      last = { status: 'error', detail: r.error.message };
+      continue;
+    }
+    const out = String(r.stdout || '') + String(r.stderr || '');
+    if (r.status === 0) return { status: 'ok', out, host };
     
-    if (String(r.error.code) === 'ETIMEDOUT' || /timed?out/i.test(r.error.message || '')) return { status: 'timeout', detail: r.error.message };
-    return { status: 'error', detail: r.error.message };
+    if (/0x80131515|Operation is not supported/i.test(out)) { last = { status: 'fail', out, host }; continue; }
+    return { status: 'fail', out, host };
   }
-  const out = String(r.stdout || '') + String(r.stderr || '');
-  if (r.status === 0) return { status: 'ok', out };
-  return { status: 'fail', out };
+  return last;
 }
 check('panel-layout', '面板布局实测（check-panel-layout.ps1：截断/越界/重叠）', false, () => {
   const exe = path.join(root, 'SuzerainGUI.exe');

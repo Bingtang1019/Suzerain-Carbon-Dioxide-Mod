@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -10,26 +10,26 @@ using HarmonyLib;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class ProbeTier
     {
         public const int Off = 0;
@@ -85,11 +85,25 @@ namespace Oikonomia.Probe
         }
 
         
+
+
+
+
+
+        public static Action<string> ConfigRawChanged;
+
+        
         public static void OnConfigRaw(string raw)
         {
             if (raw == null || raw == _lastRaw) return;
             _lastRaw = raw;
             ApplyConfig(raw, false);
+            try
+            {
+                var cb = ConfigRawChanged;
+                if (cb != null) cb(raw);
+            }
+            catch { }
         }
 
         private static void ApplyConfig(string raw, bool initial)
@@ -200,9 +214,9 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
+
+
+
         public static string TierRefusal(MethodInfo target)
         {
             string reason = null;

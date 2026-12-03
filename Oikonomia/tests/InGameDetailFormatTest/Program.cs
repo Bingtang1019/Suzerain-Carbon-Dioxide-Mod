@@ -166,9 +166,9 @@ partial class Program
     }
 
     
-    
-    
-    
+
+
+
     static bool IsParenRow(string rawLine, out string why)
     {
         why = null;
@@ -187,16 +187,16 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
     static bool IsParenTotal(string rawLine, out string why)
     {
         why = null;
@@ -214,15 +214,15 @@ partial class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
     static bool HasTotalLine(string rendered, out string why)
     {
         why = null;
@@ -245,10 +245,10 @@ partial class Program
     }
 
     
-    
-    
-    
-    
+
+
+
+
     static bool AllRowsParen(string rendered, out int count, out string why)
     {
         count = 0;
@@ -398,6 +398,14 @@ partial class Program
         SameInt("①-1a 规范 §5 样例：各项之和 = +1（1+1-1+1-1）", InGameDetailFormat.SumDeltas(specExample), specTotal);
         SameInt("①-1b 归并后各行之和仍 = +1（归并不增不减）",
             InGameDetailFormat.SumRows(InGameDetailFormat.BuildRows(specExample)), specTotal);
+
+        
+        {
+            var one = new List<InGameDetailFormat.Entry> { new InGameDetailFormat.Entry("明智的投资策略", 1) };
+            string w = InGameDetailFormat.Compose(one, 1, true, "于马伦宫下的冰山暗角", null, false, InGameDetailFormat.StyleRizia);
+            Same("W1 财富标题出现", w != null && w.Contains("于马伦宫下的冰山暗角") ? "有" : "无", "有");
+            Same("W2 标题下有分隔线", w != null && w.Contains("──────") ? "有" : "无", "有");
+        }
         string specRendered = InGameDetailFormat.Compose(specExample, specTotal, true);
         Same("①-1c 规范 §5 样例：整段**不含合计行**（2.7.8 取消合计行的验收判据，四层口径）",
             HasTotalLine(specRendered, out whyTotal) ? "有合计行" : "无合计行", "无合计行");
@@ -952,6 +960,31 @@ partial class Program
         Same("⑨-7c 回灌后记忆里的原文仍是游戏原文（没被污染成合并串）", mem.LastBase, gameTooltip);
         SameInt("⑨-7d 回灌后长度 == 首次合并长度", regurge.Length, merged.Length);
         SameInt("⑨-7e 回灌后整段仍是零标记字符", InGameDetailFormat.ContainsVisibleMarker(regurge, out why) ? 1 : 0, 0);
+
+        
+        
+        
+        
+        
+        var memAlt = new InGameDetailFormat.DetailMergeMemory();
+        object statKey = new object();   
+        object tmpKey = new object();    
+        string alt1 = memAlt.Merge(statKey, gameTooltip, detail, out hit);
+        string alt2 = memAlt.Merge(tmpKey, alt1, detail, out hit);
+        True("⑨-7f 【事故形态】两套键交替合并 ⇒ 我方产物被当游戏原文，明细被追加第二次",
+            alt2.Length > alt1.Length && CountOf(alt2, InGameDetailFormat.PreviewTitle) == 2,
+            "alt1=" + alt1.Length + " alt2=" + alt2.Length + " 标题出现 " + CountOf(alt2, InGameDetailFormat.PreviewTitle) + " 次");
+
+        var memUni = new InGameDetailFormat.DetailMergeMemory();
+        object canonicalKey = new object();   
+        string uni1 = memUni.Merge(canonicalKey, gameTooltip, detail, out hit);
+        string uni2 = memUni.Merge(canonicalKey, uni1, detail, out hit);
+        string uni3 = memUni.Merge(canonicalKey, gameTooltip, detail, out hit);
+        Same("⑨-7g 【归一化形态】键统一后：回灌我方产物不膨胀", uni2, uni1);
+        Same("⑨-7h 【归一化形态】键统一后：喂回游戏原文仍得到同一串", uni3, uni1);
+        True("⑨-7i 【归一化形态】整段只有一份明细（标题只出现 1 次）",
+            CountOf(uni2, InGameDetailFormat.PreviewTitle) == 1,
+            "标题出现 " + CountOf(uni2, InGameDetailFormat.PreviewTitle) + " 次");
 
         
         var detail3 = InGameDetailFormat.Compose(

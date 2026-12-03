@@ -47,6 +47,37 @@ namespace Oikonomia
         private static int BenchTimeoutSec { get { try { return EconomyConfig.BenchStepTimeoutSec != null ? EconomyConfig.BenchStepTimeoutSec.Value : 30; } catch { return 30; } } }
 
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        internal const string BusOwnerBench = "Oikonomia.BenchHarness";
+
+        
+        private const int BusPrioBench = 600;
+
+        
         internal static void InstallBench(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
             try
@@ -64,6 +95,7 @@ namespace Oikonomia
 
                 var t = Reflect.FindType(asm, "ConversationHandler");
                 if (t == null) { miss++; _log.LogWarning("[OI][bench] 找不到 ConversationHandler ⇒ 未挂 ✗"); return; }
+                EnsurePatchBus();
                 int n = 0;
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
@@ -71,8 +103,9 @@ namespace Oikonomia
                     if (m.GetParameters().Length != 1) continue;
                     try
                     {
-                        harmony.Patch(m, postfix: new HarmonyMethod(typeof(EconomyPatches).GetMethod(
-                            nameof(Post_BenchMenu), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)));
+                        
+                        BusPost(harmony, BusOwnerBench, m, BusPrioBench,
+                            ctx => Post_BenchMenu(BusArg(ctx, 0), ctx.Instance));
                         n++;
                     }
                     catch (Exception e) { _log.LogWarning("[OI][bench] 挂菜单失败：" + e.GetType().Name); }

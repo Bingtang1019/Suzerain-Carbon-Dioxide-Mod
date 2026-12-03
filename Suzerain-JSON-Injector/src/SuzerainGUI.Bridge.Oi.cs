@@ -11,10 +11,10 @@ namespace SuzerainTrainer
 {
 
     
-    
-    
-    
-    
+
+
+
+
     static class OiBridge
     {
         public const string StateName = "Oikonomia.state.json";
@@ -108,10 +108,14 @@ namespace SuzerainTrainer
         }
 
         
-        
+
+
+
+
+
         public static bool WriteOverride(bool enabled, int maxDecrees, bool hidePageCounter, bool hideSubtitle,
             bool ecoEnabled, int dangerDelta, int unstableDelta, int stableDelta, int growingDelta, int veryGoodDelta,
-            int regionStepDelta, int taxEfficientDelta, int taxAvoidanceDelta, int growthBonus,
+            int regionStepDelta, int taxEfficientDelta, int taxAvoidanceDelta, int taxEvasionDelta, int growthBonus,
             int tourismGoodDelta, int tourismAverageDelta, int tourismBadDelta,
             int tradeIncreasedDelta, int tradeRecoveredDelta, int tradeDecreasedDelta, int tradeDealBonus,
             bool dynamicLimit, int limitBase)
@@ -134,6 +138,7 @@ namespace SuzerainTrainer
                 sb.AppendLine("  \"regionStepDelta\": " + regionStepDelta + ",");
                 sb.AppendLine("  \"taxEfficientDelta\": " + taxEfficientDelta + ",");
                 sb.AppendLine("  \"taxAvoidanceDelta\": " + taxAvoidanceDelta + ",");
+                sb.AppendLine("  \"taxEvasionDelta\": " + taxEvasionDelta + ",");
                 sb.AppendLine("  \"growthBonus\": " + growthBonus + ",");
                 sb.AppendLine("  \"tourismGoodDelta\": " + tourismGoodDelta + ",");
                 sb.AppendLine("  \"tourismAverageDelta\": " + tourismAverageDelta + ",");
@@ -145,7 +150,7 @@ namespace SuzerainTrainer
                 sb.AppendLine("  \"dynamicLimit\": " + (dynamicLimit ? "true" : "false") + ",");
                 sb.AppendLine("  \"limitBase\": " + limitBase + ",");
                 sb.AppendLine("  \"updatedAt\": \"" + DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture) + "\",");
-                sb.AppendLine("  \"source\": \"Suzerain 修改器 v1.7.1\"");
+                sb.AppendLine("  \"source\": \"Suzerain 修改器 v" + BuildInfo.AssemblyVersion3() + "\""); 
                 sb.AppendLine("}");
 
                 string json = sb.ToString();

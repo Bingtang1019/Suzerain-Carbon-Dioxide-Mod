@@ -6,15 +6,15 @@ using System.Text;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
     internal static class WriteProbe
     {
         private static Type _dataType;

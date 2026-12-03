@@ -86,7 +86,7 @@ partial class Program
     }
 
     
-    
+
     static bool RzRiziaPair(string rawLine, out int value, out string label, out string hex)
     {
         value = 0; label = null; hex = null;
@@ -150,9 +150,9 @@ partial class Program
     }
 
     
-    
-    
-    
+
+
+
     static string RzTitlePrefix()
     {
         return "<align=center><b><color=#9A9A9A>当前预测下的财政状态</color></b></align>\n"

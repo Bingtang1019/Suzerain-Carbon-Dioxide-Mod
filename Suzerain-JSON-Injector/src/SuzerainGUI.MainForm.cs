@@ -85,8 +85,20 @@ namespace SuzerainTrainer
         NumericUpDown numOiTradeInc, numOiTradeRec, numOiTradeDec;
         NumericUpDown numOiTradeDeal;
         NumericUpDown numOiRegionStep, numOiTaxEff, numOiTaxAvoid, numOiGrowthBonus;
+        NumericUpDown numOiTaxEvasion;            
         Label lblOiEcoState, lblOiEcoSettle;
         bool oiControlsLoaded;
+
+        
+        
+        
+        Control pageTp;
+        Label lblTpStatus, lblTpVars, lblTpCfgState;
+        CheckBox chkTpApplyOwnerNotes, chkTpDebug, chkTpLocalDebug, chkTpSafe, chkTpDiag;
+        Button btnTpCfgReload;
+        readonly List<CheckBox> tpCfgBoxes = new List<CheckBox>();
+        readonly List<string[]> tpCfgMeta = new List<string[]>();   
+        bool tpControlsLoaded, tpCfgLoaded;
 
         
         static readonly string[] ALL_PREFIXES = {
@@ -140,6 +152,8 @@ namespace SuzerainTrainer
                 try { if (pageHb != null && pageHb.Visible) RefreshHbPanel(); }
                 catch { }
                 try { if (pageOi != null && pageOi.Visible) RefreshOiPanel(); }
+                catch { }
+                try { if (pageTp != null && pageTp.Visible) RefreshTpPanel(); }   
                 catch { }
             };
             hbTimer.Start();
@@ -243,6 +257,7 @@ namespace SuzerainTrainer
             pageOther = BuildOtherPanel(null);
             pageHb = BuildHbPanel();      
             pageOi = BuildOiPanel();      
+            pageTp = BuildTpPanel();      
             RegisterModPages();           
 
             Panel bottom = new Panel(); bottom.Dock = DockStyle.Bottom; bottom.Height = 40; bottom.Padding = new Padding(4);
@@ -288,14 +303,14 @@ namespace SuzerainTrainer
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         void ScaleLazyPages()
         {
             SizeF factor = new SizeF(dpiScaleF, dpiScaleF);
@@ -303,7 +318,7 @@ namespace SuzerainTrainer
             Control[] pages = {
                 pageDashboard, pageQuick, pageNoviceBase, pageSearch, pageFavorites, pageHistory, pagePresets, pageSaveBatch,
                 pageBase, pageDiplo, pageRelation, pageDecree, pageEvent, pageResource, pageOther,
-                pageHb, pageOi
+                pageHb, pageOi, pageTp
             };
             foreach (Control page in pages)
             {

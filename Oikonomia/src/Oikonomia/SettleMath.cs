@@ -6,22 +6,22 @@ using System.Text;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
     internal struct SettleInput
     {
         
         public bool Enabled;
 
         
-        
-        
-        
-        
+
+
+
+
         public bool BaselineValid;
 
         
@@ -80,12 +80,12 @@ namespace Oikonomia
     }
 
     
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
     internal struct SettleCfg
     {
         
@@ -138,12 +138,12 @@ namespace Oikonomia
     }
 
     
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
     internal struct PerTurnRule
     {
         
@@ -157,40 +157,40 @@ namespace Oikonomia
     }
 
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class SettleMath
     {
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         public static int Compute(SettleInput st, SettleCfg cfg, IList<PerTurnRule> rules,
                                   StringBuilder parts, List<InGameDetailFormat.Entry> entries)
         {
@@ -330,15 +330,15 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
         public static bool HasSignal(SettleInput st)
         {
             if (st.IndicatorTier >= 0) return true;
@@ -355,11 +355,11 @@ namespace Oikonomia
         }
 
         
-        
-        
-        
-        
-        
+
+
+
+
+
         public static string Signed(int v)
         {
             return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture);

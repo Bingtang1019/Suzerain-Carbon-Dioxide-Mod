@@ -76,10 +76,10 @@ class Program
     }
 
     
-    
-    
-    
-    
+
+
+
+
     static bool HasTotalLine(string rendered, out string why)
     {
         why = null;
@@ -290,13 +290,13 @@ class Program
     }
 
     
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
     static int DeltaOnly(Action<SettleState> setup) { return DeltaOnly(1, setup); }
 
     static int DeltaOnly(int edgeCount, Action<SettleState> setup)

@@ -63,8 +63,8 @@ namespace Suzerain.DiagKit
     }
 
     
-    
-    
+
+
     public static class Diag
     {
         private static readonly object Gate = new object();
@@ -159,9 +159,9 @@ namespace Suzerain.DiagKit
         
 
         
-        
-        
-        
+
+
+
         public static string Summary()
         {
             int total, ok, missing, failed;

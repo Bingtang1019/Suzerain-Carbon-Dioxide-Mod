@@ -10,19 +10,19 @@ using System.Threading;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class RiziaLog
     {
         
@@ -390,9 +390,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         public static bool FullTextOnce(string slot, string sha, string text)
         {
             var key = slot + "|" + sha;

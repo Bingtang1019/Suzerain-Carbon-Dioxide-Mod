@@ -4,22 +4,22 @@ using System.Text;
 namespace Oikonomia
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class DecreeLimitCore
     {
         public static int Compute(

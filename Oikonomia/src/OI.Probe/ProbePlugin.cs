@@ -9,26 +9,26 @@ using Suzerain.PatchBus;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     [BepInPlugin(Guid, "Oikonomia Probe", PluginVersion)]
     public class ProbePlugin : BasePlugin
     {
@@ -148,6 +148,21 @@ namespace Oikonomia.Probe
                     ProbeTier.Register("r", h);
                     RiziaProbe.Install(h, asm);
                 });
+                
+                
+                
+                MountGroup("dp", delegate
+                {
+                    var h = new Harmony(Guid + ".dp");
+                    ProbeTier.Register("dp", h);
+                    ProbeDecision.Install(h, asm);
+                });
+                
+                
+                
+                
+                
+                MountGroup("r1", delegate { ProbeR1.Install(asm); });
             }
             catch (Exception e)
             {

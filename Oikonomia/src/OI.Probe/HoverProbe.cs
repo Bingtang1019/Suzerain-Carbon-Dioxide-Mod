@@ -10,63 +10,63 @@ using Suzerain.PatchBus;
 namespace Oikonomia.Probe
 {
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class HoverProbe
     {
         private const BindingFlags All = BindingFlags.Static | BindingFlags.Instance
@@ -107,9 +107,9 @@ namespace Oikonomia.Probe
         private static int _tmpSetSeen;          
 
         
-        
-        
-        
+
+
+
         private static int TraceCap { get { return ProbeLog.HoverTrace ? 600 : 150; } }
 
         
@@ -216,15 +216,15 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
         private static Type FindInAssemblies(string typeName, params string[] asmNames)
         {
             return SafeResolve.FindTypePreferred(typeName, asmNames);
@@ -326,14 +326,14 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
         private static void InstallTmpSetterHook(Harmony harmony)
         {
             try
@@ -834,16 +834,16 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
         private static void DumpCarrierContainer(string label, object tmp)
         {
             ProbeLog.Raw("");
@@ -932,10 +932,10 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
+
+
+
+
         private static void DumpComponentDetail(object comp, string indent)
         {
             if (comp == null || !Reflect.Usable(comp)) return;
@@ -1171,9 +1171,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         private static string DescribeUnityEvent(object ev)
         {
             try
@@ -1304,25 +1304,25 @@ namespace Oikonomia.Probe
         
 
         
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static List<object> ComponentsOf(object go)
         {
             if (!Reflect.Usable(go)) return null;
@@ -1366,9 +1366,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         private static List<object> ComponentsByTypeArg(object go, object typeArg)
         {
             if (typeArg == null) return null;
@@ -1426,12 +1426,12 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         private static object ToIl2CppType(Type t)
         {
             if (t == null) return null;
@@ -1575,9 +1575,9 @@ namespace Oikonomia.Probe
         }
 
         
-        
-        
-        
+
+
+
         private static string TmpTextOf(object v)
         {
             try

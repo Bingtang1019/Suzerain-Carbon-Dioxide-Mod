@@ -85,9 +85,9 @@ namespace SuzerainTrainer
             }
 
             
-            
-            
-            
+
+
+
             void AppendModNavNodes()
             {
                 List<IModPage> installed = ModPageRegistry.InstalledPages();
@@ -127,6 +127,7 @@ namespace SuzerainTrainer
                     RefreshDashboard();
                     RefreshHbPanel();
                     RefreshOiPanel();
+                    RefreshTpPanel();   
                     ShowPage(page);
                 }
             }
