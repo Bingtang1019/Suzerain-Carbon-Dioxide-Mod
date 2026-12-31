@@ -40,6 +40,7 @@ namespace Oikonomia
 
         
         private static int _lastOn = -1;
+        private static int _latchProbeTurn = -1;
 
         internal static void Init(ManualLogSource log) { _log = log; }
 
@@ -112,6 +113,25 @@ namespace Oikonomia
                 if (turn <= 0) return;
 
                 string[] need = EconRules.LatchesToTurnOn(OiLua.IsTrue);
+
+                
+                if (_latchProbeTurn != turn)
+                {
+                    _latchProbeTurn = turn;
+                    var p = new StringBuilder();
+                    var ls = EconRules.Latches;
+                    for (int i = 0; i < ls.Length; i++)
+                    {
+                        var sp = ls[i];
+                        if (sp == null) continue;
+                        bool v = OiLua.IsTrue(sp.Var);
+                        bool l = OiLua.IsTrue(sp.Latch);
+                        if (v || l) p.Append("|").Append(sp.Latch).Append(" var=").Append(v).Append(" latch=").Append(l).Append(" ");
+                    }
+                    Info("[OI][econrules][latch][probe] turn=" + turn + " need=" + (need == null ? 0 : need.Length)
+                        + " " + p.ToString());
+                }
+
                 if (need == null || need.Length == 0) return;
 
                 DeclareAll();   

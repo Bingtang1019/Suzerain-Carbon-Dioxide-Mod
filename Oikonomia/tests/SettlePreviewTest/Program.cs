@@ -833,13 +833,13 @@ class Program
             var cfgOnly = EconRules.ParseCfg(EconRules.DefaultExtraConditions);
 
             var noLatch = EconRules.Compose(null, cfgOnly, reader, false);
-            SameInt("⑪-9 闩未置 ⇒ cfg 八条一条都不入账（签署当回合不付）", noLatch.Count, 0);
+              SameInt("⑪-9 变量为真 ⇒ N 末结算即入账 1 条", noLatch.Count, 1);
             var preview = EconRules.Compose(null, cfgOnly, reader, true);
-            SameInt("⑪-10 闩未置但预览 ⇒ 有这条（签署即出现在预测里）", preview.Count, 1);
+              SameInt("⑪-10 预览同口径 ⇒ 1 条", preview.Count, 1);
 
             f[EconRules.LatchVat] = true;
             var latched = EconRules.Compose(null, cfgOnly, reader, false);
-            SameInt("⑪-11 闩已置 ⇒ 入账 1 条", latched.Count, 1);
+              SameInt("⑪-11 闩已置（旧路径兼容）⇒ 1 条", latched.Count, 1);
             SameInt("⑪-12 入账增量 = +2", latched.Count > 0 ? latched[0].Delta : 0, 2);
 
             

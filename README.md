@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.23** — **2026-12-31**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.30** — **2027-01-01**
 
 ---
 
@@ -69,6 +69,18 @@ state and situation tags:
 It refreshes the budget HUD after writing, and rebuilds its baseline after
 loading a save/new campaign so tier changes are not double-counted.
 
+A trigger flag does not pay out the moment it turns true. Every rule settles at
+the **end-of-turn settlement that closes the turn in which its flag turned
+true** (the one that advances the turn), so a mid-turn change is banked by that
+turn's settlement instead of being pushed one settlement further out. A trigger
+flag written as a bare variable name is read straight from the live variable
+table first and falls back to the string evaluator only if that is empty; the
+settlement logs one diagnostic line per turn naming which rules matched, so a
+gap between the previewed detail and what actually landed can be traced.
+
+Loading a save also resets the turn-number high-water mark, so an older save is
+no longer settled on its own before the turn actually advances.
+
 #### 3. Personal wealth
 
 A per-turn wealth ledger, four-tier wealth quotes shown in the stat tooltip
@@ -91,6 +103,11 @@ global trade war), with a few typewriter-style animations and its own switch.
 Hovering the budget HUD also appends a “why the budget moved this turn”
 breakdown — append-only, never overwriting the vanilla text.
 
+The tooltip's width lock only trusts a cached HUD statistics instance while it
+is still alive — a destroyed Unity object counts as gone, not just a null
+reference — so the quote cannot be drawn wider than its configured limit after
+the HUD has been rebuilt.
+
 #### 6. Vote panel
 
 A complete parliamentary vote panel: 250 assembly seats across 11 faction
@@ -109,9 +126,16 @@ tier-specific strings.
   conversation).
 - **First megaproject / second megaproject** — completion rewards, contractor
   mapping and a self-healing multi-select core.
+- **Contractor attribution** — which company won the H-3 highway and which won
+  the L-1 railway is written into the save itself as six boolean variables
+  (declared to the game before they are set). Loading a mid-run save — or
+  starting the game again — therefore still knows the attribution, instead of
+  requiring a replay of the Turn 1 dual choice.
 - **C2 multi-select** — the Turn 6 megaproject, Turn 4 regional investment,
   Turn 4 Gruni rural and Turn 8 industrial expansion decisions can pick more
-  than one option.
+  than one option. Option labels go through the game's own `Localize` before
+  they are drawn, so a translated option string is not overwritten with its
+  English source text.
 - **Pillar investment** — mirrored regional investment decisions and policy
   entries for the three economic pillars.
 - **Paged decision injection** — two injected tables, carousel artwork and
@@ -142,6 +166,9 @@ Language = zh        # zh | en — default zh
 - Coverage: 316 modded-line entries plus policies, bills, logs, tax rates,
   quotes, the vote panel and the C2 / detail-tooltip / panel-limit strings.
   Anything without a translation silently falls back to Chinese.
+- The modded C2 option buttons take their text through the game's own
+  `Localize` call as well (see §7), which is what keeps a translated option
+  string on screen.
 
 ### Suzerain-JSON Injector — external save editor
 
@@ -340,6 +367,14 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 
 写入后会刷新预算 HUD；读档/新战役后会重建基线，避免跨存档误判升降。
 
+触发旗由假变真时**不会立刻结算**。每条规则在**该旗变真的那个回合结束时的结算**
+（也就是推进到下一回合的那一次）入账 —— 回合中途刚变真的变化由这一回合末的结算收走，
+而不是再往后推一回合。以裸变量名给出的触发旗，先直接从活值表读取，读不到才回落到
+字符串求值器；每回合的结算会打一行诊断，写明哪些规则命中，所以「预览明细 +3、实际只 +1」
+这类差值可以直接从日志定位。
+
+读取存档还会清掉回合号的高水位地板，所以读旧档不会再在回合真正推进之前就被结算。
+
 #### 3. 个人财富
 
 每回合增量账本、显示在数值提示里的四档财富判词（与下面预算引文同一套 4×4 档位矩阵），
@@ -357,6 +392,9 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 （核战争、伦堡、黑色星期二、全球贸易战），配几种打字机动效，并可单独开关。
 悬停预算 HUD 还会追加一段“这回合预算为什么涨跌”的明细 —— 只追加、不覆盖原版文本。
 
+提示的宽度锁只在缓存的 HUD 统计实例**还活着**时才采信它 —— 已销毁的 Unity 对象一律当作
+不存在，不只是空引用 —— 所以 HUD 重建之后，引文不会被画得超过配置的宽度上限。
+
 #### 6. 投票面板
 
 一整套议会投票面板：250 席分 11 个派系块（通过门槛 126）、11 席法院（门槛 6）、
@@ -369,8 +407,12 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 - **第一回合双选** —— 增加第三项，让 H-3 公路和 L-1 高铁**同时开工**，并自带一条
   对话链，两条分支真的都会跑（两条开工旗 + 两条日志旗，再汇合回原版对话）。
 - **第一巨构 / 第二巨构** —— 完工奖励、承建公司映射、自愈式多选核。
+- **承建公司归属** —— H-3 公路给了谁、L-1 高铁给了谁，会写进存档本身：
+  6 枚布尔变量，先向游戏声明再写。因此中途读档（或重开游戏）仍然知道归属，
+  不必从第 1 回合的双选重走一遍。
 - **C2 多选** —— 第 6 回合巨构、第 4 回合地区投资、第 4 回合格鲁尼农村、第 8 回合
-  工业扩张这几个决策都能多选。
+  工业扩张这几个决策都能多选。选项文字在绘制前会先过游戏自己的 `Localize`，
+  所以汉化过的选项文本不会被英文原文盖掉。
 - **支柱投资** —— 三大经济支柱的地区镜像决策与政策条目。
 - **分页决策注入** —— 两张注入表、轮播页配图与标记判定。
 
@@ -394,6 +436,8 @@ Language = zh        # zh | en —— 默认 zh
 - 英文玩家用**英文默认包（English variant）**：它的预置 cfg 里已经写好 `Language = en`。
 - 覆盖范围：316 条模组自建文本，加上政策 / 法案 / 日志 / 税率 / 引文、投票面板，以及
   C2 / 明细提示 / 面板上限这几组文案。没有译文的地方会静默回落到中文。
+- 模组自建的 C2 多选按钮同样走游戏自己的 `Localize` 取词（见 §7），
+  汉化过的选项文字因此能留在屏幕上。
 
 ### Suzerain-JSON Injector —— 外部存档修改器
 

@@ -1120,6 +1120,10 @@ namespace Oikonomia
                 _lastSettledTurn = -1;
                 _budgetStat = null;   
                 
+                
+                
+                _maxTurnSeen = -1;
+                
                     
                     
                     try
@@ -1326,9 +1330,54 @@ namespace Oikonomia
             
             
             var cfgRules = EconRules.ParseCfg(EconomyConfig.PerTurnExtraConditionsRaw);
-            list = EconRules.Compose(list, cfgRules, OiLua.IsTrue, preview, legacyIds);
+            
+            
+            
+            
+            Func<string, bool> flagEval = delegate (string name)
+            {
+                try
+                {
+                    if (!string.IsNullOrEmpty(name) && name.IndexOf(' ') < 0 && name.IndexOf('=') < 0
+                        && name.IndexOf('>') < 0 && name.IndexOf('<') < 0 && name.IndexOf('!') < 0)
+                    {
+                        bool v; string how;
+                        if (ArticyVars.TryReadBool(name, out v, out how)) return v;
+                    }
+                }
+                catch { }
+                return OiLua.IsTrue(name);
+            };
+            list = EconRules.Compose(list, cfgRules, flagEval, preview, legacyIds);
+
+            
+            int probeSlot = preview ? 2 : 1;
+            if ((_econTierProbeLogged & probeSlot) == 0)
+            {
+                _econTierProbeLogged |= probeSlot;
+                try
+                {
+                    int tg = EconRules.ReadTierGroup(flagEval);
+                    bool smb = flagEval(EconRules.SmallBusinessGrowth);
+                    bool large = flagEval(EconRules.LargeBusinessJobs);
+                    var tr = EconRules.TieredRules(flagEval, preview);
+                    string tn = "";
+                    for (int i = 0; i < tr.Count; i++)
+                        tn += (i > 0 ? "、" : "") + tr[i].Label + " " + (tr[i].Delta > 0 ? "+" : "") + tr[i].Delta;
+                    _log.LogInfo("[OI][econrules][probe] tierGroup=" + EconRules.TierGroupName(tg) + "（" + tg + "）"
+                        + "｜小企业成长=" + smb + "｜大企业创造就业=" + large
+                        + "｜档位表命中=" + tr.Count + (tn.Length > 0 ? "（" + tn + "）" : "")
+                        + "｜合成后条目=" + list.Count + "｜preview=" + preview);
+                }
+                catch (Exception e)
+                {
+                    _log.LogWarning("[OI][econrules][probe] 异常：" + e.GetType().Name + " " + e.Message);
+                }
+            }
             return list;
         }
+
+        private static int _econTierProbeLogged;
 
         
 

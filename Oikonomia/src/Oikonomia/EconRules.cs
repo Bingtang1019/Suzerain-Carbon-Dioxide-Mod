@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -502,7 +502,8 @@ namespace Oikonomia
                 if (def == null || def.Delta == 0) continue;
                 if (def.TierGroup != tierGroup) continue;          
                 if (!isTrue(def.Flag)) continue;                    
-                if (!preview && !LatchAllows(def.Flag, isTrue)) continue;  
+                
+            
 
                 var r = new PerTurnRule();
                 r.Label = def.Label;
@@ -653,7 +654,7 @@ namespace Oikonomia
                     if (legacyVarIds != null && legacyVarIds.Contains(c.Var)) continue;
                     if (isTrue == null || !isTrue(c.Var)) continue;
                     
-                    if (!preview && !LatchAllows(c.Var, isTrue)) continue;
+                    
 
                     var r = new PerTurnRule();
                     r.Label = c.Label;

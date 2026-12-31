@@ -88,6 +88,22 @@ namespace Oikonomia
         private static readonly HashSet<string> _noteSeen = new HashSet<string>(StringComparer.Ordinal);
         private static int _tickSeq;
 
+        
+        
+        
+        
+        private static readonly string[] AttrVars = new string[]
+        {
+            "BaseGame.OI_CompanyAttr_H3_SSC",
+            "BaseGame.OI_CompanyAttr_H3_Taurus",
+            "BaseGame.OI_CompanyAttr_H3_Underhall",
+            "BaseGame.OI_CompanyAttr_L1_SSC",
+            "BaseGame.OI_CompanyAttr_L1_Taurus",
+            "BaseGame.OI_CompanyAttr_L1_Underhall",
+        };
+        private static bool _seedDone;
+        private static long _attrSeeded;
+
         internal static bool Installed { get { return _installed; } }
         internal static string ResolveWhy { get { return _resolveWhy; } }
 
@@ -113,6 +129,7 @@ namespace Oikonomia
         {
             _attrH3 = null; _attrL1 = null; _stamp = null;
             _prevKnown = false; _prevSsc = _prevTaurus = _prevUnderhall = false;
+            _seedDone = false;   
         }
 
         
@@ -150,6 +167,10 @@ namespace Oikonomia
                 if (_log != null) _log.LogWarning("[OI][company400][install] ⚠ 已订阅过 ⇒ 跳过重复安装（幂等闸）");
                 return;
             }
+
+            
+            
+            try { for (int i = 0; i < AttrVars.Length; i++) ArticyVars.DeclareBool(AttrVars[i]); } catch { }
 
             int ok = 0;
             var failed = new List<string>();
@@ -391,8 +412,64 @@ namespace Oikonomia
         
 
         
+        private static string AttrVarFor(string cluster, string company)
+        {
+            int p = string.Equals(cluster, CompanyFix400Core.ClusterH3, StringComparison.Ordinal) ? 0
+                  : string.Equals(cluster, CompanyFix400Core.ClusterL1, StringComparison.Ordinal) ? 3 : -1;
+            if (p < 0) return null;
+            int c = string.Equals(company, CompanyPerProjectPolicy.Ssc, StringComparison.Ordinal) ? 0
+                  : string.Equals(company, CompanyPerProjectPolicy.Taurus, StringComparison.Ordinal) ? 1
+                  : string.Equals(company, CompanyPerProjectPolicy.Underhall, StringComparison.Ordinal) ? 2 : -1;
+            if (c < 0) return null;
+            return AttrVars[p + c];
+        }
+
+        
+        private static void PersistAttr(string cluster, string company)
+        {
+            try
+            {
+                string vn = AttrVarFor(cluster, company);
+                if (vn == null) return;
+                ArticyVars.DeclareBool(vn);
+                ArticyVars.SetBoolVerified(vn, true);
+            }
+            catch { }
+        }
+
+        
+        private static void TrySeedFromSave()
+        {
+            if (_seedDone) return;
+            try
+            {
+                bool any = false;
+                for (int i = 0; i < AttrVars.Length; i++)
+                {
+                    bool v; string how;
+                    if (!ArticyVars.TryReadBool(AttrVars[i], out v, out how)) continue;
+                    if (!v) continue;
+                    string comp = (i % 3 == 0) ? CompanyPerProjectPolicy.Ssc
+                                : (i % 3 == 1) ? CompanyPerProjectPolicy.Taurus
+                                : CompanyPerProjectPolicy.Underhall;
+                    if (i < 3) { _attrH3 = comp; } else { _attrL1 = comp; }
+                    any = true;
+                }
+                if (any)
+                {
+                    _seedDone = true;
+                    _attrSeeded++;
+                    Note("seed", "[OI][company400][attr] 从存档恢复归属 ⇒ " + AttributionText
+                        + "（来自 BaseGame.OI_CompanyAttr_* 6 枚 bool）");
+                }
+            }
+            catch { }
+        }
+
+        
         private static void Tick()
         {
+            TrySeedFromSave();
             if (_stamp == null && (++_tickSeq & 7) == 0) TryStampFromRunner();
             if (_stamp != null) TryConsumeRising();
         }
@@ -504,9 +581,10 @@ namespace Oikonomia
                 if (CompanyFix400Core.TryAttribute(ref _attrH3, ref _attrL1, _stamp, rising, out why))
                 {
                     _attrRecorded++;
+                    PersistAttr(_stamp, rising);   
                     Note("attr|" + _stamp + "|" + rising,
                         "[OI][company400][attr] 记下归属 ⇒ " + why + "（旗的上升沿）｜此刻归属=" + AttributionText
-                        + "（★ 只读；不写任何游戏变量）");
+                        + "（★ 归属存进 BaseGame.OI_CompanyAttr_* 6 枚 bool；不改原版旗）");
                     _stamp = null;          
                 }
                 else

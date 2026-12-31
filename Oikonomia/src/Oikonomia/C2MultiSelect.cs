@@ -118,6 +118,8 @@ namespace Oikonomia
         private static object _c2Panel;
         private static string _c2PanelName = "";
         
+        private static string _c2DecisionId = "";
+        
         private static readonly C2Selection _c2Sel = new C2Selection();
         
         private static object _c2ConfirmOption;
@@ -338,6 +340,7 @@ namespace Oikonomia
                 _c2ExclusiveIdx.Clear();
 
                 string name = IdentifyDecisionName(__0);
+                _c2DecisionId = Convert.ToString(Reflect.Prop(__0, "Id")) ?? "";   
                 object props = Reflect.Prop(__0, "DecisionProperties");
                 object opts = props == null ? null : Reflect.Prop(props, "Options");
                 int optCount = ListCount(opts);
@@ -2022,6 +2025,37 @@ namespace Oikonomia
 
 
 
+
+
+
+
+
+        private static string C2Localize(string text, string id)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(id)) return text;
+                var t = Reflect.FindType(null, "StringExtensions");
+                if (t == null) return text;
+                var ms = t.GetMethods(BindingFlags.Public | BindingFlags.Static);
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var m = ms[i];
+                    if (!string.Equals(m.Name, "Localize", StringComparison.Ordinal)) continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length < 2 || ps.Length > 3) continue;
+                    if (ps[0].ParameterType != typeof(string)) continue;
+                    object r = ps.Length == 2
+                        ? m.Invoke(null, new object[] { text, id })
+                        : m.Invoke(null, new object[] { text, id, null });
+                    string s = Convert.ToString(r);
+                    if (!string.IsNullOrEmpty(s)) return s;
+                }
+            }
+            catch { }
+            return text;
+        }
+
         private static void SyncButtonTexts(object panel, string confirmText)
         {
             try
@@ -2046,6 +2080,11 @@ namespace Oikonomia
                     else
                     {
                         string baseText = Convert.ToString(Reflect.Prop(opt, "Text")) ?? "";
+                        
+                        
+                        
+                        
+                        baseText = C2Localize(baseText, _c2DecisionId);
                         int oi = IndexOfOption(panel, opt);
                         bool picked = false;
                         if (oi >= 0)
