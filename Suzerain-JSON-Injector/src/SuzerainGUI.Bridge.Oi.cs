@@ -1,28 +1,42 @@
 using System;
-using System.Collections.Generic;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 
 namespace SuzerainTrainer
 {
-
     
 
 
 
 
-    static class OiBridge
+
+
+
+
+
+
+
+
+
+
+
+
+    public static class OiBridge
     {
         public const string StateName = "Oikonomia.state.json";
         public const string OverrideName = "Oikonomia.override.json";
         public static string LastError = "";
 
+        
+        public const int SupportedApiVersion = 2;
+
         public static string Dir()
         {
+            
+            string testDir = Environment.GetEnvironmentVariable("SUZERAIN_BRIDGE_DIR");
+            if (!string.IsNullOrWhiteSpace(testDir)) return testDir;
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Oikonomia");
         }
@@ -54,6 +68,11 @@ namespace SuzerainTrainer
         }
 
         
+
+
+
+
+
         public static bool Running()
         {
             DateTime t = UpdatedAt();
@@ -113,6 +132,10 @@ namespace SuzerainTrainer
 
 
 
+
+
+
+
         public static bool WriteOverride(bool enabled, int maxDecrees, bool hidePageCounter, bool hideSubtitle,
             bool ecoEnabled, int dangerDelta, int unstableDelta, int stableDelta, int growingDelta, int veryGoodDelta,
             int regionStepDelta, int taxEfficientDelta, int taxAvoidanceDelta, int taxEvasionDelta, int growthBonus,
@@ -150,7 +173,7 @@ namespace SuzerainTrainer
                 sb.AppendLine("  \"dynamicLimit\": " + (dynamicLimit ? "true" : "false") + ",");
                 sb.AppendLine("  \"limitBase\": " + limitBase + ",");
                 sb.AppendLine("  \"updatedAt\": \"" + DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture) + "\",");
-                sb.AppendLine("  \"source\": \"Suzerain 修改器 v" + BuildInfo.AssemblyVersion3() + "\""); 
+                sb.AppendLine("  \"source\": \"" + ModBridgeHost.TrainerSourceText() + "\"");
                 sb.AppendLine("}");
 
                 string json = sb.ToString();

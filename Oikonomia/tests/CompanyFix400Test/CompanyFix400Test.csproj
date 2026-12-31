@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>CompanyFix400Test</AssemblyName>
+    <RootNamespace>CompanyFix400Test</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OiSrc Condition="'$(OiSrc)' == ''">$(MSBuildProjectDirectory)\..\..\src\Oikonomia</OiSrc>
+    <Before Condition="'$(Before)' == ''">false</Before>
+  </PropertyGroup>
+  
+  <PropertyGroup Condition="'$(Before)' == 'true'">
+    <DefineConstants>$(DefineConstants);BEFORE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="$(OiSrc)\CompanyFix400Core.cs"       Link="Production\CompanyFix400Core.cs" />
+    <Compile Include="$(OiSrc)\CompanyPerProjectPolicy.cs" Link="Production\CompanyPerProjectPolicy.cs" />
+    <Compile Include="$(OiSrc)\CompanyNodeMap.cs"          Link="Production\CompanyNodeMap.cs" />
+  </ItemGroup>
+</Project>

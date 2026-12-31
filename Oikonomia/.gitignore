@@ -58,3 +58,7 @@ _art/**/_probe/tmp/
 # dist-tools/payload/ ：打一键包时从 bin/ 拷进来的 dll（构建产物，非源码）
 _backup/
 dist-tools/payload/
+
+# 历史快照（不进版本库）
+*.bak-*
+*.bak

@@ -96,6 +96,28 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -177,7 +199,6 @@ namespace Oikonomia
 
 
 
-
         
         
         internal static bool Enabled { get { return Oikonomia.EconomyConfig.Mega2On; } }
@@ -235,18 +256,46 @@ namespace Oikonomia
         private static int _lastM = int.MinValue;
 
         
+
+
+
+
+
+
+
+        internal static string LastPlayerLine = "";
+        
+        private static string _announcedKey = "";
+
+        
         private static bool _refReady;
         private static bool _refBroken;
         private static string _refWhy = "";
+        
+
+
+
         private static MethodInfo _mIsTrue;
         
 
 
 
+
         private static MethodInfo _mRunInstant;        
         private static MethodInfo _mGetTokenData;      
+        
+
+
+
         private static MethodInfo _mAddTokenStatus;
         
+
+
+
+
+
+
+
 
 
 
@@ -255,12 +304,22 @@ namespace Oikonomia
         
 
 
-
+        private static MethodInfo _mOnStatusAdded;
+        
 
         private static MethodInfo _mAddTokenStatus3;
         private static MethodInfo _mApplyEntityUpdates;
+        
+
+
         private static ConstructorInfo _cEntityUpdate; 
+        
+        private static PropertyInfo[] _entityUpdateSetters;
         private static Type _tTokenManager;
+        
+        private static Type _tMapLayerManager;
+        
+        private static Mega2Core.Capabilities _caps;
         
 
 
@@ -283,6 +342,8 @@ namespace Oikonomia
         private static MethodInfo _mScheduleProgress;   
         private static MethodInfo _mIsStatusInToken;    
         private static MethodInfo _mRemoveTokenStatusMap; 
+        
+        private static MethodInfo _mRemoveTokenStatusStr2;
         private static Type _tEntityDataManager;        
         private static Type _tMapTokenData;             
         private static Type _tEffect;                   
@@ -397,55 +458,92 @@ namespace Oikonomia
                 ResolveReflection(asm);   
                 EnsureBus();              
 
-                int gone = 0;
+                
+                
+                
+                
+                
+                
+                
+                
+                var led = new Mega2Core.InstallLedger();
+
                 var persistence = DialogueInjector.ResolveTypeSimple("PersistenceManager");
                 if (persistence == null)
                 {
-                    miss++; gone++;
-                    Err("[OI][mega2][install] ✘✘ 找不到 PersistenceManager 类型 ⇒ 全部挂点不可用（分母 4 / 挂 0）");
+                    miss++;
+                    
+                    for (int i = 0; i < 4; i++) { led.Candidate(); led.Outcome(1); }
+                    Err("[OI][mega2][install] ✘✘ 找不到 PersistenceManager 类型 ⇒ 4 个存档入口全部不可用"
+                        + "（候选 4 / 成功 0 / 失败 4）");
                 }
                 else
                 {
                     
-                    gone += PatchEntry(harmony, persistence, "TurnSave", false,
-                        ctx => Pre_TurnSave(), BusPrioPrefixSave, "PersistenceManager.TurnSave", ref miss);
-                    gone += PatchEntry(harmony, persistence, "Autosave", false,
-                        ctx => Pre_Autosave(), BusPrioPrefixSave, "PersistenceManager.Autosave", ref miss);
-                    gone += PatchEntry(harmony, persistence, "ManualSave", false,
-                        ctx => Pre_ManualSave(), BusPrioPrefixSave, "PersistenceManager.ManualSave", ref miss);
+                    led.Candidate();
+                    led.Outcome(PatchEntry(harmony, persistence, "TurnSave", false,
+                        ctx => Pre_TurnSave(), BusPrioPrefixSave, "PersistenceManager.TurnSave", ref miss));
+                    led.Candidate();
+                    led.Outcome(PatchEntry(harmony, persistence, "Autosave", false,
+                        ctx => Pre_Autosave(), BusPrioPrefixSave, "PersistenceManager.Autosave", ref miss));
+                    led.Candidate();
+                    led.Outcome(PatchEntry(harmony, persistence, "ManualSave", false,
+                        ctx => Pre_ManualSave(), BusPrioPrefixSave, "PersistenceManager.ManualSave", ref miss));
 
                     
+                    led.Candidate();
                     if (HealOnLoad)
-                        gone += PatchEntry(harmony, persistence, "LoadSaveFile", true,
-                            ctx => Post_LoadSaveFile(), BusPrioDefault, "PersistenceManager.LoadSaveFile", ref miss);
+                        led.Outcome(PatchEntry(harmony, persistence, "LoadSaveFile", true,
+                            ctx => Post_LoadSaveFile(), BusPrioDefault, "PersistenceManager.LoadSaveFile", ref miss));
                     else
-                        Info("[OI][mega2][install] HealOnLoad=false ⇒ 不挂 LoadSaveFile（分母 4 / 本次少挂 1）");
+                    {
+                        led.Skip();     
+                        Info("[OI][mega2][install] HealOnLoad=false ⇒ 不挂 LoadSaveFile（候选 4 / **跳过 1**，不算成功也不算失败）");
+                    }
                 }
 
-                int good = 4 - gone;
-
                 
                 
                 
                 
+                
+                
+                
+                int luaCandidates = 0;
+                int luaOkBefore = led.Ok;
                 try
                 {
-                    Type luaT = DialogueInjector.ResolveTypeSimple("ArticyLuaHelper");
+                    Type luaT = ArticyVars.HelperType();       
                     if (luaT != null)
                     {
-                        int lu = 0;
                         foreach (string nm in new[] { "Run", "RunInstant" })
                         {
-                            lu += PatchEntry(harmony, luaT, nm, true,
+                            luaCandidates++;
+                            led.Candidate();
+                            led.Outcome(PatchEntry(harmony, luaT, nm, true,
                                 ctx => Post_LuaTick(BusStr0(ctx)), BusPrioDefault,
-                                "ArticyLuaHelper." + nm + " → Mega2.Tick", ref miss);
+                                luaT.Name + "." + nm + " → Mega2.Tick", ref miss,
+                                
+                                new[] { 1, 2 }));
                         }
-                        if (lu > 0) Info("[OI][mega2][install] ✓ 挂上 ArticyLuaHelper.Run/RunInstant → 运行中重试驱动（" + lu + "/2）");
-                        good += lu;
+                        Info("[OI][mega2][install] ✓ Lua 运行中重试驱动：" + (led.Ok - luaOkBefore) + "/" + luaCandidates
+                            + "（助手=" + luaT.Name + "@" + SafeAsmName(luaT) + "）");
                     }
-                    else Warn("[OI][mega2][install] ⚠ 找不到 ArticyLuaHelper ⇒ 无运行中重试驱动");
+                    else
+                    {
+                        luaCandidates = 2;
+                        for (int i = 0; i < 2; i++) { led.Candidate(); led.Outcome(1); }   
+                        Warn("[OI][mega2][install] ⚠ 找不到 Lua 助手（VeinsLuaHelper / ArticyLuaHelper 都没有）"
+                            + "⇒ 无运行中重试驱动（候选 2 / 失败 2）");
+                    }
                 }
-                catch (Exception eLu) { Warn("[OI][mega2][install] ⚠ 挂 Lua 重试驱动失败：" + Short(eLu.Message)); }
+                catch (Exception eLu)
+                {
+                    
+                    while (luaCandidates < 2) { led.Candidate(); led.Outcome(1); luaCandidates++; }
+                    Warn("[OI][mega2][install] ⚠ 挂 Lua 重试驱动失败：" + Short(eLu.Message)
+                        + "（候选 " + luaCandidates + " / 失败 " + (luaCandidates - (led.Ok - luaOkBefore)) + "）");
+                }
 
                 
                 
@@ -458,24 +556,43 @@ namespace Oikonomia
                     Type tmT = DialogueInjector.ResolveTypeSimple("TokenManager");
                     if (tmT != null)
                     {
+                        led.Candidate();
                         int aw = PatchEntry(harmony, tmT, "Awake", true,
                             ctx => Post_TokenManagerAwake(ctx.Instance), BusPrioDefault,
-                            "TokenManager.Awake", ref miss);
-                        if (aw > 0) Info("[OI][mega2][install] ✓ 挂上 TokenManager.Awake（出现即自愈）");
-                        good += aw;
+                            "TokenManager.Awake", ref miss,
+                            new[] { 0 });      
+                        led.Outcome(aw);
+                        if (aw == 0) Info("[OI][mega2][install] ✓ 挂上 TokenManager.Awake（出现即自愈）");
                     }
-                    else Warn("[OI][mega2][install] ⚠ 找不到 TokenManager 类型 ⇒ 无法挂\"出现即自愈\"");
+                    else
+                    {
+                        led.Candidate(); led.Outcome(1);   
+                        Warn("[OI][mega2][install] ⚠ 找不到 TokenManager 类型 ⇒ 无法挂\"出现即自愈\"（候选 1 / 失败 1）");
+                    }
                 }
-                catch (Exception eAw) { Warn("[OI][mega2][install] ⚠ 挂 TokenManager.Awake 失败：" + Short(eAw.Message)); }
+                catch (Exception eAw)
+                {
+                    led.Candidate(); led.Outcome(1);
+                    Warn("[OI][mega2][install] ⚠ 挂 TokenManager.Awake 失败：" + Short(eAw.Message) + "（候选 1 / 失败 1）");
+                }
 
-                ok += good;
-                _installed = good > 0;
-                Info("[OI][mega2][install] ★ 挂载完成：成功 " + good + " / 候选 5（失败 " + gone + "）"
-                   + "｜反射：IsTrue=" + Yes(_mIsTrue) + " GetTokenData=" + Yes(_mGetTokenData)
-                   + " AddTokenStatus3(立即)=" + Yes(_mAddTokenStatus3) + " AddTokenStatus2(延迟)=" + Yes(_mAddTokenStatus)
-                   + " ScheduleProgress=" + Yes(_mScheduleProgress) + " IsStatusInToken=" + Yes(_mIsStatusInToken)
-                   + " EffectType=" + (_tEffect != null ? "✓" : "✘") + " ApplyEntityUpdates=" + Yes(_mApplyEntityUpdates)
-                   + " EntityUpdate.ctor=" + Yes(_cEntityUpdate));
+                ok += led.Ok;
+                _installed = Mega2Core.InstalledOk(led.Ok);
+
+                
+                
+                string tally = led.Tally();
+                Info("[OI][mega2][install] ★ 挂载完成：" + tally
+                   + "｜反射：Helper=" + (_tLuaHelper != null ? _tLuaHelper.Name : "✘")
+                   + " IsTrue=" + Yes(_mIsTrue) + " GetTokenData=" + Yes(_mGetTokenData)
+                   + " AddStatusImm=" + Yes(_mAddTokenStatusImmediate) + " OnStatusAdded=" + Yes(_mOnStatusAdded)
+                   + " AddTokenStatus3(≤3.x)=" + Yes(_mAddTokenStatus3)
+                   + " ScheduleProgress=" + Yes(_mScheduleProgress) + " EffectType=" + (_tEffect != null ? "✓" : "✘")
+                   + " ApplyEntityUpdates=" + Yes(_mApplyEntityUpdates)
+                   + " EntityUpdate3ctor=" + Yes(_cEntityUpdate) + " EntityUpdateSetters=" + (_entityUpdateSetters != null ? "✓" : "✘"));
+                if (!led.Balanced || !Mega2Core.TallyConsistent(led.Candidates, led.Ok, led.Failed, led.Skipped))
+                    Err("[OI][mega2][install] ✘✘ 计数不自洽：" + tally + "（成功+失败+跳过 ≠ 候选）—— 这是本文件自己的缺陷，请报出来");
+                Info("[OI][mega2][install] ★ 写路自证：" + LegsText(_caps));
                 if (_refBroken) Err("[OI][mega2][install] ✘ 反射缺口：" + _refWhy);
             }
             catch (Exception e)
@@ -491,7 +608,18 @@ namespace Oikonomia
         private static void Pre_TurnSave() { SelfHeal("TurnSave"); }
         private static void Pre_Autosave() { SelfHeal("Autosave"); }
         private static void Pre_ManualSave() { SelfHeal("ManualSave"); }
-        private static void Post_LoadSaveFile() { SelfHeal("LoadSaveFile"); }
+        
+
+
+
+
+        private static void Post_LoadSaveFile()
+        {
+            _healDone = false;
+            _lastTickMs = 0;
+            _announcedKey = "";
+            SelfHeal("LoadSaveFile");
+        }
         
         private static void Post_TokenManagerAwake(object __instance)
         {
@@ -504,6 +632,8 @@ namespace Oikonomia
         
         private static bool _healDone;
         private static int _lastTickMs;
+        
+        private static int _lastHudMs;
 
         internal static void Tick()
         {
@@ -511,7 +641,11 @@ namespace Oikonomia
             {
                 if (!Enabled || _healDone) return;
                 int now = Environment.TickCount;
-                if (now - _lastTickMs < 2000) return;
+                
+                
+                
+                
+                if (!Mega2Core.ShouldAttempt(Enabled, _healDone, now, _lastTickMs, 2000)) return;
                 _lastTickMs = now;
                 SelfHeal("tick");
             }
@@ -540,24 +674,26 @@ namespace Oikonomia
                     NoteOnce("refbroken", "[OI][mega2][heal] ✘ 反射缺口 ⇒ 本回合判定**作废**（不是'没有旗'）：" + _refWhy);
                     return;
                 }
-                if (_mIsTrue == null)
+                if (!_caps.FlagsReadable)
                 {
-                    NoteOnce("noistrue", "[OI][mega2][heal] ✘ ArticyLuaHelper.IsTrue 未解析 ⇒ 读不到旗，本回合判定作废（分母=4 旗 / 读到 0 条）");
+                    NoteOnce("noistrue", "[OI][mega2][heal] ✘ 读旗通道不可用 ⇒ 本回合判定作废（分母=4 旗 / 读到 0 条）");
                     return;
                 }
 
                 
-                var on = new bool[Buildings.Length];
-                int n = 0;
+                
+                var on = new Mega2Core.Tri[Buildings.Length];
+                int n = 0, unknown = 0;
                 for (int i = 0; i < Buildings.Length; i++)
                 {
-                    on[i] = LuaIsTrue(Buildings[i].Flag);
-                    if (on[i]) n++;
+                    on[i] = FlagValue(Buildings[i].Flag);
+                    if (on[i] == Mega2Core.Tri.True) n++;
+                    else if (on[i] == Mega2Core.Tri.Unknown) unknown++;
                 }
                 bool noInvest = LuaIsTrue(FlagNoInvestment);
                 bool total = LuaIsTrue(FlagStarted2nd);
 
-                if (n == 0)
+                if (n == 0 && unknown == 0)
                 {
                     
                     if (_lastN != 0)
@@ -566,6 +702,13 @@ namespace Oikonomia
                         Info("[OI][mega2][heal] where=" + where + " 分母=4 旗为真 N=0"
                            + "（NoInvestment=" + noInvest + " 总旗=" + total + "）⇒ 零动作（不写任何东西）");
                     }
+                    return;
+                }
+                if (n == 0 && unknown > 0)
+                {
+                    
+                    NoteOnce("allunknown", "[OI][mega2][heal] ✘ 4 条旗**全部读不到**（unknown=4）"
+                        + " ⇒ 本回合判定作废（**不是「没有选建筑」**）｜阳性对照：读旗通道是否存在=" + _caps.FlagsReadable);
                     return;
                 }
 
@@ -591,7 +734,7 @@ namespace Oikonomia
                 {
                     for (int pi = 0; pi < Buildings.Length; pi++)
                     {
-                        if (!on[pi]) continue;
+                        if (on[pi] != Mega2Core.Tri.True) continue;
                         string[] preLst; string preWhy;
                         if (!TryReadStatusList(tm, Buildings[pi], out preLst, out preWhy)) continue;
                         if (Contains(preLst, Buildings[pi].Status)) continue;   
@@ -602,9 +745,13 @@ namespace Oikonomia
                     if (preDone > 0)
                         Info("[OI][mega2][heal] 强制完工模式：本档已有 " + preDone + " 个建筑建成 ⇒ 被 Hub 落下的同批建筑将直接收尾成已建成");
                 }
+                bool siblingDone = preDone > 0;
 
                 
-                int attached = 0, wrote = 0, readOk = 0, dup = 0, nonEmpty = 0, orphan = 0, noList = 0, completed = 0, forced = 0;
+                
+                
+                int attached = 0, wrote = 0, readOk = 0, dup = 0, nonEmpty = 0, orphan = 0, noList = 0, completed = 0, forced = 0, failed = 0;
+                int hubBuiltAtEntry = 0;    
                 var detail = new List<string>(Buildings.Length);
                 for (int i = 0; i < Buildings.Length; i++)
                 {
@@ -619,100 +766,120 @@ namespace Oikonomia
                         if (before.Length > 0) nonEmpty++;   
                         int hits = CountOf(before, b.Status);
                         has = hits > 0;
+                        if (has) hubBuiltAtEntry++;
                         if (hits > 1) { dup++; Warn("[OI][mega2][heal] ⚠ 重复挂载：" + b.City + " 列表里 [" + b.Status + "] 出现 " + hits + " 次（观测项，见破坏面）"); }
                     }
 
-                    if (has)
+                    
+                    
+                    object eff = null; int pct = 0;
+                    if (on[i] == Mega2Core.Tri.True)
                     {
-                        if (on[i])
+                        string ewhy = "";
+                        eff = FindEffect(b.Status, out ewhy);
+                        if (eff != null) pct = Reflect.ToInt(Reflect.Prop(eff, "ProgressPercentage"));
+                    }
+
+                    var act = Mega2Core.Decide(on[i], haveList, has, pct, ForceBuilt, siblingDone);
+                    switch (act)
+                    {
+                        case Mega2Core.Act.SkipUnknown:
+                            
+                            NoteOnce("unknown_" + b.Name, "[OI][mega2][heal] ⚠ " + b.Name
+                                + " 的决策旗读不到 ⇒ 本条**不判定**（既不当假也不当真），已计入 unknown");
+                            continue;
+
+                        case Mega2Core.Act.SkipFlagFalse:
+                            if (!haveList) NoteOnce("readfail_" + b.Name, "[OI][mega2][heal] ⚠ 读不到 " + b.City + " 的 StatusEffects（" + why + "）⇒ 无法判断是否已挂");
+                            continue;
+
+                        case Mega2Core.Act.Orphan:
+                            orphan++;   
+                            continue;
+
+                        case Mega2Core.Act.CompleteAttached:
+                        {
+                            
+                            if (Mega2Core.CountsAttached(act)) attached++;
+                            string rwhy;
+                            NativeRemove(tm, b.City, b.Status, out rwhy);
+                            
+                            bool built1 = ApplyBuiltState(tm, b);
+                            if (built1) { completed++; forced++; } else failed++;
+                            NoteOnce("force1_" + b.Name, "[OI][mega2][heal] " + (built1 ? "★" : "✘") + "强制完工 " + b.Name
+                                + "（在建 → 已建成）｜摘施工效果 " + (rwhy.Length == 0 ? "ok" : "✘ " + rwhy)
+                                + "｜建成态=" + (built1 ? "已挂" : "**未生效** ⇒ 不计入已建成，下轮重试"));
+                            continue;
+                        }
+
+                        case Mega2Core.Act.RepairSchedule:
                         {
                             attached++;
                             
-                            if (ForceBuilt && preDone > 0)
-                            {
-                                string rwhy;
-                                NativeRemove(tm, b.City, b.Status, out rwhy);
-                                ApplyBuiltState(tm, b);
-                                completed++; forced++;
-                                NoteOnce("force1_" + b.Name, "[OI][mega2][heal] ★强制完工 " + b.Name
-                                    + "（在建 → 已建成）｜摘施工效果 " + (rwhy.Length == 0 ? "ok" : "✘ " + rwhy));
-                                continue;
-                            }
                             
                             
-                            
-                            string gwhy2;
-                            object effA = FindEffect(b.Status, out gwhy2);
                             string swhy;
-                            if (effA != null && !EnsureSchedule(tm, effA, b, out swhy))
+                            if (eff != null && !EnsureSchedule(tm, eff, b, out swhy))
                                 NoteOnce("sched_" + b.Name, "[OI][mega2][heal] ⚠ " + b.Name + " 已挂但排程未能建立：" + swhy);
+                            continue;
                         }
-                        else orphan++;   
-                        continue;
-                    }
-                    
-                    if (!on[i])
-                    {
-                        if (!haveList) NoteOnce("readfail_" + b.Name, "[OI][mega2][heal] ⚠ 读不到 " + b.City + " 的 StatusEffects（" + why + "）⇒ 无法判断是否已挂");
-                        continue;
-                    }
 
-                    
-                    if (ForceBuilt && preDone > 0)
-                    {
-                        ApplyBuiltState(tm, b);
-                        completed++; forced++;
-                        NoteOnce("force0_" + b.Name, "[OI][mega2][heal] ★强制完工 " + b.Name
-                            + "（从未开工 → 已建成）｜按原版完工块重放");
-                        continue;
-                    }
-
-                    
-                    
-                    
-                    
-                    string gwhy0;
-                    object eff0 = FindEffect(b.Status, out gwhy0);
-                    if (eff0 != null)
-                    {
-                        int pct0 = Reflect.ToInt(Reflect.Prop(eff0, "ProgressPercentage"));
-                        if (pct0 > 0)
+                        case Mega2Core.Act.CompleteAbsent:
                         {
+                            
+                            
+                            bool built0 = ApplyBuiltState(tm, b);
+                            if (built0) { completed++; forced++; } else failed++;
+                            NoteOnce("force0_" + b.Name, "[OI][mega2][heal] " + (built0 ? "★" : "✘") + "强制完工 " + b.Name
+                                + "（从未开工 → 已建成）｜按原版完工块重放｜建成态="
+                                + (built0 ? "已挂" : "**未生效** ⇒ 不计入已建成，下轮重试"));
+                            continue;
+                        }
+
+                        case Mega2Core.Act.MarkCompleted:
+                        {
+                            
+                            
+                            
+                            
                             completed++;
                             
                             
                             
                             
-                            if (pct0 >= 100) ApplyBuiltState(tm, b);
+                            
+                            if (pct >= 100 && !ApplyBuiltState(tm, b)) failed++;
                             NoteOnce("done_" + b.Name, "[OI][mega2][heal] ✔ " + b.Name + " 判定为**已建成**（" + b.Status
-                                + " 进度 " + pct0 + "% 且已从城市摘除）⇒ 不回挂");
+                                + " 进度 " + pct + "% 且已从城市摘除）⇒ 不回挂");
+                            continue;
+                        }
+
+                        case Mega2Core.Act.RefuseBlindWrite:
+                        {
+                            
+                            
+                            
+                            noList++;
+                            NoteOnce("nowrite_" + b.Name, "[OI][mega2][heal] ⛔ 旗=true 但读不到 " + b.City
+                                + " 的 StatusEffects（" + why + "）⇒ **本次不写**（拒绝盲写，避免覆盖已有条目）");
                             continue;
                         }
                     }
 
                     
-                    
-                    
-                    
-                    if (!haveList)
-                    {
-                        noList++;
-                        NoteOnce("nowrite_" + b.Name, "[OI][mega2][heal] ⛔ 旗=true 但读不到 " + b.City
-                            + " 的 StatusEffects（" + why + "）⇒ **本次不写**（拒绝盲写，避免覆盖已有条目）");
-                        continue;
-                    }
-
-                    
                     string path = "", wwhy = "";
                     bool okWrite = false;
-                    if (UseNativeAddStatus) okWrite = WriteNative(tm, b, out wwhy);
-                    if (okWrite) path = "原生AddTokenStatus(3参,立即)+ScheduleProgress(" + b.City + "," + b.Status + "," + ScheduleTurns + "回合)";
+                    if (UseNativeAddStatus) { okWrite = WriteNative(tm, b, out wwhy); if (okWrite) path = wwhy; }
                     if (!okWrite && UseEntityUpdateFallback)
                     {
                         int count = haveList ? before.Length : -1;
                         string key = "";
                         okWrite = WriteEntityUpdate(b, count, out key, out wwhy);
                         if (okWrite) path = "EntityUpdate(" + b.City + "," + key + "," + b.Status + ")（槽位=" + (count >= 0 ? "运行时条数 " + count + " + 1" : "静态兜底 " + b.FallbackSlot.ToString(System.Globalization.CultureInfo.InvariantCulture)) + "）";
+                    }
+                    else if (!okWrite)
+                    {
+                        path = "（无可用路径：" + wwhy + "）";
                     }
 
                     
@@ -722,7 +889,27 @@ namespace Oikonomia
 
                     
                     
+                    
+                    
+                    if (!afterHas && okWrite
+                        && _caps.PrimaryLeg == Mega2Core.Legs.NativeImmediate
+                        && (_caps.WriteLegs & Mega2Core.Legs.ObjectAdd) != 0)
+                    {
+                        string w2 = "";
+                        if (WriteObjectAdd(tm, b, out w2))
+                        {
+                            path += "｜✘腿1未生效 ⇒ 降级腿2：" + w2;
+                            if (TryReadStatusList(tm, b, out after, out awhy)) afterHas = Contains(after, b.Status);
+                            else awhy = "回读失败：" + awhy;
+                            okWrite = afterHas;
+                        }
+                        else path += "｜腿2 也不可用：" + w2;
+                    }
+
+                    
+                    
                     if (afterHas) { wrote++; attached++; }
+                    else failed++;
 
                     string line = "[OI][mega2][heal] " + (afterHas ? "★补写成功" : "✘补写未生效")
                         + " " + b.Name + "｜旗=true 城=" + b.City + " 效果=" + b.Status
@@ -743,32 +930,61 @@ namespace Oikonomia
                 
                 
                 
-                bool identity = (m + completed == n);
                 
                 
-                if (identity) _healDone = true;
+                bool identity = Mega2Core.Identity(n, m, completed, unknown);
+                
+                
+                if (Mega2Core.ShouldSetDone(identity, n, Buildings.Length)) _healDone = true;
                 bool mismatch = !identity;
 
-                if (wrote == 0 && n == _lastN && m == _lastM) return;   
-                _lastN = n; _lastM = m;
-
                 
                 
                 
-                if (wrote > 0 || forced > 0 || mismatch)
+                
+                
+                
+                
+                
+                bool refreshHud = Mega2Core.ShouldRefreshHud(wrote > 0, forced > 0, mismatch);
+                bool proactive = wrote > 0 || forced > 0;
+                if (refreshHud && !proactive)
+                {
+                    int nowMs = Environment.TickCount;
+                    if (unchecked(nowMs - _lastHudMs) < 5000) refreshHud = false;
+                    else _lastHudMs = nowMs;
+                }
+                if (refreshHud)
                 {
                     RefreshHud(tm);
-                    if (mismatch) Info("[OI][mega2][heal] 数量失配（M+K=" + (m + completed) + " vs N=" + n + "）⇒ 已主动刷新 HUD 并保持可重试");
+                    if (mismatch) Info("[OI][mega2][heal] 数量失配（M+K=" + (m + completed) + " vs N=" + n
+                        + "，unknown=" + unknown + "）⇒ 已主动刷新 HUD 并保持可重试");
                 }
 
+                
+                
+                
+                
+                string playerLine = Mega2Core.MultiSelectLine(n, hubBuiltAtEntry, wrote, completed, failed);
+                LastPlayerLine = playerLine;
+                if (playerLine.Length > 0 && (wrote > 0 || forced > 0 || failed > 0))
+                {
+                    Info("[OI][mega2][heal] 玩家可见：" + playerLine);
+                    AnnounceToPlayer(playerLine);
+                }
+
+                if (!Mega2Core.ShouldLogSummary(wrote > 0, n, m, _lastN, _lastM)) return;   
+                _lastN = n; _lastM = m;
+
                 Info("[OI][mega2][heal] where=" + where
-                   + " 分母=4 旗为真 N=" + n
+                   + " 分母=4 旗为真 N=" + n + " 读不到 U=" + unknown
                    + "（" + FlagsBrief(on) + " NoInvestment=" + noInvest + " 总旗=" + total + "）"
                    + "｜挂载命中 M=" + m + " 已建成 K=" + completed + " 本轮强制完工 F=" + forced
-                   + "｜本次补写 W=" + wrote
+                   + "｜本次补写 W=" + wrote + " 补写未生效=" + failed
                    + "｜读不到列表拒写 R=" + noList
                    + "｜读口自证：读到 " + readOk + "/4 城的列表，其中非空 " + nonEmpty + "/4"
                    + "｜重复=" + dup + " 旗假却已挂=" + orphan
+                   + "｜写路=" + _caps.PrimaryLeg
                    + "｜恒等式 N==M+K ⇒ " + (identity ? "成立" : "★不成立")
                    + (detail.Count > 0 ? "｜" + string.Join(" ", detail.ToArray()) : ""));
             }
@@ -852,29 +1068,93 @@ namespace Oikonomia
             if (td == null) { why = "城市名解析失败（GetTokenDataByTokenDataNameInDatabase 返回 null）"; return false; }
 
             
-            string ewhy;
-            object eff = FindEffect(b.Status, out ewhy);
-            if (eff == null) { why = "效果名不在 EntityDataManager.TokenStatusEffectsData（" + ewhy + "）"; return false; }
-
             
             int tt = Reflect.ToInt(Reflect.Prop(td, "Type"));
             if (tt != 1 && tt != 2) { why = "token.Type=" + tt + "（非 City/Country）⇒ set_StatusEffects 会丢弃"; return false; }
 
-            
-            if (_mAddTokenStatus3 == null) { why = "AddTokenStatus(MapTokenData,TokenStatusEffectData,bool) 未解析；"; return false; }
-            try { _mAddTokenStatus3.Invoke(tm, new[] { td, eff, (object)true }); }
-            catch (Exception e) { why = "AddTokenStatus(3 参) 抛异常：" + Short(Innermost(e)) + "；"; return false; }
+            var leg = _caps.PrimaryLeg;
 
             
             
-            if (_mScheduleProgress != null)
+            
+            
+            
+            if (leg == Mega2Core.Legs.NativeImmediate)
             {
-                try { _mScheduleProgress.Invoke(tm, new object[] { b.Status, (float)ScheduleTurns }); }
-                catch (Exception e) { why += "ScheduleProgress 抛异常：" + Short(Innermost(e)) + "；"; }
+                if (_mAddTokenStatusImmediate != null)
+                {
+                    try { _mAddTokenStatusImmediate.Invoke(tm, new object[] { b.City, b.Status }); }
+                    catch (Exception e) { why = "AddTokenStatusImmediately 抛异常：" + Short(Innermost(e)) + "；"; return false; }
+                    why = "AddTokenStatusImmediately(" + b.City + "," + b.Status + ") + ScheduleProgress(" + ScheduleTurns + "回合)";
+                    ScheduleProgressOn(tm, b, ref why);
+                    return true;
+                }
+                
+                if (_mAddTokenStatus3 != null)
+                {
+                    string ewhy;
+                    object eff = FindEffect(b.Status, out ewhy);
+                    if (eff == null) { why = "效果名不在 EntityDataManager.TokenStatusEffectsData（" + ewhy + "）"; return false; }
+                    try { _mAddTokenStatus3.Invoke(tm, new[] { td, eff, (object)true }); }
+                    catch (Exception e) { why = "AddTokenStatus(3 参) 抛异常：" + Short(Innermost(e)) + "；"; return false; }
+                    why = "AddTokenStatus(MapTokenData,Effect,true)(≤3.x) + ScheduleProgress(" + ScheduleTurns + "回合)";
+                    ScheduleProgressOn(tm, b, ref why);
+                    return true;
+                }
+                why = "腿 1 不可用；";
             }
-            else why += "ScheduleProgress(string,float) 未解析（进度不会自己走）；";
 
-            return true;   
+            
+            
+            if (leg == Mega2Core.Legs.ObjectAdd && _mOnStatusAdded != null)
+            {
+                if (!WriteObjectAdd(tm, b, out why)) return false;
+                return true;
+            }
+
+            why += "无原生腿可用（legs=" + _caps.WriteLegs + "）";
+            return false;
+        }
+
+        
+
+
+
+
+
+
+
+        private static bool WriteObjectAdd(object tm, Mega2Building b, out string why)
+        {
+            why = "";
+            if (_mOnStatusAdded == null) { why = "OnStatusAdded 未解析"; return false; }
+            object td;
+            try { td = _mGetTokenData.Invoke(tm, new object[] { b.City }); }
+            catch (Exception e) { why = "GetTokenData 抛异常：" + Short(Innermost(e)); return false; }
+            if (td == null) { why = "城市名解析失败"; return false; }
+            string ewhy;
+            object eff = FindEffect(b.Status, out ewhy);
+            if (eff == null) { why = "效果名不在全局表（" + ewhy + "）"; return false; }
+            try { _mOnStatusAdded.Invoke(tm, new[] { td, eff, (object)true }); }
+            catch (Exception e) { why = "OnStatusAdded 抛异常：" + Short(Innermost(e)); return false; }
+            why = "OnStatusAdded(" + b.City + "," + b.Status + ",true) + ScheduleProgress(" + ScheduleTurns + "回合)";
+            ScheduleProgressOn(tm, b, ref why);
+            return true;
+        }
+
+        
+
+
+
+
+
+
+
+        private static void ScheduleProgressOn(object tm, Mega2Building b, ref string why)
+        {
+            if (_mScheduleProgress == null) { why += "｜ScheduleProgress 未解析（进度不会自己走）"; return; }
+            try { _mScheduleProgress.Invoke(tm, new object[] { b.Status, (float)ScheduleTurns }); }
+            catch (Exception e) { why += "｜ScheduleProgress 抛异常：" + Short(Innermost(e)); }
         }
 
         
@@ -918,10 +1198,19 @@ namespace Oikonomia
 
 
 
+
+
+
+
+
+
+
+
         private static bool NativeAdd(object tm, string city, string effect, out string why)
         {
             why = "";
-            if (_mAddTokenStatus3 == null) { why = "AddTokenStatus(3 参) 未解析"; return false; }
+            if (_mOnStatusAdded == null && _mAddTokenStatus3 == null && _mAddTokenStatusImmediate == null)
+            { why = "Add 腿全不可用（OnStatusAdded / AddTokenStatus(3 参) / AddTokenStatusImmediately 都未解析）"; return false; }
             object td;
             try { td = _mGetTokenData.Invoke(tm, new object[] { city }); }
             catch (Exception e) { why = "GetTokenData 抛异常：" + Short(Innermost(e)); return false; }
@@ -931,25 +1220,60 @@ namespace Oikonomia
             if (eff == null) { why = "效果名不在全局表（" + ewhy + "）"; return false; }
             int tt = Reflect.ToInt(Reflect.Prop(td, "Type"));
             if (tt != 1 && tt != 2) { why = "token.Type=" + tt + " 非 City/Country"; return false; }
-            try { _mAddTokenStatus3.Invoke(tm, new[] { td, eff, (object)true }); }
-            catch (Exception e) { why = "AddTokenStatus(3 参) 抛异常：" + Short(Innermost(e)); return false; }
+            
+            if (_mOnStatusAdded != null)
+            {
+                try { _mOnStatusAdded.Invoke(tm, new[] { td, eff, (object)true }); }
+                catch (Exception e) { why = "OnStatusAdded 抛异常：" + Short(Innermost(e)); return false; }
+                why = "OnStatusAdded(" + city + "," + effect + ",true)";
+                return true;
+            }
+            
+            if (_mAddTokenStatus3 != null)
+            {
+                try { _mAddTokenStatus3.Invoke(tm, new[] { td, eff, (object)true }); }
+                catch (Exception e) { why = "AddTokenStatus(3 参) 抛异常：" + Short(Innermost(e)); return false; }
+                why = "AddTokenStatus(3 参)(≤3.x)";
+                return true;
+            }
+            
+            try { _mAddTokenStatusImmediate.Invoke(tm, new object[] { city, effect }); }
+            catch (Exception e) { why = "AddTokenStatusImmediately 抛异常：" + Short(Innermost(e)); return false; }
+            why = "AddTokenStatusImmediately(" + city + "," + effect + ")";
             return true;
         }
 
         
+
+
+
+
+
+
         private static bool NativeRemove(object tm, string city, string effect, out string why)
         {
             why = "";
-            if (_mRemoveTokenStatusMap == null) { why = "RemoveTokenStatus(2 参) 未解析"; return false; }
-            object td;
-            try { td = _mGetTokenData.Invoke(tm, new object[] { city }); }
-            catch (Exception e) { why = "GetTokenData 抛异常：" + Short(Innermost(e)); return false; }
-            if (td == null) { why = "城市名解析失败"; return false; }
+            bool useMap = _mRemoveTokenStatusMap != null;
+            bool useStr = !useMap && _mRemoveTokenStatusStr2 != null;
+            if (!useMap && !useStr)
+            { why = "RemoveTokenStatus 腿全不可用（Map 2 参 / String 2 参都未解析）"; return false; }
             string ewhy;
             object eff = FindEffect(effect, out ewhy);
             if (eff == null) { why = "效果名不在全局表（" + ewhy + "）"; return false; }
-            try { _mRemoveTokenStatusMap.Invoke(tm, new[] { td, eff }); }
-            catch (Exception e) { why = "RemoveTokenStatus(2 参) 抛异常：" + Short(Innermost(e)); return false; }
+            if (useMap)
+            {
+                object td;
+                try { td = _mGetTokenData.Invoke(tm, new object[] { city }); }
+                catch (Exception e) { why = "GetTokenData 抛异常：" + Short(Innermost(e)); return false; }
+                if (td == null) { why = "城市名解析失败"; return false; }
+                try { _mRemoveTokenStatusMap.Invoke(tm, new[] { td, eff }); }
+                catch (Exception e) { why = "RemoveTokenStatus(Map,Effect) 抛异常：" + Short(Innermost(e)); return false; }
+                why = "RemoveTokenStatus(Map,Effect)";
+                return true;
+            }
+            try { _mRemoveTokenStatusStr2.Invoke(tm, new object[] { city, effect }); }
+            catch (Exception e) { why = "RemoveTokenStatus(String,String) 抛异常：" + Short(Innermost(e)); return false; }
+            why = "RemoveTokenStatus(\"" + city + "\",\"" + effect + "\")";
             return true;
         }
 
@@ -959,8 +1283,11 @@ namespace Oikonomia
 
 
 
-        private static void ApplyBuiltState(object tm, Mega2Building b)
+        private static bool ApplyBuiltState(object tm, Mega2Building b)
         {
+            
+            
+            
             int okAdd = 0, okRm = 0;
             var fail = new List<string>();
             for (int i = 0; i < b.RemovedOnComplete.Length; i++)
@@ -993,11 +1320,18 @@ namespace Oikonomia
                     catch (Exception en) { newsState = "★异常：" + Short(Innermost(en)); }
                 }
             }
-            NoteOnce("built_" + b.Name, "[OI][mega2][heal] ★完工转场 " + b.Name + "｜挂建成态 " + okAdd + "/" + b.BuiltOnComplete.Length
+            
+            
+            bool effectsOk = fail.Count == 0;
+            string builtLine = "[OI][mega2][heal] " + (effectsOk ? "★完工转场 " : "✘完工转场**未生效** ") + b.Name
+                + "｜挂建成态 " + okAdd + "/" + b.BuiltOnComplete.Length
                 + " 摘旧效果 " + okRm + "/" + b.RemovedOnComplete.Length
                 + "｜建造旗 " + (string.IsNullOrEmpty(b.Policy) ? "（无）" : LuaIsTrue(b.Policy) ? "已真" : polOk ? "已置真" : "★失败：" + pwy)
                 + "｜开通新闻 " + newsState
-                + (fail.Count > 0 ? "｜失败：" + string.Join("；", fail.ToArray()) : ""));
+                + (fail.Count > 0 ? "｜失败：" + string.Join("；", fail.ToArray()) : "");
+            if (effectsOk) NoteOnce("built_" + b.Name, builtLine);
+            else WarnOnce("builtfail_" + b.Name, builtLine + "｜⇒ 本条**不计入**已建成（下轮重试）");
+            return effectsOk;
         }
 
         
@@ -1033,7 +1367,17 @@ namespace Oikonomia
 
             try
             {
-                object mlm = tm != null ? Reflect.Prop(tm, "MapLayerManager") : null;
+                
+                
+                
+                
+                object mlm = null;
+                try { mlm = Reflect.Prop(tm, "MapLayerManager"); } catch { mlm = null; }
+                if (mlm == null)
+                {
+                    if (_tMapLayerManager == null) _tMapLayerManager = DialogueInjector.ResolveTypeSimple("MapLayerManager");
+                    mlm = FindSceneComponent(_tMapLayerManager);
+                }
                 if (mlm != null)
                 {
                     var mSetup = mlm.GetType().GetMethod("Setup", BindingFlags.Public | BindingFlags.Instance,
@@ -1089,12 +1433,18 @@ namespace Oikonomia
 
 
 
+
+
+
+
+
         private static bool WriteEntityUpdate(Mega2Building b, int listCount, out string key, out string why)
         {
             key = ""; why = "";
             if (_mApplyEntityUpdates == null) { why += "ApplyEntityUpdates 未解析；"; }
-            if (_cEntityUpdate == null) { why += "EntityUpdate.ctor 未解析；"; }
-            if (_mApplyEntityUpdates == null || _cEntityUpdate == null) return false;
+            bool canMake = _cEntityUpdate != null || _entityUpdateSetters != null;
+            if (!canMake) { why += "EntityUpdate 造不出来（既无三参构造也无三个可写属性）；"; }
+            if (_mApplyEntityUpdates == null || !canMake) return false;
 
             int slot = listCount >= 0 ? listCount + 1 : b.FallbackSlot;
             key = "StatusEffect_" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1106,7 +1456,20 @@ namespace Oikonomia
                 var addM = listT.GetMethod("Add");
                 if (addM == null) { why = listT.Name + " 没有 Add；"; return false; }
 
-                object eu = _cEntityUpdate.Invoke(new object[] { b.City, key, b.Status });
+                object eu;
+                if (_cEntityUpdate != null)
+                {
+                    eu = _cEntityUpdate.Invoke(new object[] { b.City, key, b.Status });
+                }
+                else
+                {
+                    
+                    eu = Activator.CreateInstance(_entityUpdateSetters[0].DeclaringType);
+                    if (eu == null) { why = "Activator 造不出 EntityUpdate；"; return false; }
+                    _entityUpdateSetters[0].SetValue(eu, b.City, null);   
+                    _entityUpdateSetters[1].SetValue(eu, key, null);      
+                    _entityUpdateSetters[2].SetValue(eu, b.Status, null); 
+                }
                 addM.Invoke(list, new[] { eu });
                 _mApplyEntityUpdates.Invoke(null, new[] { list });
                 return true;
@@ -1121,6 +1484,11 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
         private static void ResolveReflection(Assembly asm)
         {
             if (_refReady || _refBroken) return;
@@ -1128,15 +1496,18 @@ namespace Oikonomia
 
             try
             {
-                _tLuaHelper = DialogueInjector.ResolveTypeSimple("ArticyLuaHelper");
-                if (_tLuaHelper != null) _mIsTrue = FindStatic(_tLuaHelper, "IsTrue", 1, typeof(string));
+                
+                
+                
+                _tLuaHelper = ArticyVars.HelperType();
                 if (_tLuaHelper != null)
                 {
+                    _mIsTrue = FindStatic(_tLuaHelper, "IsTrue", 1, typeof(string));
                     _mRunInstant = FindStatic(_tLuaHelper, "RunInstant", 1, typeof(string));
                     if (_mRunInstant == null) _mRunInstant = FindStatic(_tLuaHelper, "Run", 1, typeof(string));
                 }
-                if (_mIsTrue == null) why.Add("ArticyLuaHelper.IsTrue(string)");
 
+                
                 _tTokenManager = DialogueInjector.ResolveTypeSimple("TokenManager");
                 if (_tTokenManager != null)
                 {
@@ -1147,6 +1518,7 @@ namespace Oikonomia
                     _mIsStatusInToken = FindInstance(_tTokenManager, "IsStatusInToken", new[] { typeof(string), typeof(string) });
                 }
 
+                
                 
                 
                 
@@ -1167,15 +1539,15 @@ namespace Oikonomia
                 if (_tTokenManager != null && _tMapTokenData != null && _tEffect != null)
                 {
                     _mAddTokenStatus3 = FindInstance(_tTokenManager, "AddTokenStatus", new[] { _tMapTokenData, _tEffect, typeof(bool) });
+                    _mOnStatusAdded = FindInstance(_tTokenManager, "OnStatusAdded", new[] { _tMapTokenData, _tEffect, typeof(bool) });
                     _mRemoveTokenStatusMap = FindInstance(_tTokenManager, "RemoveTokenStatus", new[] { _tMapTokenData, _tEffect });
                 }
+                
+                
+                if (_tTokenManager != null)
+                    _mRemoveTokenStatusStr2 = FindInstance(_tTokenManager, "RemoveTokenStatus", new[] { typeof(string), typeof(string) });
 
-                if (_mGetTokenData == null) why.Add("TokenManager.GetTokenDataByTokenDataNameInDatabase(string)");
-                if (_mAddTokenStatus3 == null) why.Add("TokenManager.AddTokenStatus(MapTokenData,TokenStatusEffectData,bool)(3 参立即)");
-                if (_mAddTokenStatus == null) why.Add("TokenManager.AddTokenStatus(string,string)");
-                if (_mScheduleProgress == null) why.Add("TokenManager.ScheduleProgress(string,float)");
-                if (_tEffect == null) why.Add("TokenStatusEffectData 类型（EntityDataManager.TokenStatusEffectsData）");
-
+                
                 var helperT = DialogueInjector.ResolveTypeSimple("EntityHelper");
                 if (helperT != null)
                 {
@@ -1185,11 +1557,14 @@ namespace Oikonomia
                         _mApplyEntityUpdates = m; break;
                     }
                 }
-                if (_mApplyEntityUpdates == null) why.Add("EntityHelper.ApplyEntityUpdates(1 参数)");
 
+                
                 var euT = DialogueInjector.ResolveTypeSimple("EntityUpdate");
-                if (euT != null) _cEntityUpdate = euT.GetConstructor(new[] { typeof(string), typeof(string), typeof(string) });
-                if (_cEntityUpdate == null) why.Add("EntityUpdate(string,string,string)");
+                if (euT != null)
+                {
+                    _cEntityUpdate = euT.GetConstructor(new[] { typeof(string), typeof(string), typeof(string) });
+                    _entityUpdateSetters = FindEntityUpdateSetters(euT);
+                }
             }
             catch (Exception e)
             {
@@ -1199,21 +1574,71 @@ namespace Oikonomia
             }
 
             
-            if (_mIsTrue == null || _mGetTokenData == null)
+            var inv = new Mega2Core.Inventory();
+            inv.ArticyLuaHelper = DialogueInjector.ResolveTypeSimple("ArticyLuaHelper") != null;
+            inv.VeinsLuaHelper = DialogueInjector.ResolveTypeSimple("VeinsLuaHelper") != null;
+            inv.GetTokenDataByName = _mGetTokenData != null;
+            inv.TokenStatusEffectsData = _tEffect != null;
+            inv.AddTokenStatus3 = _mAddTokenStatus3 != null;
+            inv.AddTokenStatusImmediately = _mAddTokenStatusImmediate != null;
+            inv.OnStatusAdded = _mOnStatusAdded != null;
+            inv.ScheduleProgress = _mScheduleProgress != null;
+            inv.RemoveTokenStatusMap = _mRemoveTokenStatusMap != null;
+            inv.EntityUpdateCtor3 = _cEntityUpdate != null;
+            inv.EntityUpdateSetters = _entityUpdateSetters != null;
+            inv.ApplyEntityUpdates = _mApplyEntityUpdates != null;
+
+            _caps = Mega2Core.Resolve(inv);
+            var verdict = Mega2Core.Judge(_caps);
+
+            if (!inv.VeinsLuaHelper && !inv.ArticyLuaHelper) why.Add("Lua 助手（VeinsLuaHelper / ArticyLuaHelper 都不在）");
+            if (!inv.GetTokenDataByName) why.Add("TokenManager.GetTokenDataByTokenDataNameInDatabase(string)");
+            if (!inv.TokenStatusEffectsData) why.Add("TokenStatusEffectData 类型（EntityDataManager.TokenStatusEffectsData）");
+            if (_caps.WriteLegs == Mega2Core.Legs.None)
+                why.Add("三条写路都缺：AddTokenStatusImmediately(String,String) / OnStatusAdded(MapTokenData,TokenStatusEffectData,bool) / EntityHelper.ApplyEntityUpdates(List<EntityUpdate>)");
+            if (_caps.ScheduleProgress == false) why.Add("TokenManager.ScheduleProgress(string,float)（软缺口：进度条不会自己走）");
+
+            if (verdict == Mega2Core.Verdict.HardGap)
             {
                 _refBroken = true;
                 _refWhy = "硬缺口：" + string.Join("、", why.ToArray());
                 return;
             }
-            if (_mAddTokenStatus3 == null && _mAddTokenStatusImmediate == null && _mApplyEntityUpdates == null)
-            {
-                _refBroken = true;
-                _refWhy = "三条写路都缺：" + string.Join("、", why.ToArray());
-                return;
-            }
             _refWhy = why.Count == 0 ? "" : ("软缺口（可降级）：" + string.Join("、", why.ToArray()));
             _refReady = true;
             if (_refWhy.Length > 0 && _log != null) Info("[OI][mega2][ref] " + _refWhy);
+            Info("[OI][mega2][ref] ★ 4.0.0 写路选择：" + LegsText(_caps));
+        }
+
+        
+
+
+
+        private static PropertyInfo[] FindEntityUpdateSetters(Type euT)
+        {
+            try
+            {
+                var a = euT.GetProperty("nameInDatabase", BindingFlags.Public | BindingFlags.Instance);
+                var b = euT.GetProperty("fieldName", BindingFlags.Public | BindingFlags.Instance);
+                var c = euT.GetProperty("fieldValue", BindingFlags.Public | BindingFlags.Instance);
+                if (a == null || b == null || c == null) return null;
+                if (!a.CanWrite || !b.CanWrite || !c.CanWrite) return null;
+                return new[] { a, b, c };
+            }
+            catch { return null; }
+        }
+
+        
+        private static string LegsText(Mega2Core.Capabilities c)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("legs=").Append(c.WriteLegs.ToString()).Append(" primary=").Append(c.PrimaryLeg.ToString());
+            sb.Append(" flags=").Append(c.FlagsReadable ? "✓" : "✘");
+            sb.Append(" tokenData=").Append(c.TokenDataReadable ? "✓" : "✘");
+            sb.Append(" effectTable=").Append(c.EffectTable ? "✓" : "✘");
+            sb.Append(" schedule=").Append(c.ScheduleProgress ? "✓" : "✘");
+            sb.Append(" remove=").Append(c.RemoveStatus ? "✓" : "✘");
+            return sb.ToString();
         }
 
         private static MethodInfo FindStatic(Type t, string name, int argc, Type arg0)
@@ -1257,21 +1682,36 @@ namespace Oikonomia
         
 
         
-        private static bool LuaIsTrue(string key)
+
+
+
+
+
+
+
+
+
+        private static Mega2Core.Tri FlagValue(string key)
         {
             try
             {
-                if (_mIsTrue == null) return false;
-                object v = _mIsTrue.Invoke(null, new object[] { key });
-                if (v is bool) return (bool)v;
-                return false;
+                bool v; string how;
+                if (ArticyVars.TryReadBool(key, out v, out how))
+                    return v ? Mega2Core.Tri.True : Mega2Core.Tri.False;
+                NoteOnce("istrue_" + key, "[OI][mega2] ⚠ 旗读不到（判定作废项，**不等于旗为假**）：" + key
+                    + "｜原因=" + Short(how));
+                return Mega2Core.Tri.Unknown;
             }
             catch (Exception e)
             {
-                NoteOnce("istrue_" + key, "[OI][mega2] ⚠ IsTrue(" + key + ") 抛异常：" + Short(Innermost(e)) + " ⇒ 当假处理");
-                return false;
+                NoteOnce("istruex_" + key, "[OI][mega2] ⚠ 读旗抛异常（当读不到处理）：" + key
+                    + " — " + Short(Innermost(e)));
+                return Mega2Core.Tri.Unknown;
             }
         }
+
+        
+        private static bool LuaIsTrue(string key) { return FlagValue(key) == Mega2Core.Tri.True; }
 
         
         private static object FindSceneComponent(Type t)
@@ -1300,18 +1740,112 @@ namespace Oikonomia
             return null;
         }
 
-        private static int PatchEntry(Harmony harmony, Type type, string methodName, bool isPost,
-                                      Action<PatchContext> body, int prio, string label, ref int miss)
+        
+
+
+
+
+
+
+
+
+
+        private static MethodInfo PickBySignature(Type type, string methodName, int[] arities,
+                                                  string label, out string selWhy)
+        {
+            selWhy = "";
+            var cands = new List<MethodInfo>();
+            foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic
+                                              | BindingFlags.Instance | BindingFlags.Static))
+            {
+                if (m == null || m.Name != methodName) continue;
+                cands.Add(m);
+            }
+            int[] counts = new int[cands.Count];
+            for (int i = 0; i < cands.Count; i++) counts[i] = cands[i].GetParameters().Length;
+
+            string coreWhy;
+            int pick = Mega2Core.PickCandidate(counts, arities, out coreWhy);
+
+            
+            if (cands.Count > 1)
+                Warn("[OI][mega2][install] ⚠ " + label + " 有 " + cands.Count + " 个同名重载 ⇒ 改按签名选："
+                     + CandsBrief(cands));
+
+            if (pick == Mega2Core.PickNoCandidate)
+            {
+                selWhy = coreWhy;
+                return null;
+            }
+            if (pick == Mega2Core.PickAmbiguous)
+            {
+                selWhy = coreWhy + "（候选：" + CandsBrief(cands) + (arities == null ? "" : "｜期望参数个数 [" + JoinInts(arities) + "]") + "）";
+                return null;
+            }
+            
+            if (coreWhy.Length > 0)
+                Warn("[OI][mega2][install] ⚠ " + label + "：" + coreWhy + "（" + SigOf(cands[pick]) + "）");
+            if (cands.Count > 1)
+                selWhy = coreWhy + "（" + SigOf(cands[pick]) + "）";
+            return cands[pick];
+        }
+
+        private static string SigOf(MethodInfo m)
         {
             try
             {
-                MethodInfo target = null;
-                foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static))
+                var ps = m.GetParameters();
+                var sb = new System.Text.StringBuilder();
+                sb.Append(m.Name).Append('(');
+                for (int i = 0; i < ps.Length; i++)
                 {
-                    if (m == null || m.Name != methodName) continue;
-                    target = m; break;   
+                    if (i > 0) sb.Append(", ");
+                    sb.Append(ps[i].ParameterType.Name);
                 }
-                if (target == null) { miss++; Err("[OI][mega2][install] ✘ 找不到 " + label + " ⇒ 该挂点缺失"); return 1; }
+                sb.Append(')');
+                return sb.ToString();
+            }
+            catch { return m == null ? "?" : m.Name; }
+        }
+
+        private static string CandsBrief(List<MethodInfo> ms)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < ms.Count; i++)
+            {
+                if (i > 0) sb.Append(" ／ ");
+                sb.Append(SigOf(ms[i]));
+            }
+            return sb.ToString();
+        }
+
+        private static string JoinInts(int[] a)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (i > 0) sb.Append('/');
+                sb.Append(a[i].ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            return sb.ToString();
+        }
+
+        private static int PatchEntry(Harmony harmony, Type type, string methodName, bool isPost,
+                                      Action<PatchContext> body, int prio, string label, ref int miss,
+                                      int[] arities = null)
+        {
+            try
+            {
+                string selWhy;
+                MethodInfo target = PickBySignature(type, methodName, arities, label, out selWhy);
+                if (target == null)
+                {
+                    miss++;
+                    Err("[OI][mega2][install] ✘ 找不到 " + label + " ⇒ 该挂点缺失（" + selWhy + "）");
+                    return 1;
+                }
+                if (selWhy.Length > 0)
+                    Info("[OI][mega2][install] ✓ " + label + " 目标已按签名确定：" + selWhy);
 
                 if (body == null) { miss++; Err("[OI][mega2][install] ✘ 补丁体为空 " + label + " ⇒ 该挂点缺失"); return 1; }
 
@@ -1359,18 +1893,90 @@ namespace Oikonomia
             return sb.ToString();
         }
 
-        private static string FlagsBrief(bool[] on)
+        private static string FlagsBrief(Mega2Core.Tri[] on)
         {
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < Buildings.Length; i++)
             {
                 if (i > 0) sb.Append(' ');
-                sb.Append(Buildings[i].Name).Append('=').Append(on[i] ? "true" : "false");
+                sb.Append(Buildings[i].Name).Append('=')
+                  .Append(on[i] == Mega2Core.Tri.True ? "true"
+                        : on[i] == Mega2Core.Tri.False ? "false" : "★读不到");
             }
             return sb.ToString();
         }
 
         private static string Yes(MethodBase m) { return m == null ? "✘" : "✓"; }
+
+        private static string SafeAsmName(Type t)
+        {
+            try { return t.Assembly.GetName().Name; } catch { return "?"; }
+        }
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+
+
+
+        internal static void AnnounceToPlayer(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            if (string.Equals(_announcedKey, line, StringComparison.Ordinal)) return;
+            try
+            {
+                var panelsT = DialogueInjector.ResolveTypeSimple("Panels");
+                if (panelsT == null) { NoteOnce("ann_nopanel", "[OI][mega2][ui] ⚠ 找不到 Panels 类型 ⇒ 玩家通知发不出（只留日志）"); return; }
+                object panels = Reflect.Static(panelsT, "Instance", "instance");
+                if (panels == null) { NoteOnce("ann_noinst", "[OI][mega2][ui] ⚠ Panels.Instance 为 null ⇒ 玩家通知发不出（只留日志）"); return; }
+
+                object np = Reflect.Prop(panels, "NotificationPanel");
+                if (np == null) { NoteOnce("ann_nonp", "[OI][mega2][ui] ⚠ Panels.Instance.NotificationPanel 为 null ⇒ 玩家通知发不出（只留日志）"); return; }
+
+                
+                Type ndT = null;
+                try
+                {
+                    var nt = np.GetType();
+                    foreach (var cand in nt.GetNestedTypes(BindingFlags.Public)) { if (cand.Name == "NotificationData") { ndT = cand; break; } }
+                }
+                catch { ndT = null; }
+                if (ndT == null) { NoteOnce("ann_nodata", "[OI][mega2][ui] ⚠ 找不到 NotificationPanel.NotificationData ⇒ 玩家通知发不出（只留日志）"); return; }
+
+                object nd = Activator.CreateInstance(ndT);
+                if (nd == null) { NoteOnce("ann_nowrap", "[OI][mega2][ui] ⚠ 造不出 NotificationData 实例 ⇒ 玩家通知发不出（只留日志）"); return; }
+                Reflect.SetPropOrField(nd, "title", "第二巨构");
+                Reflect.SetPropOrField(nd, "subtitle", line);
+
+                var show = np.GetType().GetMethod("ShowNotification", BindingFlags.Public | BindingFlags.Instance,
+                                                  null, new[] { ndT }, null);
+                if (show == null) { NoteOnce("ann_nomethod", "[OI][mega2][ui] ⚠ NotificationPanel 没有 ShowNotification(NotificationData) ⇒ 玩家通知发不出（只留日志）"); return; }
+                show.Invoke(np, new[] { nd });
+                _announcedKey = line;
+                Info("[OI][mega2][ui] ✓ 已向玩家弹出多选结果一行");
+            }
+            catch (Exception e)
+            {
+                NoteOnce("ann_ex", "[OI][mega2][ui] ⚠ 玩家通知抛异常（已吞，不影响存档）：" + Short(Innermost(e)));
+            }
+        }
 
         private static Exception Innermost(Exception e)
         {
@@ -1402,6 +2008,18 @@ namespace Oikonomia
             }
             catch { }
             Info(msg);
+        }
+
+        
+        private static void WarnOnce(string key, string msg)
+        {
+            try
+            {
+                if (_onceKeys.Contains(key)) return;
+                _onceKeys.Add(key);
+            }
+            catch { }
+            Warn(msg);
         }
 
         private static void Info(string s) { try { if (_log != null) _log.LogInfo(s); } catch { } }

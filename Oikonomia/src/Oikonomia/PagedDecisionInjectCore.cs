@@ -129,6 +129,9 @@ namespace Oikonomia
         
         internal const string TagPanel = "pagedpanel";
         internal const string TagPage = "pagedpage";
+        
+
+        internal const string TagOption = "pagedoption";
 
         
         internal static string PanelName { get { return PagedDecisionContent.PanelName; } }

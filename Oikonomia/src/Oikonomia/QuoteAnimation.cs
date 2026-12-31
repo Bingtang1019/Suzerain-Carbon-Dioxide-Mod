@@ -10,7 +10,13 @@ namespace Oikonomia
         Typewriter = 0,       
         Subtle = 1,     
         Electric = 2,   
-        Crt = 3         
+        Crt = 3,
+        
+        
+        LedgerReveal = 4,   
+        VaultLock = 5,      
+        TickerSlip = 6,     
+        AuditPulse = 7      
     }
 
     internal static class QuoteAnimation
@@ -19,6 +25,42 @@ namespace Oikonomia
         {
             QuoteEffect.Typewriter, QuoteEffect.Subtle, QuoteEffect.Electric, QuoteEffect.Crt
         };
+
+        
+        internal static readonly QuoteEffect[] WealthAll =
+        {
+            QuoteEffect.LedgerReveal, QuoteEffect.VaultLock, QuoteEffect.TickerSlip, QuoteEffect.AuditPulse
+        };
+
+        
+
+
+
+
+
+
+
+        private static readonly QuoteEffect[,] WealthCellEffects =
+        {
+            
+            { QuoteEffect.AuditPulse, QuoteEffect.TickerSlip, QuoteEffect.LedgerReveal,     QuoteEffect.TickerSlip },  
+            { QuoteEffect.AuditPulse, QuoteEffect.TickerSlip, QuoteEffect.LedgerReveal,     QuoteEffect.TickerSlip },  
+            { QuoteEffect.AuditPulse, QuoteEffect.TickerSlip, QuoteEffect.LedgerReveal,     QuoteEffect.TickerSlip },  
+            { QuoteEffect.AuditPulse, QuoteEffect.TickerSlip, QuoteEffect.VaultLock,        QuoteEffect.TickerSlip }   
+        };
+
+        
+        internal static QuoteEffect ForWealthCell(int xIndex, int yIndex)
+        {
+            return WealthCellEffects[(xIndex % 4 + 4) % 4, (yIndex % 4 + 4) % 4];
+        }
+
+        
+        internal static bool IsWealthEffect(QuoteEffect effect)
+        {
+            return effect == QuoteEffect.LedgerReveal || effect == QuoteEffect.VaultLock
+                || effect == QuoteEffect.TickerSlip || effect == QuoteEffect.AuditPulse;
+        }
 
         private static readonly char[] GlitchChars = { '▓', '▒', '░', '█', '＃' };
         private static readonly char[] PixelChars = { '░', '▒', '▓', '█' };
@@ -51,6 +93,11 @@ namespace Oikonomia
                 case QuoteEffect.Subtle: return "Subtle";
                 case QuoteEffect.Electric: return "Electric";
                 case QuoteEffect.Crt: return "Crt";
+                
+                case QuoteEffect.LedgerReveal: return "LedgerReveal";
+                case QuoteEffect.VaultLock: return "VaultLock";
+                case QuoteEffect.TickerSlip: return "TickerSlip";
+                case QuoteEffect.AuditPulse: return "AuditPulse";
                 default: return "Typewriter";
             }
         }
@@ -97,8 +144,54 @@ namespace Oikonomia
                 case QuoteEffect.Subtle: return 9;
                 case QuoteEffect.Electric: return 11;
                 case QuoteEffect.Crt: return 64; 
+                
+                case QuoteEffect.LedgerReveal: return 24;   
+                case QuoteEffect.VaultLock: return 30;      
+                case QuoteEffect.TickerSlip: return 10;     
+                case QuoteEffect.AuditPulse: return 48;     
                 default: return 20;
             }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static int FrameForStep(QuoteEffect effect, int step, int total)
+        {
+            if (step <= 0) return 0;
+            if (total <= 1) return total;
+            if (total <= BodyStepCount) return Math.Min(step, total);      
+            if (effect == QuoteEffect.Crt) return Math.Min(step, total);   
+            if (step >= BodyStepCount) return total;                       
+            int f = (int)Math.Round(step * (double)total / BodyStepCount);
+            if (f < 1) f = 1;
+            if (f > total) f = total;
+            return f;
+        }
+
+        
+        internal static bool IsClosingStep(QuoteEffect effect, int step, int total)
+        {
+            return FrameForStep(effect, step, total) >= total;
         }
 
         
@@ -125,22 +218,35 @@ namespace Oikonomia
             sb.Append(QuoteOpen);
             for (int i = 0; i < lines.Length; i++)
             {
-                sb.Append("<align=center>");
+                
+                
+                bool attrib = IsAttributionLine(lines[i]);
+                sb.Append(attrib ? "<align=right>" : "<align=center>");
                 sb.Append(lines[i]);
-                double acc = VisibleWidth(lines[i]);
-                int pad = 0;
-                while (acc + 0.999 < width) { pad++; acc += 1.0; }
-                if (pad > 0)
+                if (!attrib)
                 {
-                    sb.Append(AlphaOff);
-                    for (int k = 0; k < pad; k++) sb.Append(PadGlyph);
-                    sb.Append(AlphaOn);
+                    double acc = VisibleWidth(lines[i]);
+                    int pad = 0;
+                    while (acc + 0.999 < width) { pad++; acc += 1.0; }
+                    if (pad > 0)
+                    {
+                        sb.Append(AlphaOff);
+                        for (int k = 0; k < pad; k++) sb.Append(PadGlyph);
+                        sb.Append(AlphaOn);
+                    }
                 }
                 sb.Append("</align>");
                 if (i < lines.Length - 1) sb.Append((char)10);
             }
             sb.Append(QuoteClose);
             return sb.ToString();
+        }
+
+        
+        internal static bool IsAttributionLine(string line)
+        {
+            string s = (line ?? "").TrimStart();
+            return s.StartsWith("——", StringComparison.Ordinal);
         }
 
         internal static string StyledBlock(string text) { return StyledBlock(text, text); }
@@ -393,11 +499,103 @@ namespace Oikonomia
                 case QuoteEffect.Crt:
                     body = CrtBody(quote, frame);
                     break;
+                
+                case QuoteEffect.LedgerReveal:
+                    body = LedgerRevealBody(quote, frame, total);
+                    break;
+                case QuoteEffect.VaultLock:
+                    body = VaultLockBody(quote, frame, total);
+                    break;
+                case QuoteEffect.TickerSlip:
+                    body = TickerSlipBody(quote, frame, total);
+                    break;
+                case QuoteEffect.AuditPulse:
+                    body = AuditPulseBody(quote, frame, total);
+                    break;
                 default:
                     body = source;
                     break;
             }
             return StyledBlock(body, quote);
+        }
+
+        
+        
+        
+        
+        
+
+        private static readonly char[] ClauseSeps = { '，', ',', '、', '；', ';', '。', '！', '？', '!', '?' };
+
+        
+        internal static int ClauseCount(string quote)
+        {
+            if (string.IsNullOrEmpty(quote)) return 1;
+            int n = 1;
+            for (int i = 0; i < quote.Length; i++)
+                if (Array.IndexOf(ClauseSeps, quote[i]) >= 0) n++;
+            return n;
+        }
+
+        
+        internal static string FirstClauses(string quote, int k)
+        {
+            if (string.IsNullOrEmpty(quote)) return "";
+            if (k <= 0) return "";
+            int n = 1;
+            for (int i = 0; i < quote.Length; i++)
+            {
+                if (Array.IndexOf(ClauseSeps, quote[i]) >= 0)
+                {
+                    if (n >= k) return quote.Substring(0, i + 1);
+                    n++;
+                }
+            }
+            return quote;
+        }
+
+        
+        private static string LedgerRevealBody(string quote, int frame, int total)
+        {
+            if (string.IsNullOrEmpty(quote)) return quote;
+            if (total <= 1 || frame >= total) return quote;
+            int clauses = ClauseCount(quote);
+            int shown = (int)Math.Ceiling(clauses * (double)frame / total);
+            if (shown < 1) shown = 1;
+            string part = FirstClauses(quote, shown);
+            int a = 255 - (int)(80 * ((double)frame / total));   
+            if (a < 140) a = 140;
+            return "<alpha=#" + a.ToString("X2") + ">" + part + "<alpha=#FF>";
+        }
+
+        
+        private static string VaultLockBody(string quote, int frame, int total)
+        {
+            if (string.IsNullOrEmpty(quote)) return quote;
+            int a = 240;
+            return "<align=center><alpha=#" + a.ToString("X2") + ">" + quote + "<alpha=#FF></align>";
+        }
+
+        
+        private static string TickerSlipBody(string quote, int frame, int total)
+        {
+            if (string.IsNullOrEmpty(quote)) return quote;
+            int k = quote.Length >= 3 ? 3 : quote.Length;
+            string head = quote.Substring(0, k);
+            string rest = quote.Substring(k);
+            int pulse = (int)(Math.Abs(Math.Sin(frame * Math.PI / 5.0)) * 90.0);
+            int a = 255 - pulse; if (a < 120) a = 120;
+            return "<alpha=#" + a.ToString("X2") + ">" + head + "<alpha=#FF>" + rest;
+        }
+
+        
+        private static string AuditPulseBody(string quote, int frame, int total)
+        {
+            if (string.IsNullOrEmpty(quote)) return quote;
+            double w = Math.Sin(frame * Math.PI / 12.0);          
+            int a = 150 + (int)(90.0 * (0.5 + 0.5 * w));
+            if (a < 90) a = 90; if (a > 255) a = 255;
+            return "<alpha=#" + a.ToString("X2") + ">" + quote + "<alpha=#FF>";
         }
 
         private static string TypewriterBody(string quote, int frame, int total)

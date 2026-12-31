@@ -38,7 +38,22 @@ namespace Oikonomia
             try
             {
                 if (_isTrue == null) return false;
-                var r = _isTrue.Invoke(null, new object[] { cond });
+                
+                
+                
+                
+                
+                object r; string why;
+                if (!ArticyVars.TryInvokeLua("IsTrue", new object[] { cond }, out r, out why))
+                {
+                    if (_isTrueErrLogged < 20)
+                    {
+                        _isTrueErrLogged++;
+                        _log.LogWarning("[OI][lua] IsTrue 未成 cond=" + (cond ?? "（null）")
+                            + " why=" + why);
+                    }
+                    return false;
+                }
                 return r is bool b && b;
             }
             catch (Exception e)
@@ -59,9 +74,24 @@ namespace Oikonomia
         {
             try
             {
-                if (_runInstant == null) return false;
-                _runInstant.Invoke(null, new object[] { instruction });
-                return true;
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                object rr; string why;
+                if (ArticyVars.TryInvokeLua("RunInstant", new object[] { instruction }, out rr, out why))
+                    return true;
+                _runInstantMissingLogged++;
+                if (_runInstantMissingLogged <= 3)
+                    _log.LogWarning("[OI][economy] 指令未成：" + instruction + " → " + why
+                        + "（本条只打前 3 次）");
+                return false;
             }
             catch (Exception e)
             {
@@ -69,6 +99,7 @@ namespace Oikonomia
                 return false;
             }
         }
+        private static int _runInstantMissingLogged;
         
         private static void RecalcIndicator()
         {

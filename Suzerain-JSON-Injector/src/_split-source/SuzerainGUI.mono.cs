@@ -49,7 +49,7 @@ namespace SuzerainTrainer
             {
                 
                 
-                string snapPath = args.Length >= 2 ? args[1] : "self_snap.bmp";
+                string snapPath = args.Length >= 2 ? args[1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Suzerain修改器", "self_snap.bmp");
                 int snapTab = -1;
                 if (args.Length >= 3) int.TryParse(args[2], out snapTab);
                 int snapDelay = 2500;
@@ -62,7 +62,7 @@ namespace SuzerainTrainer
                     st.Stop();
                     try
                     {
-                        try { File.WriteAllText("snap_log.txt", sf.DumpStats()); } catch { }
+                        try { File.WriteAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Suzerain修改器", "snap_log.txt"), sf.DumpStats()); } catch { }
                         sf.Activate(); sf.BringToFront(); sf.Refresh();
                         System.Windows.Forms.Application.DoEvents();
                         System.Threading.Thread.Sleep(200);

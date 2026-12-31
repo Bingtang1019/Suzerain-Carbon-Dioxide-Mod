@@ -46,8 +46,7 @@ namespace Oikonomia
 
 
 
-
-        public static string LastReadError { get; private set; }
+        public static string LastReadError { get { return _ov.ReadError ?? ""; } }
 
         
 
@@ -66,35 +65,80 @@ namespace Oikonomia
         
 
         
-        public static string LastOutcome { get; private set; }
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
 
         
-        public static bool HasOverride { get; private set; }
-        public static bool? OvEnabled { get; private set; }
-        public static int? OvMaxDecrees { get; private set; }
-        public static bool? OvHideCounter { get; private set; }
-        public static bool? OvHideSubtitle { get; private set; }
+        internal const string SourceFile = "file";
         
-        public static bool? OvEconomyEnabled { get; private set; }
-        public static int? OvDangerDelta { get; private set; }
-        public static int? OvUnstableDelta { get; private set; }
-        public static int? OvStableDelta { get; private set; }
-        public static int? OvGrowingDelta { get; private set; }
-        public static int? OvVeryGoodDelta { get; private set; }
-        public static int? OvRegionStepDelta { get; private set; }
-        public static int? OvTaxEfficientDelta { get; private set; }
-        public static int? OvTaxAvoidanceDelta { get; private set; }
-        public static int? OvTaxEvasionDelta { get; private set; }
-        public static int? OvLimitBase { get; private set; }   
-        public static bool? OvDynamicLimit { get; private set; }   
-        public static int? OvGrowthBonus { get; private set; }
-        public static int? OvTourismGoodDelta { get; private set; }
-        public static int? OvTourismAverageDelta { get; private set; }
-        public static int? OvTourismBadDelta { get; private set; }
-        public static int? OvTradeIncreasedDelta { get; private set; }
-        public static int? OvTradeRecoveredDelta { get; private set; }
-        public static int? OvTradeDecreasedDelta { get; private set; }
-        public static int? OvTradeDealBonus { get; private set; }
+        internal const string SourcePipe = "pipe";
+
+        
+        private sealed class OvState
+        {
+            internal string Source = "";
+            internal string Outcome;          
+            internal string ReadError = "";
+            internal bool Has;
+            internal bool? Enabled, HidePageCounter, HideSubtitle, EconomyEnabled, DynamicLimit;
+            internal int? MaxDecrees;
+            internal int? DangerDelta, UnstableDelta, StableDelta, GrowingDelta, VeryGoodDelta;
+            internal int? RegionStepDelta, TaxEfficientDelta, TaxAvoidanceDelta, TaxEvasionDelta;
+            internal int? LimitBase, GrowthBonus;
+            internal int? TourismGoodDelta, TourismAverageDelta, TourismBadDelta;
+            internal int? TradeIncreasedDelta, TradeRecoveredDelta, TradeDecreasedDelta, TradeDealBonus;
+
+            
+            internal static readonly OvState Empty = new OvState();
+        }
+
+        
+        private static volatile OvState _ov = OvState.Empty;
+
+        
+        public static string LastOutcome { get { return _ov.Outcome; } }
+
+        
+        public static string OverrideSource { get { return _ov.Source ?? ""; } }
+
+        
+        public static bool HasOverride { get { return _ov.Has; } }
+        public static bool? OvEnabled { get { return _ov.Enabled; } }
+        public static int? OvMaxDecrees { get { return _ov.MaxDecrees; } }
+        public static bool? OvHideCounter { get { return _ov.HidePageCounter; } }
+        public static bool? OvHideSubtitle { get { return _ov.HideSubtitle; } }
+        
+        public static bool? OvEconomyEnabled { get { return _ov.EconomyEnabled; } }
+        public static int? OvDangerDelta { get { return _ov.DangerDelta; } }
+        public static int? OvUnstableDelta { get { return _ov.UnstableDelta; } }
+        public static int? OvStableDelta { get { return _ov.StableDelta; } }
+        public static int? OvGrowingDelta { get { return _ov.GrowingDelta; } }
+        public static int? OvVeryGoodDelta { get { return _ov.VeryGoodDelta; } }
+        public static int? OvRegionStepDelta { get { return _ov.RegionStepDelta; } }
+        public static int? OvTaxEfficientDelta { get { return _ov.TaxEfficientDelta; } }
+        public static int? OvTaxAvoidanceDelta { get { return _ov.TaxAvoidanceDelta; } }
+        public static int? OvTaxEvasionDelta { get { return _ov.TaxEvasionDelta; } }
+        public static int? OvLimitBase { get { return _ov.LimitBase; } }   
+        public static bool? OvDynamicLimit { get { return _ov.DynamicLimit; } }   
+        public static int? OvGrowthBonus { get { return _ov.GrowthBonus; } }
+        public static int? OvTourismGoodDelta { get { return _ov.TourismGoodDelta; } }
+        public static int? OvTourismAverageDelta { get { return _ov.TourismAverageDelta; } }
+        public static int? OvTourismBadDelta { get { return _ov.TourismBadDelta; } }
+        public static int? OvTradeIncreasedDelta { get { return _ov.TradeIncreasedDelta; } }
+        public static int? OvTradeRecoveredDelta { get { return _ov.TradeRecoveredDelta; } }
+        public static int? OvTradeDecreasedDelta { get { return _ov.TradeDecreasedDelta; } }
+        public static int? OvTradeDealBonus { get { return _ov.TradeDealBonus; } }
 
         public static void Stop()
         {
@@ -105,7 +149,7 @@ namespace Oikonomia
         public static void Init(ManualLogSource log)
         {
             _log = log;
-            LastReadError = "";
+            _ov = OvState.Empty;          
             LastWriteError = "";
             try
             {
@@ -120,7 +164,7 @@ namespace Oikonomia
             }
             catch (Exception e)
             {
-                LastReadError = e.Message;
+                _ov = new OvState { Outcome = BridgeOutcome.ReadFailed, ReadError = e.Message ?? "" };
                 try { _log.LogWarning("[OI][bridge] 初始化失败（不影响模组本体）：" + e.Message); } catch { }
             }
         }
@@ -152,126 +196,135 @@ namespace Oikonomia
 
 
 
+
+
         private static bool ReadOverride()
         {
             
-            var prevOutcome = LastOutcome;
+            var prev = _ov;
             var prevRaw = _lastRaw;
-            var prevHasOverride = HasOverride;
 
             try
             {
                 if (!File.Exists(OverridePath))
                 {
                     _lastRaw = null;
-                    ResetOverrideFields();
-                    LastOutcome = BridgeOutcome.Absent;
-                    goto done;
+                    
+                    if (string.Equals(prev.Source, SourcePipe, StringComparison.Ordinal)) return false;
+
+                    var absent = new OvState { Outcome = BridgeOutcome.Absent };
+                    _ov = absent;                              
+                    return !string.Equals(prev.Outcome, absent.Outcome, StringComparison.Ordinal) || prev.Has;
                 }
                 var raw = File.ReadAllText(OverridePath, Encoding.UTF8);
                 _lastRaw = raw;
-                ApplyOverrideJson(raw);
+                ApplyOverrideJson(raw, SourceFile);
+                var now = _ov;
+                return !string.Equals(prev.Outcome, now.Outcome, StringComparison.Ordinal)
+                    || _lastRaw != prevRaw
+                    || prev.Has != now.Has
+                    || !string.Equals(prev.Source, now.Source, StringComparison.Ordinal);
             }
             catch (Exception ex)
             {
-                LastReadError = ex.Message;
-                HasOverride = false;
-                LastOutcome = BridgeOutcome.ReadFailed;
                 _lastRaw = null;   
+                _ov = new OvState
+                {
+                    Outcome = BridgeOutcome.ReadFailed,
+                    ReadError = ex.Message ?? ""
+                };
+                return true;       
             }
-
-        done:
-            
-            return LastOutcome != prevOutcome || _lastRaw != prevRaw || HasOverride != prevHasOverride;
         }
 
         
 
 
 
+
+
         internal static void ApplyOverrideJson(string raw)
         {
-            ResetOverrideFields();
-            LastReadError = "";
-            LastOutcome = BridgeOutcome.Applied;
+            ApplyOverrideJson(raw, SourceFile);
+        }
+
+        
+
+
+
+
+
+        internal static void ApplyOverrideJson(string raw, string source)
+        {
+            var s = new OvState { Source = source ?? "" };
 
             
             var ver = ReadInt(raw, "apiVersion", ApiVersion);
             if (ver > ApiVersion)
             {
-                LastOutcome = BridgeOutcome.VersionUnsupported;
+                s.Outcome = BridgeOutcome.VersionUnsupported;   
+                _ov = s;
                 _log.LogWarning("[OI][bridge] override 的 apiVersion=" + ver + " 高于本模组支持的 " + ApiVersion + "，已忽略。");
                 return;
             }
 
-            HasOverride = true;
+            s.Has = true;
             var e = ReadBool(raw, "enabled", true);
-            if (e.HasValue) OvEnabled = e.Value;
+            if (e.HasValue) s.Enabled = e.Value;
             var m = ReadInt(raw, "maxDecrees", 0);
-            if (m > 0) OvMaxDecrees = m;
+            if (m > 0) s.MaxDecrees = m;
             var hc = ReadBool(raw, "hidePageCounter", false);
-            if (hc.HasValue) OvHideCounter = hc.Value;
+            if (hc.HasValue) s.HidePageCounter = hc.Value;
             var hs = ReadBool(raw, "hideSubtitle", false);
-            if (hs.HasValue) OvHideSubtitle = hs.Value;
+            if (hs.HasValue) s.HideSubtitle = hs.Value;
 
             
             var ee = ReadBool(raw, "economyEnabled", false);
-            if (ee.HasValue) OvEconomyEnabled = ee.Value;
-            OvDangerDelta = ReadNullableInt(raw, "dangerDelta");
-            OvUnstableDelta = ReadNullableInt(raw, "unstableDelta");
-            OvStableDelta = ReadNullableInt(raw, "stableDelta");
-            OvGrowingDelta = ReadNullableInt(raw, "growingDelta");
-            OvVeryGoodDelta = ReadNullableInt(raw, "veryGoodDelta");
-            OvRegionStepDelta = ReadNullableInt(raw, "regionStepDelta");
-            OvTaxEfficientDelta = ReadNullableInt(raw, "taxEfficientDelta");
-            OvTaxAvoidanceDelta = ReadNullableInt(raw, "taxAvoidanceDelta");
-            OvTaxEvasionDelta = ReadNullableInt(raw, "taxEvasionDelta");
-            OvLimitBase = ReadNullableInt(raw, "limitBase");
-            OvDynamicLimit = ReadBool(raw, "dynamicLimit", false);
-            OvGrowthBonus = ReadNullableInt(raw, "growthBonus");
-            OvTourismGoodDelta = ReadNullableInt(raw, "tourismGoodDelta");
-            OvTourismAverageDelta = ReadNullableInt(raw, "tourismAverageDelta");
-            OvTourismBadDelta = ReadNullableInt(raw, "tourismBadDelta");
-            OvTradeIncreasedDelta = ReadNullableInt(raw, "tradeIncreasedDelta");
-            OvTradeRecoveredDelta = ReadNullableInt(raw, "tradeRecoveredDelta");
-            OvTradeDecreasedDelta = ReadNullableInt(raw, "tradeDecreasedDelta");
-            OvTradeDealBonus = ReadNullableInt(raw, "tradeDealBonus");
-        }
+            if (ee.HasValue) s.EconomyEnabled = ee.Value;
+            s.DangerDelta = ReadNullableInt(raw, "dangerDelta");
+            s.UnstableDelta = ReadNullableInt(raw, "unstableDelta");
+            s.StableDelta = ReadNullableInt(raw, "stableDelta");
+            s.GrowingDelta = ReadNullableInt(raw, "growingDelta");
+            s.VeryGoodDelta = ReadNullableInt(raw, "veryGoodDelta");
+            s.RegionStepDelta = ReadNullableInt(raw, "regionStepDelta");
+            s.TaxEfficientDelta = ReadNullableInt(raw, "taxEfficientDelta");
+            s.TaxAvoidanceDelta = ReadNullableInt(raw, "taxAvoidanceDelta");
+            s.TaxEvasionDelta = ReadNullableInt(raw, "taxEvasionDelta");
+            s.LimitBase = ReadNullableInt(raw, "limitBase");
+            s.DynamicLimit = ReadBool(raw, "dynamicLimit", false);
+            s.GrowthBonus = ReadNullableInt(raw, "growthBonus");
+            s.TourismGoodDelta = ReadNullableInt(raw, "tourismGoodDelta");
+            s.TourismAverageDelta = ReadNullableInt(raw, "tourismAverageDelta");
+            s.TourismBadDelta = ReadNullableInt(raw, "tourismBadDelta");
+            s.TradeIncreasedDelta = ReadNullableInt(raw, "tradeIncreasedDelta");
+            s.TradeRecoveredDelta = ReadNullableInt(raw, "tradeRecoveredDelta");
+            s.TradeDecreasedDelta = ReadNullableInt(raw, "tradeDecreasedDelta");
+            s.TradeDealBonus = ReadNullableInt(raw, "tradeDealBonus");
 
-        private static void ResetOverrideFields()
-        {
-            HasOverride = false;
-            OvEnabled = null;
-            OvMaxDecrees = null;
-            OvHideCounter = null;
-            OvHideSubtitle = null;
-            OvEconomyEnabled = null; OvDangerDelta = null; OvUnstableDelta = null; OvStableDelta = null;
-            OvGrowingDelta = null; OvVeryGoodDelta = null; OvRegionStepDelta = null;
-            OvTaxEfficientDelta = null; OvTaxAvoidanceDelta = null; OvTaxEvasionDelta = null;
-            OvLimitBase = null; OvDynamicLimit = null; OvGrowthBonus = null;
-            OvTourismGoodDelta = null; OvTourismAverageDelta = null; OvTourismBadDelta = null;
-            OvTradeIncreasedDelta = null; OvTradeRecoveredDelta = null; OvTradeDecreasedDelta = null; OvTradeDealBonus = null;
+            s.Outcome = BridgeOutcome.Applied;
+            _ov = s;      
         }
 
         public static string DescribeOverride()
         {
-            if (!HasOverride)
+            var s = _ov;   
+            if (!s.Has)
             {
                 
-                var line = BridgeOutcome.Describe(LastOutcome, OverridePath, LastReadError);
+                var line = BridgeOutcome.Describe(s.Outcome, OverridePath, s.ReadError);
                 if (line != null) return line;
                 return "未发现 override 文件（路径：" + OverridePath + "），使用 cfg 配置。";
             }
-            return "已应用修改器设置：Enabled=" + (OvEnabled.HasValue ? OvEnabled.Value.ToString() : "(cfg)")
-                + ", MaxDecrees=" + (OvMaxDecrees.HasValue ? OvMaxDecrees.Value.ToString() : "(cfg)")
-                + ", HidePageCounter=" + (OvHideCounter.HasValue ? OvHideCounter.Value.ToString() : "(cfg)")
-                + ", HideSubtitle=" + (OvHideSubtitle.HasValue ? OvHideSubtitle.Value.ToString() : "(cfg)")
-                + " ｜ 经济=" + (OvEconomyEnabled.HasValue ? OvEconomyEnabled.Value.ToString() : "(cfg)")
-                + " ED[" + NullInt(OvDangerDelta) + "/" + NullInt(OvUnstableDelta) + "/" + NullInt(OvStableDelta)
-                + "/" + NullInt(OvGrowingDelta) + "/" + NullInt(OvVeryGoodDelta) + "]"
-                + " 地区步长=" + NullInt(OvRegionStepDelta)
-                + " 税务[" + NullInt(OvTaxEfficientDelta) + "/" + NullInt(OvTaxAvoidanceDelta) + "]"
-                + " 增长=" + NullInt(OvGrowthBonus);
+            return "已应用修改器设置（来源=" + (string.IsNullOrEmpty(s.Source) ? "?" : s.Source) + "）：Enabled=" + (s.Enabled.HasValue ? s.Enabled.Value.ToString() : "(cfg)")
+                + ", MaxDecrees=" + (s.MaxDecrees.HasValue ? s.MaxDecrees.Value.ToString() : "(cfg)")
+                + ", HidePageCounter=" + (s.HidePageCounter.HasValue ? s.HidePageCounter.Value.ToString() : "(cfg)")
+                + ", HideSubtitle=" + (s.HideSubtitle.HasValue ? s.HideSubtitle.Value.ToString() : "(cfg)")
+                + " ｜ 经济=" + (s.EconomyEnabled.HasValue ? s.EconomyEnabled.Value.ToString() : "(cfg)")
+                + " ED[" + NullInt(s.DangerDelta) + "/" + NullInt(s.UnstableDelta) + "/" + NullInt(s.StableDelta)
+                + "/" + NullInt(s.GrowingDelta) + "/" + NullInt(s.VeryGoodDelta) + "]"
+                + " 地区步长=" + NullInt(s.RegionStepDelta)
+                + " 税务[" + NullInt(s.TaxEfficientDelta) + "/" + NullInt(s.TaxAvoidanceDelta) + "]"
+                + " 增长=" + NullInt(s.GrowthBonus);
         }
 
         

@@ -14,14 +14,10 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <Compile Include="FakeDialogue.cs" />
     
-    <Compile Include="..\..\src\Oikonomia\DialogueInjector.cs" />
-    
-    <Compile Include="..\..\src\Oikonomia\T1FlowCore.cs" />
     <Compile Include="..\..\src\Oikonomia\C2SelectCore.cs" />
     
-    <Compile Include="..\..\src\Oikonomia\T1PersistGuardCore.cs" />
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" />
   </ItemGroup>
 
 </Project>

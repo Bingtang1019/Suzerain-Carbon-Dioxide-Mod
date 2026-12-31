@@ -49,6 +49,7 @@ if (-not (Test-Path $scanProj)) { Skip ('scanner project not found: ' + $scanPro
 $dotnet = $env:SUZERAIN_DOTNET
 if (-not $dotnet -or -not (Test-Path $dotnet)) {
     foreach ($c in @(
+        (Join-Path $env:USERPROFILE '.dotnet\dotnet.exe'),
         (Join-Path (Split-Path $repo -Parent) '.dotnet8\dotnet.exe')
     )) { if (Test-Path $c) { $dotnet = $c; break } }
 }

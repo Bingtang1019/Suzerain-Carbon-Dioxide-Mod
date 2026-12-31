@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VoteSliceTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="LegacyPreFix.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\VoteUiData.cs" Link="Sut\VoteUiData.cs" />
+    
+    <Compile Include="..\..\..\shared\ArticyVarNames.cs" Link="Sut\ArticyVarNames.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" Link="Sut\L10n.cs" />
+  </ItemGroup>
+</Project>

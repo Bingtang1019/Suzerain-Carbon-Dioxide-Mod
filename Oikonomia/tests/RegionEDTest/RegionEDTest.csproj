@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>RegionEDTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CA1416;NETSDK1138</NoWarn>
+    <OiSrc Condition="'$(OiSrc)' == ''">$(MSBuildProjectDirectory)\..\..\src\Oikonomia</OiSrc>
+    <SharedSrc Condition="'$(SharedSrc)' == ''">$(MSBuildProjectDirectory)\..\..\..\shared</SharedSrc>
+    <Baseline Condition="'$(Baseline)' == ''">false</Baseline>
+    <NaiveGate Condition="'$(NaiveGate)' == ''">false</NaiveGate>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="..\VeinsInjectWiringTest\Stubs.cs" Link="Stubs.cs" />
+    <Compile Include="$(OiSrc)\ItemsMerge.cs" Link="Production\ItemsMerge.cs" />
+    <Compile Include="$(OiSrc)\VeinsInject.cs" Link="Production\VeinsInject.cs" />
+    
+    <Compile Include="$(OiSrc)\L10n.cs" Link="Production\L10n.cs" />
+    
+    <Compile Include="$(OiSrc)\RegionEDCore.cs" Link="Production\RegionEDCore.cs" Condition="'$(Baseline)' != 'true'" />
+    <Compile Include="Baseline\RegionEDCoreBaseline.cs" Link="BEFORE\RegionEDCoreBaseline.cs" Condition="'$(Baseline)' == 'true'" />
+    
+    <Compile Include="$(OiSrc)\RegionEDGateCore.cs" Link="Production\RegionEDGateCore.cs" Condition="'$(NaiveGate)' != 'true'" />
+    <Compile Include="Baseline\RegionEDGateCoreBaseline.cs" Link="BEFORE\RegionEDGateCoreBaseline.cs" Condition="'$(NaiveGate)' == 'true'" />
+    
+    <Compile Include="$(SharedSrc)\DecisionModel.cs" Link="Shared\DecisionModel.cs" />
+    <Compile Include="$(SharedSrc)\EntityIds.cs" Link="Shared\EntityIds.cs" />
+    <Compile Include="$(SharedSrc)\DecisionContract.cs" Link="Shared\DecisionContract.cs" />
+    <Compile Include="$(SharedSrc)\StoryPackPolicy.cs" Link="Shared\StoryPackPolicy.cs" />
+    <Compile Include="$(SharedSrc)\IdRegistry.cs" Link="Shared\IdRegistry.cs" />
+    <Compile Include="$(SharedSrc)\RootJson.cs" Link="Shared\RootJson.cs" />
+  </ItemGroup>
+</Project>

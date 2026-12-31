@@ -15,12 +15,32 @@ namespace Oikonomia
 
     internal static class CodexArt
     {
+        
+
+
+
+
         internal const string ImagePath = "Codex Entries/c_mtfc";
-        private const string Suffix = "c_mtfc";
 
         private static ManualLogSource _log;
-        private static Sprite _sprite;
-        private static bool _tried;
+        
+
+
+
+
+
+
+
+
+
+
+        private static readonly VoteArtCache<Sprite> _cache = new VoteArtCache<Sprite>(s => s != null);
+        
+
+
+
+
+        private static readonly List<UnityEngine.Object> _keep = new List<UnityEngine.Object>();
         private static int _logged;
 
         
@@ -141,7 +161,8 @@ namespace Oikonomia
             sp = null;
             try
             {
-                if (path == null || path.IndexOf(Suffix, StringComparison.OrdinalIgnoreCase) < 0) return false;
+                
+                if (!CodexArtClaim.IsOurs(path)) return false;
                 var s = Ensure();
                 if (s == null) return false;
                 sp = s;
@@ -157,25 +178,51 @@ namespace Oikonomia
 
         private static Sprite Ensure()
         {
-            if (_tried) return _sprite;
-            _tried = true;
+            ArtCacheEvent ev;
+            Sprite sp = _cache.Get(ImagePath, BuildSprite, out ev);
+            if (ev == ArtCacheEvent.StaleRebuild)
+                _log?.LogInfo("[OI][art] 缓存贴图已失效（Unity 已销毁）⇒ 丢弃重建｜" + ImagePath);
+            return sp;
+        }
+
+        
+
+
+
+        private static Sprite BuildSprite()
+        {
             try
             {
                 var asm = typeof(CodexArt).Assembly;
                 Stream st = null;
                 foreach (var n in asm.GetManifestResourceNames())
-                    if (n.EndsWith("c_mtfc.png", StringComparison.OrdinalIgnoreCase)) { st = asm.GetManifestResourceStream(n); break; }
+                    if (n.EndsWith(CodexArtClaim.OwnedName + ".png", StringComparison.OrdinalIgnoreCase)) { st = asm.GetManifestResourceStream(n); break; }
                 if (st == null) { _log.LogWarning("[OI][art] embedded png missing"); return null; }
                 byte[] bytes;
                 using (var ms = new MemoryStream()) { st.CopyTo(ms); bytes = ms.ToArray(); }
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(tex, bytes)) { _log.LogWarning("[OI][art] LoadImage failed"); return null; }
                 tex.wrapMode = TextureWrapMode.Clamp;
-                _sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                KeepAlive(tex);
+                KeepAlive(sp);
                 _log.LogInfo("[OI][art] sprite built " + tex.width + "x" + tex.height);
-                return _sprite;
+                return sp;
             }
             catch (Exception e) { _log.LogWarning("[OI][art] build fail: " + e.Message); return null; }
+        }
+
+        
+        private static void KeepAlive(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            try { UnityEngine.Object.DontDestroyOnLoad(o); } catch { }
+            try
+            {
+                if (_keep.Count > 64) _keep.RemoveAll(x => x == null);   
+                _keep.Add(o);
+            }
+            catch { }
         }
     }
 }

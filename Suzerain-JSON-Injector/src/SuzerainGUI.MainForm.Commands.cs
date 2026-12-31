@@ -171,7 +171,10 @@ namespace SuzerainTrainer
 
             bool IsAllowedInCurrentStory(string key)
             {
-                if (core.storyMode <= 0 || core.storyMode == 3) return true;
+                
+                
+                
+                if (core.storyMode <= 0 || core.storyMode == 4 || core.storyMode == 5) return true;
                 foreach (string pr in ALL_PREFIXES)
                     if (PrefixAllowed(pr) && key.StartsWith(pr)) return true;
                 return false;

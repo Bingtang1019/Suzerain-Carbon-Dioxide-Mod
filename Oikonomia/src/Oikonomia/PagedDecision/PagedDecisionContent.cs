@@ -83,13 +83,25 @@ namespace Oikonomia.PagedDecision
 
         
 
+
+
+
+
+
         internal static string PanelDescription()
         {
             return
-                "您正在游玩的是 " + ModDisplayName() + "模组——隶属于 Carbon-Dioxide-Mod 开发组（二氧化碳与蔗糖溶液）所开发的同名整合包。" + "\n\n"
+                
+                "您正在游玩的是" + ModDisplayName() + "模组——隶属于伊扎（Iza）大学开发组下的，由二氧化碳与蔗糖溶液所开发的Carbon-Dioxide_Mods整合包。" + "\n\n"
                 + "出于单个决策模板所能表述的文本量有限，我们长话短说：" + "\n\n"
-                + "当前模组版本为 " + VersionInfo.PluginVersion + "，这是一个中间版本，不代表最终品质。该模组在《Suzerain》3.1.0.1.175 上基于 BepInEx 6.0.0-be.788 的 IL2CPP 环境所开发。" + "\n\n"
+                
+                
+                
+                
+                + "当前模组版本为" + VersionInfo.PluginVersion + "，这是一个中间版本，不代表最终品质。该模组在《Suzerain》3.1.0.1.175上基于BepInEx6.0.0-be.788的IL2CPP环境所开发。"
+                + "当前版本为" + RuntimeEnv.GameVersionOrFallback() + "，当前环境为" + RuntimeEnv.EnvNoteOrFallback() + "。" + "\n\n"
                 + "新增文本为基于原版设定的个人扩展，不应当被视作原版设定本身。" + "\n\n"
+                
                 + ModShortName() + "（及其他 Carbon-Dioxide-Mod 整合包内的模组）完全免费且基于 GPLv3 协议所分发。如果您通过某种付费渠道所得到之，请质询对应个体，与开发者无关——如果您真的存有某种强烈的付费冲动，可将其用于个人生活方面，而不是从付费渠道购买本应免费分发的该模组。" + "\n\n"
                 + "我们希望您能享受这个模组，就如我们制作它时一样。";
         }

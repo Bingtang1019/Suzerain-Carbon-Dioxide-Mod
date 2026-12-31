@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.14.0-ctp.1** — **2026-12-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.23** — **2026-12-31**
 
 ---
 
@@ -21,8 +21,10 @@ Snapshot version: **2.14.0-ctp.1** — **2026-12-01**
 
 Oikonomia is a **BepInEx 6 (IL2CPP) plugin** for Suzerain. It changes rules
 through the game's own variable system; it does not replace game files.
+Nothing is written into a save file — uninstalling the plugin restores
+vanilla behaviour.
 
-**1. Dynamic presidential decree limit (administrative capacity)**
+#### 1. Dynamic presidential decree limit (administrative capacity)
 
 Vanilla limits a run to **3 decrees**. Since 2.4.0 Oikonomia no longer just
 raises that number to a fixed value: the limit is calculated from the
@@ -51,7 +53,7 @@ It also applies to the parliamentary acts panel, with an optional exclusion
 list, and hides the now-meaningless page dots and the hard-coded “you may
 choose 3” subtitle. Config changes hot-reload in about one second.
 
-**2. Adds end-of-turn economy settlements**
+#### 2. Adds end-of-turn economy settlements
 
 Every turn, Oikonomia adjusts the government budget from the current economy
 state and situation tags:
@@ -67,11 +69,79 @@ state and situation tags:
 It refreshes the budget HUD after writing, and rebuilds its baseline after
 loading a save/new campaign so tier changes are not double-counted.
 
-**3. Optional Turn 1 “both projects” feature**
+#### 3. Personal wealth
 
-There is an optional `[T1]` feature that adds a third choice to the Turn 1
-infrastructure decision: fund **both** the H-3 highway and the L-1 railway.
-It is disabled by default in the shipped config.
+A per-turn wealth ledger, four-tier wealth quotes shown in the stat tooltip
+(the same 4×4 tier matrix as the budget quotes below), and an oligarch-scandal
+penalty rule that raises scandal severity while no exemption applies.
+
+#### 4. Own decrees, own panel
+
+Beyond lifting the vanilla limit, Oikonomia ships **its own decree list**:
+64 slots (the first 13 are real decrees, the rest are placeholders that are
+revealed in tiers so the panel is not flooded on turn 1), a self-built decree
+panel, its own independent quota, injected situation entries, opening
+situations, and three vanilla tax bills moved into the modded list.
+
+#### 5. Budget quotes and the detail tooltip
+
+The government-budget tooltip gets a bottom quote line: a **4×4 tier matrix ×
+48 quotes**, plus special-event pools (nuclear war, Rumburg, Black Tuesday,
+global trade war), with a few typewriter-style animations and its own switch.
+Hovering the budget HUD also appends a “why the budget moved this turn”
+breakdown — append-only, never overwriting the vanilla text.
+
+#### 6. Vote panel
+
+A complete parliamentary vote panel: 250 assembly seats across 11 faction
+blocks (pass threshold 126) and an 11-seat court (threshold 6), per-decree
+pass/court gates, seeding, three-tier bribery (1 / 2 / 4 wealth buys +1 / +2 /
++4 attitude — charged against your current personal wealth, silently skipped
+when you cannot afford it), a self-drawn full UI with faction art, court
+portraits taken from the game's own assets at runtime, hover states and 33
+tier-specific strings.
+
+#### 7. Megaprojects, investments and multi-select decisions
+
+- **Turn 1 dual project** — a third option that funds **both** the H-3 highway
+  and the L-1 railway, with its own dialogue chain so both branches really run
+  (both build flags, both journal entries, then back into the vanilla
+  conversation).
+- **First megaproject / second megaproject** — completion rewards, contractor
+  mapping and a self-healing multi-select core.
+- **C2 multi-select** — the Turn 6 megaproject, Turn 4 regional investment,
+  Turn 4 Gruni rural and Turn 8 industrial expansion decisions can pick more
+  than one option.
+- **Pillar investment** — mirrored regional investment decisions and policy
+  entries for the three economic pillars.
+- **Paged decision injection** — two injected tables, carousel artwork and
+  marker detection.
+
+#### 8. Runtime content injection
+
+New situations, six extra newspapers (with their own sort index), encyclopedia
+(codex) entries with artwork, bills and dialogue are injected at runtime
+through the game's data layer — no bundle is edited.
+
+#### 9. English localization
+
+Oikonomia is bilingual. Pick the language in the config file:
+
+```ini
+[General]
+Language = zh        # zh | en — default zh
+```
+
+- `L10n.T(zh, en)` is the single lookup point (467 call sites in 41 files);
+  when the language is `zh` it returns the Chinese text unchanged, so the
+  default output is byte-for-byte what it always was.
+- The plugin **does not follow the game's own language setting** — `Language`
+  is an explicit choice, and anything it does not recognise falls back to `zh`.
+- English players get an **English default bundle** whose shipped config file
+  already contains `Language = en`.
+- Coverage: 316 modded-line entries plus policies, bills, logs, tax rates,
+  quotes, the vote panel and the C2 / detail-tooltip / panel-limit strings.
+  Anything without a translation silently falls back to Chinese.
 
 ### Suzerain-JSON Injector — external save editor
 
@@ -86,7 +156,8 @@ Main capabilities:
 - Event-chain flags and presidential-decree conditions;
 - Rizia DLC resources (Authority / Budget / Energy), HUD caps and 110+ modifiers;
 - Browse all variables and entity fields present in the selected save;
-- Search, favorites, edit history and automatic Active-save synchronization.
+- Search, favorites, edit history and automatic Active-save synchronization;
+- A JSON bridge to the in-game mod plugins, including a live named-pipe channel.
 
 Typical flow (once you have built the executable yourself): run `SuzerainGUI.exe`
 → choose save → edit values → **Save changes** (automatic `.bak`) → reload the
@@ -101,8 +172,9 @@ save in game.
 │  ├─ src/
 │  │  ├─ Oikonomia/          main BepInEx plugin (Oikonomia.dll)
 │  │  ├─ OI.Probe/           runtime probe / diagnostics plugin
+│  │  ├─ OI.Probe.Tests/     tests for the probe plugin
 │  │  └─ Oi.Verify/          verification helper plugin
-│  ├─ tests/                 economy, budget, approval and format tests
+│  ├─ tests/                 41 standalone test projects
 │  ├─ tools/                 build, deploy, packaging and checking scripts
 │  ├─ .gitignore
 │  └─ .gitattributes
@@ -112,7 +184,9 @@ save in game.
 │  ├─ .gitignore
 │  └─ .gitattributes
 └─ _shared/
-   └─ Suzerain.PatchBus/     shared Harmony patch bus used by OI.Probe
+   └─ Suzerain.PatchBus/     shared Harmony patch bus (Oikonomia + OI.Probe):
+                             PatchBus, ClrjitGuard and LoaderCompat sources,
+                             plus its project file and gate script
 ```
 
 ## How to use
@@ -128,18 +202,20 @@ save in game.
 ```ini
 [General]
 Enabled = true
-MaxDecrees = 500          # fallback / 回退值；DynamicLimit=false 时使用
+Language = zh             # zh | en (no auto; default zh)
+MaxDecrees = 500          # fallback, used when DynamicLimit = false
 
 [Decrees]
-DynamicLimit = true       # administrative capacity / 行政能力
-LimitBase = 4
-LimitFloor = 2
+DynamicLimit = true       # administrative capacity
+Base = 4
+Floor = 2
 
 [Economy]
 Enabled = true
+InGameDetail = true
 
 [T1]
-Enabled = false
+Enabled = true            # Turn 1 "build both projects"
 ```
 
 ### JSON Injector
@@ -173,6 +249,14 @@ Override with:
 -p:GameDir="D:\path\to\Suzerain"
 ```
 
+`Oikonomia.csproj` links a set of files that live one level above the project
+tree and pulls in `Suzerain.PatchBus.csproj` by relative path. Those relative
+paths assume the layout of the original development tree, so building straight
+from this snapshot needs them satisfied first (put the shared sources next to
+`Oikonomia/`, or adjust the `<Compile Include=…>` / `<ProjectReference …>`
+paths). `_shared/Suzerain.PatchBus/Suzerain.PatchBus.csproj` itself builds
+as-is.
+
 The injector folder contains source only. Its original standalone project file
 was not present in the source snapshot, so this repository cannot build or run
 the injector as-is.
@@ -182,13 +266,16 @@ the injector as-is.
 Included:
 
 - source with comments stripped;
-- this bilingual README.
+- the artwork the plugins embed as build inputs;
+- this README.
 
 Excluded:
 
 - original `docs/` and documentation files;
-- NuGet restore caches under `obj/packages`;
+- `bin/` and `obj/` build outputs, assemblies and debug symbols;
+- NuGet restore caches;
 - temporary `_out/`, `_staging/` folders;
+- test run logs, screenshots and before/after dumps;
 - game saves, credentials and personal data.
 
 ## Notes
@@ -196,6 +283,9 @@ Excluded:
 - No build outputs are shipped. Build `Oikonomia` locally to get `Oikonomia.dll`;
   the injector cannot be built from this repository because its project file is
   not part of the snapshot.
+- Some of the standalone test projects point at game tables that only exist on
+  the original author's machine; the product code and the plugin build do not
+  depend on them.
 - This repository is a reference snapshot, not an official
   release channel.
 - No game files are redistributed here.
@@ -209,9 +299,9 @@ Excluded:
 ### Oikonomia —— 游戏内玩法模组
 
 Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己的变量系统
-改规则，不替换游戏文件。
+改规则，不替换游戏文件，也不往存档里写东西 —— 卸载插件即还原原版行为。
 
-**1. 动态总统令上限（行政能力）**
+#### 1. 动态总统令上限（行政能力）
 
 原版一局最多签 **3** 个总统令。自 2.4.0 起，Oikonomia 开始按**政府行政能力**计算：
 
@@ -236,7 +326,7 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 它同样作用于法案面板，可配置排除；并隐藏原版底部“上限数量”的页码点位和
 写死的“最多选择 3 个”副标题。改配置约 1 秒热重载。
 
-**2. 每回合经济结算**
+#### 2. 每回合经济结算
 
 每回合结束时，按当前经济状态和词条自动调整政府预算：
 
@@ -250,25 +340,76 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 
 写入后会刷新预算 HUD；读档/新战役后会重建基线，避免跨存档误判升降。
 
-**3. 可选的 Turn 1“两个项目同时开工”**
+#### 3. 个人财富
 
-`[T1]` 是可选功能：在第一回合基础设施决策里增加第三项，让 H-3 公路和 L-1 高铁
-**同时开工**。发行配置里默认关闭。
+每回合增量账本、显示在数值提示里的四档财富判词（与下面预算引文同一套 4×4 档位矩阵），
+以及一条丑闻惩罚规则：没有豁免生效时每回合抬高丑闻严重度。
+
+#### 4. 自建总统令与自建面板
+
+除了解除原版上限，Oikonomia 还带**自己的一套总统令清单**：64 个槽位（前 13 条是真法令，
+其余是分档显现的占位，避免第 1 回合就把面板挤爆）、自建法令面板、独立的法令名额、
+注入的局势词条、开局词条，以及搬进自建清单的原版三条税收法案。
+
+#### 5. 预算引文与明细提示
+
+政府预算的提示会追加一行引文：**4×4 档位矩阵 × 48 条**，外加特殊事件引文池
+（核战争、伦堡、黑色星期二、全球贸易战），配几种打字机动效，并可单独开关。
+悬停预算 HUD 还会追加一段“这回合预算为什么涨跌”的明细 —— 只追加、不覆盖原版文本。
+
+#### 6. 投票面板
+
+一整套议会投票面板：250 席分 11 个派系块（通过门槛 126）、11 席法院（门槛 6）、
+逐法令的通过/法院门禁、种子写入、三档贿赂（1 / 2 / 4 财富换 +1 / +2 / +4 态度，
+按**当前个人财富**扣，不够就静默跳过）、自绘的全套界面与派系美术、运行时取游戏
+自带素材做法院立绘、悬停态，以及 33 条分档文案。
+
+#### 7. 巨构、投资与多选决策
+
+- **第一回合双选** —— 增加第三项，让 H-3 公路和 L-1 高铁**同时开工**，并自带一条
+  对话链，两条分支真的都会跑（两条开工旗 + 两条日志旗，再汇合回原版对话）。
+- **第一巨构 / 第二巨构** —— 完工奖励、承建公司映射、自愈式多选核。
+- **C2 多选** —— 第 6 回合巨构、第 4 回合地区投资、第 4 回合格鲁尼农村、第 8 回合
+  工业扩张这几个决策都能多选。
+- **支柱投资** —— 三大经济支柱的地区镜像决策与政策条目。
+- **分页决策注入** —— 两张注入表、轮播页配图与标记判定。
+
+#### 8. 运行期内容注入
+
+新局势词条、六份新报纸（带自己的排序索引）、百科词条与配图、法案与对话，全部在运行期
+经游戏自己的数据层注入 —— 不修改任何 bundle。
+
+#### 9. 英文本地化
+
+Oikonomia 是双语的。在配置文件里选语言：
+
+```ini
+[General]
+Language = zh        # zh | en —— 默认 zh
+```
+
+- `L10n.T(zh, en)` 是唯一的取词入口（467 个调用点，分布 41 个文件）；语言为 `zh` 时
+  原样返回中文文本，所以默认输出与以往逐字节相同。
+- 插件**不跟随游戏自己的语言设置** —— `Language` 是显式选择，认不出的值一律回落到 `zh`。
+- 英文玩家用**英文默认包（English variant）**：它的预置 cfg 里已经写好 `Language = en`。
+- 覆盖范围：316 条模组自建文本，加上政策 / 法案 / 日志 / 税率 / 引文、投票面板，以及
+  C2 / 明细提示 / 面板上限这几组文案。没有译文的地方会静默回落到中文。
 
 ### Suzerain-JSON Injector —— 外部存档修改器
 
-它是一个 Windows GUI/CLI 修改器：可以读取 Suzerain 存档、修改
-数值后写回，写入前自动备份 `.bak`。
+它不是游戏内模组，而是一个 Windows 的 GUI / 命令行修改器：读取 Suzerain 存档、修改、
+写回，并在写回前自动生成 `.bak` 备份。
 
 主要能力：
 
-- 本体资源、政治光谱、回合/投票值、自定义变量；
-- 370 项外交变量（国家关系、贸易、联盟、制裁、战争）；
-- 559 项人物好感/舆论；
-- 事件链开关、总统令条件；
-- Rizia DLC 三大资源（权威/预算/能源）、HUD 上下限与 110+ 修正项；
-- 浏览当前存档里真实存在的全部变量和实体字段；
-- 搜索、收藏、修改历史、Active 存档自动同步。
+- 基础游戏资源、政治光谱、回合/票数数值与自定义变量；
+- 370 个外交变量（关系、贸易、同盟、制裁、战争）；
+- 559 个人物关系/好感数值；
+- 事件链旗标与总统令条件；
+- 里齐亚 DLC 资源（行政权 / 预算 / 能源）、HUD 上限与 110+ 个修正项；
+- 浏览所选存档里出现的全部变量与实体字段；
+- 搜索、收藏、编辑历史与 Active 存档自动同步；
+- 与游戏内模组插件之间的 JSON 桥，含一条命名管道实时通道。
 
 典型流程（需自己构建出 exe）：运行 `SuzerainGUI.exe` → 选存档 → 改数值 →
 点“保存修改”（自动 `.bak`）→ 回游戏重新读档。
@@ -280,60 +421,65 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 ├─ README.md
 ├─ Oikonomia/
 │  ├─ src/
-│  │  ├─ Oikonomia/          主 BepInEx 插件（Oikonomia.dll）
-│  │  ├─ OI.Probe/           运行时探针 / 诊断插件
-│  │  └─ Oi.Verify/          验证辅助插件
-│  ├─ tests/                 经济、预算、审批、格式测试
-│  ├─ tools/                 构建、部署、打包、检查脚本
+│  │  ├─ Oikonomia/          游戏内主插件（Oikonomia.dll）
+│  │  ├─ OI.Probe/           运行期探针 / 诊断插件
+│  │  ├─ OI.Probe.Tests/     探针插件的测试
+│  │  └─ Oi.Verify/          验证用辅助插件
+│  ├─ tests/                 41 个独立测试工程
+│  ├─ tools/                 构建、部署、打包与检查脚本
 │  ├─ .gitignore
 │  └─ .gitattributes
 ├─ Suzerain-JSON-Injector/
 │  ├─ src/                   GUI、核心逻辑与桥接
-│  ├─ tools/                 JS/PowerShell 自检与契约工具
+│  ├─ tools/                 JS / PowerShell 自检与契约工具
 │  ├─ .gitignore
 │  └─ .gitattributes
 └─ _shared/
-   └─ Suzerain.PatchBus/     OI.Probe 使用的共享 Harmony PatchBus
+   └─ Suzerain.PatchBus/     共享的 Harmony 补丁总线（Oikonomia + OI.Probe）：
+                             PatchBus、ClrjitGuard、LoaderCompat 三个源文件，
+                             外加工程文件与门禁脚本
 ```
 
 ## 怎么用
 
 ### Oikonomia
 
-1. 给 Suzerain 安装 BepInEx 6（IL2CPP）；
-2. 把 `Oikonomia.dll` 放进 `<游戏目录>\BepInEx\plugins\`；
-3. 启动一次游戏，编辑
-   `<游戏目录>\BepInEx\config\com.dell.suzerain.oikonomia.cfg`；
+1. 为 Suzerain 安装 BepInEx 6（IL2CPP）。
+2. 把 `Oikonomia.dll` 放到 `<游戏目录>\BepInEx\plugins\`。
+3. 启动一次游戏，然后编辑
+   `<游戏目录>\BepInEx\config\com.dell.suzerain.oikonomia.cfg`。
 4. 关键默认值：
 
 ```ini
 [General]
 Enabled = true
-MaxDecrees = 500          # fallback / 回退值；DynamicLimit=false 时使用
+Language = zh             # zh | en（没有 auto；默认 zh）
+MaxDecrees = 500          # 回退值，DynamicLimit = false 时使用
 
 [Decrees]
-DynamicLimit = true       # administrative capacity / 行政能力
-LimitBase = 4
-LimitFloor = 2
+DynamicLimit = true       # 行政能力
+Base = 4
+Floor = 2
 
 [Economy]
 Enabled = true
+InGameDetail = true
 
 [T1]
-Enabled = false
+Enabled = true            # 第 1 回合“两个项目同时开工”
 ```
 
 ### JSON Injector
 
-- **本快照不含任何 exe**；源码在、工程文件不在（见下「构建 Oikonomia」）；
-- 需自备工程文件才能构建出 `SuzerainGUI.exe`（GUI）或 `SuzerainTrainer.exe`（命令行版）；
-- 存档通常在：
+- **本快照不含任何 exe**。源码在、工程文件不在（见下「构建 Oikonomia」）——
+  需自备工程文件才能构建出 `SuzerainGUI.exe`（GUI）或 `SuzerainTrainer.exe`（命令行版）。
+- 存档位置一般是：
 
 ```text
-C:\Users\<用户名>\AppData\LocalLow\Torpor Games\Suzerain\
+C:\Users\<user>\AppData\LocalLow\Torpor Games\Suzerain\
 ```
 
-- 写入前会自动生成同名 `.bak`。
+- 修改器在写回前会在存档旁边生成 `.bak` 备份。
 
 ### 构建 Oikonomia
 
@@ -341,36 +487,48 @@ C:\Users\<用户名>\AppData\LocalLow\Torpor Games\Suzerain\
 dotnet build Oikonomia/src/Oikonomia/Oikonomia.csproj -c Release
 ```
 
-工程默认游戏路径：
+工程文件里的默认游戏路径：
 
 ```text
 D:\Program Files (x86)\Steam\steamapps\common\Suzerain
 ```
 
-路径不同用：
+可以覆盖：
 
 ```powershell
--p:GameDir="D:\你的\Suzerain\路径"
+-p:GameDir="D:\path\to\Suzerain"
 ```
 
-修改器目录只有源码：原工程的独立项目文件不在源码快照里，因此**本仓无法直接构建或运行修改器**。
+`Oikonomia.csproj` 会 Link 一批位于工程树上层的共享源文件，并按相对路径引用
+`Suzerain.PatchBus.csproj`。这些相对路径假定的是原开发树的布局，所以想直接从本快照
+构建，需要先把它们满足好（把共享源文件放到 `Oikonomia/` 旁边，或改掉那些
+`<Compile Include=…>` / `<ProjectReference …>` 路径）。
+`_shared/Suzerain.PatchBus/Suzerain.PatchBus.csproj` 本身可以直接构建。
+
+修改器目录只有源码：原工程的独立项目文件不在源码快照里，因此**本仓无法直接构建或
+运行修改器**。
 
 ## 包含与排除
 
 包含：
 
-- 已删注释的源码；
-- 本双语 README。
+- 已剥注释的源码；
+- 插件作为构建输入而内嵌的美术素材；
+- 本 README。
 
-不包含：
+排除：
 
-- 原工程 `docs/` 和文档文件；
-- `obj/packages` 下的 NuGet 还原缓存；
-- 临时 `_out/`、`_staging/` 目录；
-- 游戏存档、凭据和个人数据。
+- 原 `docs/` 与各类文档；
+- `bin/`、`obj/` 构建产物、程序集与调试符号；
+- NuGet 还原缓存；
+- 临时目录 `_out/`、`_staging/`；
+- 测试运行日志、截图与前后对照 dump；
+- 游戏存档、凭据与个人数据。
 
 ## 说明
 
-- 不含任何构建产物：要 `Oikonomia.dll` 请在本机构建（见上）；修改器无法从本仓构建，它的工程文件不在快照里；
-- 本仓库是参考快照，不是官方发布渠道；
-- 仓库不包含游戏本体文件。
+- 不含任何构建产物：要 `Oikonomia.dll` 请在本机构建（见上）；修改器无法从本仓构建，
+  它的工程文件不在快照里。
+- 部分独立测试工程指向只存在于原作者机器上的游戏数据表；产品代码与插件构建不依赖它们。
+- 本仓库是参考用快照，不是官方发布渠道。
+- 这里不重新分发任何游戏文件。

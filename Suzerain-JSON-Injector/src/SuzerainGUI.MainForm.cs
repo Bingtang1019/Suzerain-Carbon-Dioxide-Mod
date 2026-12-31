@@ -101,9 +101,13 @@ namespace SuzerainTrainer
         bool tpControlsLoaded, tpCfgLoaded;
 
         
+        
+        
         static readonly string[] ALL_PREFIXES = {
             "BaseGame.", "BaseGameIsolated.", "BaseGameSetup.", "BaseGameSupport.", "BaseGameUI.", "GameCondition.",
-            "RiziaDLC.", "RiziaDLCIsolated.", "RiziaDLCSetup.", "RiziaDLCSupport.", "RiziaDLCUI.", "SharedSupport." };
+            "RiziaDLC.", "RiziaDLCIsolated.", "RiziaDLCSetup.", "RiziaDLCSupport.", "RiziaDLCUI.", "SharedSupport.",
+            "MediaStory.", "MediaStoryIsolated.", "MediaStorySetup.", "MediaStorySupport.",
+            "MediaStoryText.", "MediaStoryUI." };
         static readonly string[] DIPLO_PREFIXES = {
             "BaseGame.Policy_Diplomacy_", "BaseGame.Situation_Diplomacy_", "BaseGame.Valgsland_Alliance", "BaseGame.Lespia_Alliance",
             "BaseGame.Agnolia_Alliance", "BaseGame.Valgsland_TradeDeal", "BaseGame.Lespia_TradeDeal", "BaseGame.Agnolia_TradeDeal",
@@ -125,7 +129,15 @@ namespace SuzerainTrainer
 
         bool PrefixAllowed(string prefix)
         {
-            if (core.storyMode <= 0 || core.storyMode == 3) return true;
+            
+            
+            
+            
+            
+            if (core.storyMode <= 0 || core.storyMode == 4 || core.storyMode == 5) return true;
+            
+            if (core.storyMode == 3)
+                return prefix.IndexOf("MediaStory") >= 0 || prefix.IndexOf("SharedSupport") >= 0;
             if (core.storyMode == 1)
                 return prefix.IndexOf("BaseGame") >= 0 || prefix.IndexOf("GameCondition") >= 0 || prefix.IndexOf("SharedSupport") >= 0;
             return prefix.IndexOf("RiziaDLC") >= 0 || prefix.IndexOf("SharedSupport") >= 0;
@@ -258,6 +270,7 @@ namespace SuzerainTrainer
             pageHb = BuildHbPanel();      
             pageOi = BuildOiPanel();      
             pageTp = BuildTpPanel();      
+            pageMods = BuildModsPage();   
             RegisterModPages();           
 
             Panel bottom = new Panel(); bottom.Dock = DockStyle.Bottom; bottom.Height = 40; bottom.Padding = new Padding(4);
@@ -318,7 +331,7 @@ namespace SuzerainTrainer
             Control[] pages = {
                 pageDashboard, pageQuick, pageNoviceBase, pageSearch, pageFavorites, pageHistory, pagePresets, pageSaveBatch,
                 pageBase, pageDiplo, pageRelation, pageDecree, pageEvent, pageResource, pageOther,
-                pageHb, pageOi, pageTp
+                pageHb, pageOi, pageTp, pageMods
             };
             foreach (Control page in pages)
             {

@@ -22,7 +22,13 @@ namespace Oikonomia
         internal const string KeyNationalization = "BaseGame.HeartOfSordland_Nationalization";
         internal const string KeyMediaBias = "BaseGame.Situation_Law_MediaBias";
         internal const string KeySeverity = "BaseGame.LeakedScandals_Severity";
-        internal const string KeyPublicOpinion = "BaseGame.Country_PublicOpinion";
+        
+        
+        
+        
+        
+        
+        internal const string KeyPublicOpinion = "BaseGame.Public_Opinion";
 
         
         internal const int SeverityPerTurn = 1;

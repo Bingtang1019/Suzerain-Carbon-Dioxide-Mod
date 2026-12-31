@@ -283,6 +283,35 @@ namespace Suzerain.PatchBus
     public static class PatchBus
     {
         
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        static PatchBus()
+        {
+            try { ClrjitGuard.Install(Emit); }
+            catch (Exception e)
+            {
+                try { Emit("[patchbus][jitguard] install exception: " + e.GetType().Name + ": " + e.Message); }
+                catch { }
+            }
+        }
+
+        
         private const int MaxArity = 4;
 
         
@@ -2337,6 +2366,19 @@ namespace Suzerain.PatchBus
 
 
         private static void Emit(string line) { EmitOwned(null, line); }
+
+        
+
+
+
+
+
+
+
+
+
+
+        internal static void EmitLine(string line) { Emit(line); }
 
         
 

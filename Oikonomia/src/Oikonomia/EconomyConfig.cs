@@ -85,6 +85,18 @@ namespace Oikonomia
 
 
 
+
+
+
+
+        public static ConfigEntry<bool> LuaEval;
+        
+
+
+
+
+
+
         public static ConfigEntry<bool> PagedDecisionInjectEnabled;
         
 
@@ -143,42 +155,78 @@ namespace Oikonomia
         public static ConfigEntry<string> C2ConfirmText;
         
         public static ConfigEntry<int> C2BudgetFloor;
+        
+
+
+        public static ConfigEntry<bool> C2Deselect;
 
         
-        public static ConfigEntry<bool> T1Experiment;
+        
+
+
+
+
+
+
+
+
+        public static ConfigEntry<bool> BillsEnabled;
+        
+
+
+
+
+        public static ConfigEntry<int> BillsTurnNo;
+        
+
+
+
+        public static ConfigEntry<int> BillsStepNo;
+
+        
+        
+
+
+
+
+
+
+
+
+
+
+
+        public static ConfigEntry<bool> TaxMoveEnabled;
+
         
         public static ConfigEntry<bool> T1Both;
-        public static ConfigEntry<bool> T1HookMenu;
-        public static ConfigEntry<bool> T1HookText;
-        public static ConfigEntry<bool> T1HookClick;
-        public static ConfigEntry<bool> T1HookAsk;
-        public static ConfigEntry<bool> T1HookPrefix;
-        public static ConfigEntry<string> T1TargetText;
         public static ConfigEntry<string> T1OptionText;
 
-        public static ConfigEntry<string> T1BothLine;
-        public static ConfigEntry<string> T1ChainLileas;
-        public static ConfigEntry<string> T1ChainGus;
-        public static ConfigEntry<string> T1ChainSymon;
-        public static ConfigEntry<string> T1ChainSymon2;
-        public static ConfigEntry<string> T1Diag;
         
 
-        public static ConfigEntry<string> T1Engine;
+
+
+
+
+        public static ConfigEntry<string> T1Mode400;
+
         
 
-        public static ConfigEntry<bool> T1QuoteOptions;
+
+
+
+
 
         public static ConfigEntry<bool> T1AskEnabled;
-        public static ConfigEntry<string> T1AskToken;
+        
         public static ConfigEntry<string> T1AskOption;
+        
         public static ConfigEntry<string> T1AskSimon;
         
-
         public static ConfigEntry<string> T1AskSimonEcon;
         
-
         public static ConfigEntry<int> T1AskSimonEconGap;
+
         
 
 
@@ -240,6 +288,8 @@ namespace Oikonomia
         
         public static ConfigEntry<bool> QuotesEnabled;
         
+        public static ConfigEntry<bool> QuotesWealthEnabled;
+        
         public static ConfigEntry<bool> QuotesShowWhenDetailEmpty;
         
         public static ConfigEntry<string> QuotesStyle;
@@ -300,6 +350,52 @@ namespace Oikonomia
 
 
         public static ConfigEntry<bool> RegionEdOnTime;
+        
+
+
+
+
+
+
+
+
+        public static ConfigEntry<bool> LawRegionBonus;
+
+        
+        
+        
+        
+        
+
+        
+
+
+
+
+
+        public static ConfigEntry<bool> RegionEDEnabled;
+
+        
+
+
+
+
+        public static ConfigEntry<string> RegionEDForce;
+
+        
+
+
+
+
+
+        public static ConfigEntry<bool> RegionEDYield;
+
+        
+
+
+
+        public static ConfigEntry<bool> RegionEDJournal;
+
         public static ConfigEntry<bool> WealthEnabled;
         
         public static ConfigEntry<float> WealthTooltipWidth;
@@ -320,6 +416,8 @@ namespace Oikonomia
         
         public static bool PagedDecisionMarkerOn { get { return On(PagedDecisionMarker); } }
         
+        public static bool LuaEvalProbeOn { get { return On(LuaEval); } }
+        
         public static bool PagedDecisionInjectOn { get { return On(PagedDecisionInjectEnabled); } }
         
         public static bool PagedDecisionOpenProbeOn { get { return On(PagedDecisionOpenProbe); } }
@@ -328,18 +426,37 @@ namespace Oikonomia
         
         public static bool C2MultiSelectOn { get { return On(C2MultiSelect); } }
         
+
         public static bool Mega2On { get { return On(Mega2Enabled); } }
         
         public static bool Mega2ForceBuiltOn { get { return On(Mega2ForceBuilt); } }
         
-        public static bool T1ExperimentOn { get { return On(T1Experiment); } }
-        
         public static bool T1BothOn { get { return On(T1Both); } }
-        public static bool T1HookMenuOn { get { return On(T1HookMenu); } }
-        public static bool T1HookTextOn { get { return On(T1HookText); } }
-        public static bool T1HookClickOn { get { return On(T1HookClick); } }
-        public static bool T1HookAskOn { get { return On(T1HookAsk); } }
-        public static bool T1HookPrefixOn { get { return On(T1HookPrefix); } }
+        
+
+
+
+
+        public static bool T1AskOn
+        {
+            get { try { return T1AskEnabled == null || T1AskEnabled.Value; } catch { return true; } }
+        }
+        public static string T1AskOptionValue
+        {
+            get { try { return T1AskOption == null ? "" : (T1AskOption.Value ?? ""); } catch { return ""; } }
+        }
+        public static string T1AskSimonValue
+        {
+            get { try { return T1AskSimon == null ? "" : (T1AskSimon.Value ?? ""); } catch { return ""; } }
+        }
+        public static string T1AskSimonEconValue
+        {
+            get { try { return T1AskSimonEcon == null ? "" : (T1AskSimonEcon.Value ?? ""); } catch { return ""; } }
+        }
+        public static int T1AskSimonEconGapValue
+        {
+            get { try { return T1AskSimonEconGap == null ? 1 : T1AskSimonEconGap.Value; } catch { return 1; } }
+        }
         
         public static bool CompanyProbeOn { get { return On(CompanyProbe); } }
         
@@ -351,21 +468,26 @@ namespace Oikonomia
         
         public static bool RegionEdOnTimeOn { get { return On(RegionEdOnTime); } }
         
-        public static string T1EngineValue
+
+
+
+        public static bool LawRegionBonusOn
+        {
+            get { try { return LawRegionBonus != null && LawRegionBonus.Value; } catch { return false; } }
+        }
+
+        
+
+
+
+        public static string T1Mode400Value
         {
             get
             {
-                try
-                {
-                    string v = Raw(T1Engine).Trim().ToLowerInvariant();
-                    if (v == "legacy" || v == "old" || v == "v1") return "legacy";
-                    return "v2";
-                }
-                catch { return "v2"; }
+                try { return Raw(T1Mode400).Trim().ToLowerInvariant(); }
+                catch { return ""; }
             }
         }
-        
-        public static bool T1EngineLegacy { get { return T1EngineValue == "legacy"; } }
         
         public static string C2EngineValue
         {
@@ -403,6 +525,22 @@ namespace Oikonomia
         {
             get { try { return C2BudgetFloor == null ? -20 : C2BudgetFloor.Value; } catch { return -20; } }
         }
+        
+
+
+
+
+        public static bool C2DeselectOn { get { return On(C2Deselect); } }
+
+        
+        
+        public static bool BillsOn { get { return On(BillsEnabled); } }
+        
+        public static int BillsTurnNoValue { get { try { return BillsTurnNo == null ? 0 : BillsTurnNo.Value; } catch { return 0; } } }
+        
+        public static int BillsStepNoValue { get { try { return BillsStepNo == null ? 0 : BillsStepNo.Value; } catch { return 0; } } }
+        
+        public static bool TaxMoveOn { get { return On(TaxMoveEnabled); } }
         public static bool T3ForceUnderhallOn { get { try { return T3ForceUnderhall != null && T3ForceUnderhall.Value; } catch { return false; } } }
         public static bool T3ProbeOn { get { try { return T3Probe != null && T3Probe.Value; } catch { return false; } } }
 
@@ -410,46 +548,31 @@ namespace Oikonomia
         {
             _log = log;
 
-            T1Both = cfg.Bind("T1", "Enabled", false,
-                "T1 真补丁（2.10.0）。★【2.13.16 起默认 false】2026-11-27 玩家反馈：开启后在「和谢尔盖对话」中途插入了双项目选项，且 YOU 行与旁白行、格斯台词各重复一次。T1 长期默认关、从未被真机走通过，先关回去再查。原说明：Turn1 基建那段对话里追加一个「同时为两个项目拨款」选项，点击时本补丁执行那两句指令。"
+            T1Both = cfg.Bind("T1", "Enabled", true,
+                "T1 真补丁（2.10.0）。★【2026-12-25 实测】当前默认 **true**（2.15.0-CTP.7 起由 false 改回 true，git 181f377）；历史上 2.13.16 那段「默认 false」的描述已过期。2026-11-27 玩家反馈：开启后在「和谢尔盖对话」中途插入了双项目选项，且 YOU 行与旁白行、格斯台词各重复一次。T1 曾在 2.13.16–2.15.0 长期默认关、且**3.x 注入层从未在 4.0.0 真机走通**（4.0.0 走 T1Both4）；这句是历史记录、**不是现状**。原说明：Turn1 基建那段对话里追加一个「同时为两个项目拨款」选项，点击时本补丁执行那两句指令。"
                 + "★【2026-11-29】「插进谢尔盖对话」那一条已按调查报告的定论修掉：判据补了**场次（会话）维度** —— "
                 + "只在「本进程已注入过的那场对话」或「含原版 T1 施工脚本节点的那场对话」里动手；"
                 + "取不到会话身份/不认那场一律**不插入**（fail-closed，日志 `[OI][t1][v2][scope]`）。"
                 + "同一轮未修的还有「链只播一次」（另一条根因，见 docs 的排期）。"
                 + "只做内存操作 + 日志、不改任何数据文件；false = 一个钩子都不挂（完全无副作用）。");
-            T1HookMenu = cfg.Bind("T1", "HookMenu", true,
-                "T1 逐钩子隔离：菜单 Postfix（OnConversationResponseMenu）。排查 UI 消失时可单独关。");
-            T1HookText = cfg.Bind("T1", "HookText", true,
-                "T1 逐钩子隔离：选项文本 Postfix（TemplateConversationResponse.SetLocalizableTexts）。");
-            T1HookClick = cfg.Bind("T1", "HookClick", true,
-                "T1 逐钩子隔离：点击拦截（OnResponseClick Prefix）。");
-            T1HookAsk = cfg.Bind("T1", "HookAsk", true,
-                "T1 逐钩子隔离：阶段二 Ask Prefix。");
-            T1HookPrefix = cfg.Bind("T1", "HookPrefix", true,
-                "T1 逐钩子隔离：两条 OnConversationResponseMenu Prefix（ref/CreateBefore）。");
-            
-            
-            
-            
-            
-            
-            
-            
-            T1TargetText = cfg.Bind("T1", "TargetText", "",
-                "阶段一作用域判据的**第 1 半**（内容特征串，`|` 分隔多个）。"
-                + "多选一：本屏**任一**选项的文本含其中之一即算命中（★ 2.10.2 起遍历全组，**不是**只看首项）。"
-                
-                
-                
-                + "★ **第 2 半（硬性、无开关、fail-closed）＝场次闸门**：只有「本进程已在那一场对话里注入过」（凭证）"
-                + "或「那一场含原版 T1 施工脚本节点」（`AddTokenStatus` + `Progress_Railway`/`Progress_Highway`）时才动手；"
-                + "**取不到会话身份、或那一场不认 ⇒ 一律不插入**（宁可不插，也不插错地方），"
-                + "原因写在日志 `[OI][t1][v2][scope]` 里（★ 那行不节流）。"
-                + "⇒ 因此把本键填成很泛的词（如「基础设施」）不会再插错对话，但会多付一次会话内锚点扫描。"
-                + "留空 = 不用本判据（仅靠内置探针串 `我已决定实施`，它只看首项；**同样**受场次闸门约束）。");
             T1OptionText = cfg.Bind("T1", "OptionText", "我决定同时推进 H-3 公路与 L-1 高铁两个项目——两者即刻开工。",
                 "追加项的文案（★ 2.12.5.6 起默认写成 **玩家的一句完整宣言**，与游戏自己的选项同款句式；"
-                + "改它不用重编译 ✓）。★ 若这句与 [T1] BothLine 相同，请把 BothLine 留空，否则同一句会播两遍。");
+                + "改它不用重编译 ✓）。★【2.17.60】[T1] 的 3.x-only 键（Hook*/TargetText/BothLine/Chain*/Diag/Engine/QuoteOptions）已不再 Bind"
+                + "（旧 cfg 里的键被 BepInEx 忽略，不报错）；★【2026-12-31 · CTP.20】`[T1Ask]*` **重新 Bind**（阶段二恢复，见下面那组）。"
+                + "★【2026-12-14 · 4.0.0】4.0.0 上这一项由 `GatheredChoices.Add(fragment, **本串**, crossed)` 写入，"
+                + "即它是引擎侧候选表里的 `Choice.MenuText`（不再走 3.x 的 DialogueInjector 建节点路线）。");
+
+            
+            
+            
+            
+            
+            
+            T1Mode400 = cfg.Bind("T1", "Mode400", "engine",
+                "T1 在 4.0.0 上的写入面：engine（默认，引擎侧候选表 `GatheredChoices.Add` —— 唯一不会 soft-lock 的路）"
+                + " / ui（历史路线 C：只往 UI 那份 List<Choice> 追加）。"
+                + "⚠⚠ ui 是**已知的 soft-lock**（点了没反应、也退不出去），只用于复现原 bug 做 A/B；"
+                + "正常游戏不要用。写错的值 ⇒ 注入被拒绝（日志 `[OI][t1v4][menu] REFUSED`），不会静默降级成 engine。");
 
             
             
@@ -459,63 +582,42 @@ namespace Oikonomia
             
             
             
-            T1BothLine = cfg.Bind("T1", "BothLine", "",
-                "T1：第三项点击后先播的旁白。**默认留空 = 不播**；"
-                + "⚠ 不要填成与 OptionText 相同的文字，否则同一句会出现两次。");
-            T1ChainLileas = cfg.Bind("T1", "ChainLileas", "“感谢上帝，我就知道你是个明白事理的人。”",
-                "T1：同时开工链——莉亚斯那句（★ 与单选版措辞不同 ✓；★ 2.10.50 起带弯引号 “ ” ✓ —— 与游戏自己的角色台词同款 ✓）");
-            T1ChainGus = cfg.Bind("T1", "ChainGus", "“这是个了不起的选择，总统先生。”",
-                "T1：同时开工链——格斯那句（★ 与单选版措辞不同 ✓；★ 2.10.50 起带弯引号 “ ” ✓）");
-            T1ChainSymon = cfg.Bind("T1", "ChainSymon", "",
-                "T1：同时开工链——西蒙第一句（★ 2.10.50 起带弯引号 “ ” ✓）");
-            T1ChainSymon2 = cfg.Bind("T1", "ChainSymon2", "",
-                "T1：同时开工链——西蒙第二句（★ 置空则只播第一句 ✓；★ 2.10.50 起带弯引号 “ ” ✓）");
-            T1Diag = cfg.Bind("T1", "Diag", "false",
-                "T1：诊断日志总开关（★ 默认 false ⇒ 排查期噪声静默 ✓；出问题时改 true ⇒ 37 行诊断全回来 ✓）");
-
+            
             T1AskEnabled = cfg.Bind("T1Ask", "Enabled", true,
-                "阶段二：在「那么，您想先听哪个？」那屏加一项（★ 2.10.46 起【默认启用】✓；"
-                + "改 false ⇒ 一个钩子也不动手 ✓）。注意：已存在的旧 cfg 里若已有本行 = false ⇒ BepInEx 以文件为准 ✓，"
-                + "要让新默认生效就把这一行改成 true（或整行删掉 ✓）。");
-            T1AskToken = cfg.Bind("T1Ask", "Token", "H-3 高速公路项目。",
-                "阶段二：作用域判据的**第 1 半**（内容特征串）—— 该屏【任意一项】的文本含此串就算命中（★ 不只看首项 ✗）。"
-                + "★ **第 2 半（硬性、fail-closed）**：同样要过**场次闸门** —— 只有「本进程已注入过的那场」"
-                + "或「含原版 T1 施工脚本节点的那场」才动手，取不到会话身份也一律不动手（日志 `[OI][t1][v2][scope]`）。"
-                + "默认串 = 实测那一屏的首项（★ 实时日志：2 项菜单，首项=「H-3 高速公路项目。」✓）；"
-                + "置空 ⇒ 永不触发 ✓。与阶段一的判据互斥（阶段一命中则阶段二一律不动手）✓。");
+                "★【2026-12-31 · CTP.20 · T1 阶段二】**「先听哪个」屏的追加预算提问**开关（默认 **true**）。"
+                + "true ⇒ 在那一屏（原版两项：H-3 高速公路项目。/ L-1 高速铁路项目。）追加第三项「追加预算提问」"
+                + "（文案见 [T1Ask] Option）；点它 ⇒ 西蒙答一句（[T1Ask] Simon）⇒ 直接到原版「我已经决定了。」。"
+                + "★ 阶段二**不写任何变量**（只问一句，不改投资旗）。"
+                + "false ⇒ 那一屏**不追加**（零副作用；阶段一那一屏不受影响）。"
+                + "★ 另：`[T1] Enabled=false` 时阶段一与阶段二**都停**（安装器早退）。"
+                + "★ 2.17.60–2.18.0-CTP.19 这段期间本组曾不再 Bind（阶段二在 4.0.0 上缺失）—— 现已按 4.0.0 形态恢复。");
             T1AskOption = cfg.Bind("T1Ask", "Option", "如果我们设法追加预算，能否同时启动两个项目？",
-                "阶段二：新增选项文本");
-            T1AskSimon = cfg.Bind("T1Ask", "Simon", "“事实上，当然可以，但那样一来所付出的预算很可能将同我们所需的成果不匹配。”",
-                "阶段二：点该选项后西蒙的回应（★ 2.10.50 起带【弯引号 “ ”】✓ —— 与游戏自己的数据同款 ✓："
-                + "英文数据里就是 `“I have settled on a decision.”` ✓）。★ 引号属于文本本身 ✓ ⇒ 屏幕上所见即这里所写 ✓；"
-                + "要改成别的形态 ⇒ 直接改这一行即可 ✓（改字不用重编译 ✓）");
-            T1AskSimonEcon = cfg.Bind("T1Ask", "SimonEcon", "“这很有魄力。”",
-                "阶段二：★ **学过经济学**时，西蒙【前置】多加的那一句 ✓（★ 用户原话：「如果学了经济学你说要考虑修两个，"
-                + "西蒙会说这很有魄力」✓；★ 2.10.54 起【带句号】✓ —— 用户要求 ✓）。判据变量 = `BaseGame.Prologue_Studyplace_Lachaven_Economics` ✓"
-                + "（★ 数据侧实测 ✓；同族另两个 = `…_Holsord_Law` ✓ / `…_Deyr_History` ✓）。"
-                + "★ 行为 ✓：有经济学 ⇒ 这一句 ＋（按 `SimonEconGap` 个空行）＋ 原句 ✓；无 ⇒ 只用原句 ✓。"
-                + "★ 置空 ⇒ 等于关掉这条 ✓（改字/关掉都不用重编译 ✓）");
-            T1Engine = cfg.Bind("T1", "Engine", "v2",
-                "★【2.12.5】T1 实现选择（★ 默认 v2 ✓）：★ `v2` = 单一确定路径（菜单 1 个 Postfix ＋ 点击 1 个 Prefix；"
-                + "节点全由 DialogueInjector 按指南五规则建 ✓）；★ `legacy` = 回到 2.12.4 之前的四补丁实现 ✓ "
-                + "（★ 旧代码一行没删 ✓ ⇒ 一改本行即回退，无需重编译 ✓）。");
-            T1QuoteOptions = cfg.Bind("T1", "QuoteOptions", true,
-                "★【2.12.5.1】给**菜单里我们新增的那两项**文案两端补引号（★ 默认 true ✓）——"
-                + "游戏自己的选项原文就带引号（`\"H-3 高速公路项目。\"` 直引号）⇒ 不补的话我们那一项最扎眼。"
-                + "★ 已经自带引号（直/弯/角/方）⇒ 不重复加 ✓；★ false ⇒ 原样显示 ✓。");
+                "★【T1 阶段二】第三项的文案（= 菜单里那一行 + 玩家说出来的那句；默认值 = `T1Ask4.OptionTextZh`，"
+                + "改它不用重编译）。点它不会立刻生效于已经开始的那一屏（下次进那一屏/重载后生效）。");
+            T1AskSimon = cfg.Bind("T1Ask", "Simon", "\"事实上，当然可以，但那样一来所付出的预算很可能将同我们所需的成果不匹配。\"",
+                "★【T1 阶段二】西蒙的回答（默认值 = `T1Ask4.SimonTextZh`；**角色台词带引号**，中文直引号/英文弯引号）。"
+                + "置空 ⇒ 没有台词可播 ⇒ 那一屏**不追加**（宁可不加，也不留一个点了没反应的选项）。");
+            T1AskSimonEcon = cfg.Bind("T1Ask", "SimonEcon", "\"这很有魄力。\"",
+                "★【T1 阶段二】学过经济学（`BaseGame.Prologue_Studyplace_Lachaven_Economics` 为真）时，"
+                + "**加在前面**的那一句（默认 = `T1Ask4.SimonEconTextZh`）。置空 ⇒ 只用 [T1Ask] Simon 原句。");
             T1AskSimonEconGap = cfg.Bind("T1Ask", "SimonEconGap", 1,
-                "阶段二：`SimonEcon` 与原句之间插几个【空行】（★ 1 = 空一行 ✓ —— 用户要求「多一个换行」✓；"
-                + "0 = 紧接 ✓；★ 上限 3 ✓ 超出按 3 处理 ✓）");
+                "★【T1 阶段二】`[T1Ask] SimonEcon` 那一句后面垫几个空行再接原句（0..3，默认 **1**；超范围按 0/3 钳）。"
+                + "合成形态 = `SimonEcon + \"\\n\" + 空行×gap + Simon`（与 3.x 逐字同规）。");
+
             LogArchiveDir = cfg.Bind("Diag", "LogArchiveDir", "",
                 "★【2.10.59】退出时把 BepInEx 的 `LogOutput.log` 归档到这个目录 ✓（★ 留最近 12 份 ✓）——"
                 + "★ 实测 BepInEx 每次启动【覆盖】日志 ✗ ⇒ ★ 不归档就丢 ✓；★ 置空 ⇒ 关掉归档 ✓。"
                 + "★ 注 ✓：★ 归档写在**本仓目录**里 ✗（★ 不往游戏目录里写 ✓ 守住只读规矩 ✓）");
-            CompanyFix = cfg.Bind("Company", "Enabled", false,
-                "★【2.10.60】按项目返回公司旗 ⇒ ★ 修「两个巨构各选一家却被显示成同一家」✓（★ 默认 false ✗）。"
+            CompanyFix = cfg.Bind("Company", "Enabled", CompanyPerProjectPolicy.DefaultEnabled,
+                "★【2.10.60 / 2026-12-31 · bug⑤】**按项目回答公司旗** ⇒ 修「两个巨构各选一家却被显示成同一家 / L-1 弹 SSC 差分」✓。"
+                + "★ 默认 **true**（2026-12-31 从 false 改成 true；缺省值本体 = CompanyPerProjectPolicy.DefaultEnabled，"
+                + "老 cfg 里的 false 由 schema13 迁移顶回 true；详见 docs\\修-bug5-公司串台-开Company-20261231.md）。"
                 + "★ 原理 ✓：★ 公司旗的写入走【对话系统内部 Lua VM】✗ ⇒ 抓不到写口 ✗ ⇒ "
                 + "★ 改为在【条件求值读口】按项目自答 ✓：★ 命中「`Investment_Highway/Railway` × `Corporation_*`」"
                 + "且【已记下该项目选的公司】⇒ ★ 由我们判真假 ✓；★ 其余情形一律放行真值 ✗（★ 不误伤 ✓）。"
-                + "★ 归属来源 ✓：★ 0.35 秒心跳 ＋ 【当前对话节点在哪一簇】✓（★ 判不出簇 ⇒ 不记 ✗ ⇒ 不介入 ✓）。");
+                + "★ 归属来源 ✓：★ 0.35 秒心跳 ＋ 【当前对话节点在哪一簇】✓（★ 判不出簇 ⇒ 不记 ✗ ⇒ 不介入 ✓）。"
+                + "★ ⚠ 4.0.0 已知缺口：这条读口挂在旧 `Lua.IsTrue` 上（4.0.0 只有 VeinsLuaHelper），"
+                + "且安装受 [Company] Probe 门禁 ⇒ 本键只开「归属记录 + 菜单钩子」，**4.0.0 上还够不到自答**（见报告 §未定）。");
             CompanyProbe = cfg.Bind("Company", "Probe", false,
                 "★【2.12.5】只读探针门禁（★ 默认 false ✓ · ★ **与 [T1] Enabled 完全无关** ✓）。"
                 + "★ 背景 ✓：2.10.55 起这组读口探针（Lua.IsTrue / DialogueLua.GetVariable / GetQuestField / "
@@ -525,7 +627,7 @@ namespace Oikonomia
                 + "★ 现在它只认本行 ✓：false ⇒ 一个读口补丁都不挂 ✓（零副作用 ✓）；"
                 + "true ⇒ 只挂只读登记（★ 一律放行、绝不改返回值 ✗）。");
             MegaBonus = cfg.Bind("Mega", "Enabled", true,
-                "★【2.14.0 合并】**第一巨构系统**总开关（★ 默认 false ✓）。"
+                "★【2.14.0 合并】**第一巨构系统**总开关（★ 默认 **true** ✓）。"
                 + "合并后本系统是**一个**入口（`FirstMegaTurn`），本行负责 ①②③ 三档："
                 + "① 任一巨构开工 ⇒ 全国 ED 累计到 StartEd（默认 +1）；"
                 + "② 两条同时开工 ⇒ 全国 ED 累计到 BothEd（默认 3 = 原版基础 +2 之外额外 +1）；"
@@ -593,15 +695,14 @@ namespace Oikonomia
                 "★【2.10.62】屏幕转储 ✓：★ 每屏把「回应项 id ↔ 文本」写进日志 ✓ ⇒ ★ 供【离线抽取 ↔ 运行时真值】对撞 ✓（★ 只读 ✓ 默认关 ✓ 上限 400 行 ✓）");
             V2MaxTotal = cfg.Bind("V2", "MaxTotal", 4,
                 "★【2.10.61】全局最多推进几次（★ 默认 4 ✓ —— ★ 防无限跳 ✗；★ 超限 ⇒ 放行真值 ＋ 醒目日志 ✓）");
-            T1Experiment = cfg.Bind("T1Exp", "Enabled", false,
-                "T1 最小实验（2.9.8）：对话菜单建好后追加一个测试项，点击只打一行日志。"
-                + "**不执行任何指令、不改任何数据**；false = 一个钩子都不挂（完全无副作用 ✓）");
             C2MultiSelect = cfg.Bind("C2", "MultiSelect", true,
                 "投资类决策页可多选（C2，2.9.4）：把目标决策页的 Min/MaxChoiceCount 放宽 ⇒ 玩家能多选/全选。"
                 + "**只改内存、不写任何文件**；false = 一个钩子都不挂（完全无副作用 ✓）");
             C2Prefixes = cfg.Bind("C2", "Prefixes",
-                "Turn06_Decision_Megaproject|Turn04_Decision_RegionalInvestment|Turn04_Decision_GruniRuralDevelopment|Turn08_Decision_IndustrialExpansion",
-                "目标决策的**身份前缀族**（`|` 分隔）—— 按前缀匹配 ⇒ 不写死条目名 ⇒ RoR 新增项（如 …Megaproject_Arvory）自动覆盖 ✓");
+                "Turn06_Decision_Megaproject|Turn04_Decision_RegionalInvestment|Turn06_Decision_RegionalInvestment|Turn04_Decision_GruniRuralDevelopment|Turn08_Decision_IndustrialExpansion",
+                "目标决策的**身份前缀族**（`|` 分隔）—— 按前缀匹配 ⇒ 不写死条目名 ⇒ RoR 新增项（如 …Megaproject_Arvory）自动覆盖 ✓"
+                + "｜★ 2.18.0-CTP.1（人类选 B）：自建「区域投资决定」挪到**第 6 回合**并改名 ⇒ 前缀加了 `Turn06_Decision_RegionalInvestment`；"
+                + "**旧串 `Turn04_Decision_RegionalInvestment` 仍留着**（原版那条仍在用，且旧 cfg 也认）");
             C2MinChoices = cfg.Bind("C2", "MinChoices", 1,
                 "最少可选数（1 = 至少选一个；0 = 允许一个都不选，取决于游戏是否接受 ✓）");
             C2MaxChoices = cfg.Bind("C2", "MaxChoices", 9,
@@ -621,6 +722,57 @@ namespace Oikonomia
                   
                   + "★ 成本**不是**写死的：每次点击从该选项自己的 Instruction 解析 `GovernmentBudget -= n`；"
                   + "解析不到（没有预算语句）⇒ 成本记 0 一律放行；预算读不到 ⇒ 一律放行（绝不锁死玩家）。");
+            C2Deselect = cfg.Bind("C2", "Deselect", true,
+                "★【2.17.4】C2：**再点一次已选项 = 取消**（toggle off）。"
+                + "取消时会把该选项的 Instruction **反向执行一次**（`-= 2` ⇒ `+= 2`、`= true` ⇒ `= false`），"
+                + "并回读验证真的撤回去了 ⇒ 「预算扣了却不算你选了」这种错账不会出现。"
+                + "★ 撤回不了的那种选项（Instruction 里有绝对赋值 `X = 5` / `*=` / 函数调用）⇒ **拒绝取消**"
+                + "（日志 `[OI][c2][undo] ⚠ … 不可取消`），不会只摘勾不撤账。"
+                + "配 false = 回到 2.17.3 的幂等语义（再点已选项 = 什么都不做 + 告警）。");
+
+            
+            
+            
+            
+            
+            
+            BillsEnabled = cfg.Bind("Bills", "Enabled", true,
+                "★【2026-12-15】运行期注入一条**新法案**（不改 bundle）。"
+                + "开启后：往 BillData 表追加 1 条（NameInDatabase=Bill_OI_Placeholder，Id=0x010000FF0000B001）"
+                + "+ 用 ArticyVars 声明 2 个自造布尔（BaseGame.Bill_OI_Placeholder_Signed / _Vetoed）"
+                + "+ 挂 GameFlow.EvaluateCurrentStep 的 prefix/postfix，在目标回合/步把它塞进**当前 step**"
+                + "（= 原版 _GameFlow 里 Fragments[] 那个开关的**运行期等价物**）。"
+                + "★ 文案（Title/Description/HubTitle/HubDescription）与效果（SignVariables/VetoVariables）"
+                + "目前都是**占位** —— 人类还没给正式内容。"
+                + "★ 默认 **true**（★ 2.18.0-CTP.9 订正：此前这里写「默认 false」，与 `cfg.Bind` 实参不符；"
+                + "当前实参就是 true，所以这条占位法案默认注入）。"
+                + "false = 不注册载荷、不声明变量、不挂任何钩子（零字节）。");
+            BillsTurnNo = cfg.Bind("Bills", "TurnNo", 1,
+                "★【2026-12-15】法案出现在**哪一回合**（1 基；**0 = 任意回合**，缺省 0）。"
+                + "与 GameFlow.CurrentTurnNo 逐字比较（IL 实证该值是 1 基：EndStep 里 set_CurrentStepNo(index+2)、"
+                + "字段写回 index+1；ApplyStepEntityUpdates 对 TryParseStepName 的结果都先 sub 1 再当下标）。"
+                + "★ 默认 0 = 你在哪个存档开这个开关，法案就在那一步出现（不限制 ⇒ 不会「开了看不到」）。");
+            BillsStepNo = cfg.Bind("Bills", "StepNo", 0,
+                "★【2026-12-15】法案出现在该回合的**哪一步**（1 基；**0 = 任意步**，缺省 0）。"
+                + "与 GameFlow.CurrentStepNo 比较。想让它和原版某条法案同屏（例：Turn09 的 BanProstitution 在第 2 步）"
+                + "就填 2。");
+
+            
+            
+            
+            TaxMoveEnabled = cfg.Bind("TaxMove", "Enabled", true,
+                "★【2.17.62】「签了我们的总统令 ⇒ 原版那条税收法案不再弹」（人类 2026-12-25 裁定 · 默认 **true**）。"
+                + "机制：挂 GameFlow.EvaluateCurrentStep 的 Prefix —— 三个旗 "
+                + "(BaseGame.Bill_Turn08_TobaccoTax_Signed / Bill_Turn09_AlcoholTax_Signed / "
+                + "Bill_Turn09_LuxuryTax_Signed) 哪个为真，就把对应那条原版法案标成 "
+                + "StoryFragmentProperties.IsDone = true（走原版自己的 GameFlow.SetStoryFragmentAsDone）"
+                + "并从 currentStep.Fragments 摘名（第二保险）。"
+                + "⇒ Turn 8 Step 15 不会再出现《减少吸烟法》按钮，Turn 9 Step 6 不会再出现"
+                + "《酒精税法》《公平奢侈品税法》。"
+                + "★ 三态：旗读不到 ⇒ 不抑制（fail-open，按钮还在，日志有判据行）。"
+                + "★ 只读那三个 `_Signed` 旗；**不碰** Faction_USP_Obstructionist（29 处在用它）"
+                + "也**不静默改** Enable_TobaccoTaxBill。"
+                + "置 false = 一个钩子都不挂（零字节），行为退回 2.17.61。");
 
             Mega2Enabled = cfg.Bind("Mega2", "Enabled", true,
                 "★【2.13.1】第二巨构多建筑：读口自愈（R-C）。玩家多选开工多个建筑时，"
@@ -671,14 +823,34 @@ namespace Oikonomia
             
             
             
-            PagedDecisionInjectEnabled = cfg.Bind("PagedDecision", "Inject", false,
-                "★【2.13.12】（默认关）启用分页决策注入：向 PagedDecisionPanelsDataJson 与 "
-                + "CarouselChoicePageDataJson 各追加 1 条自建条目（追加式、不修改任何原条目）。"
-                + "开之前请先备份存档；关掉后已注入的条目在重启后不再出现。");
             
-            PagedDecisionOpenProbe = cfg.Bind("PagedDecision", "OpenProbeOnLoad", false,
-                "★【2.13.12】（默认关）注入成功后自动打开自建分页决策面板一次，用于验证整条链。"
-                + "面板会立刻盖住屏幕，验完请改回 false。不改任何原版数据。");
+            
+            LuaEval = cfg.Bind("Probe", "LuaEval", false,
+                "★【2026-12-11】**诊断探针**（默认关）：每次**开自建法令面板**时打 A–G 七组 —— "
+                + "A 引擎存在性(VeinsLuaHelper / VeinsRuntimeManager.Lua) · "
+                + "B IsTrue(\"1 == 1\") 期望 true（引擎坏则不是 true）· "
+                + "C IsTrue(\"1 == 2\") 期望 false（仪器自证）· "
+                + "D GetVariable(\"BaseGame.Policy_Welfare_HealthPrivatization\")（原版 2 条法令逐字引用它）· "
+                + "E GetVariable(\"BaseGame.OI_AgriModeSeeded\")（我方变量）· "
+                + "F 首条法令全字段（含 IsEnabled 的 raw 运行时类型 + IsEnabledInFlow + hiddenTurn/Step）· "
+                + "G 原版 19 条 + 我方各一行（expr 原文 / IsEnabled 三态 / rawType / flow / turn / step）。"
+                + "**只读**：不写字段、不调 SetVariable、不起线程或计时器；限流=状态指纹去重 + 硬上限 12 次。 "
+                + "静态预期（4.0.0 机器码还原）：我方空串+(-1,-1) ⇒ true ×32；原版 15 条空串 ⇒ true。 "
+                + "读到原版 true=0 ⇒ 病在读数，不在游戏。判读见 archive\\_probe\\diag-isEnabled\\report.md");
+            
+            
+            
+            
+            PagedDecisionInjectEnabled = cfg.Bind("PagedDecision", "Inject", true,
+                "启用分页决策注入：向 PagedDecisionPanelsDataJson 与 "
+                + "CarouselChoicePageDataJson 各追加 1 条自建条目（追加式、不修改任何原条目）。"
+                + "（2026-12-10 起默认 true）关掉后已注入的条目在重启后不再出现。");
+            
+            
+            
+            PagedDecisionOpenProbe = cfg.Bind("PagedDecision", "OpenProbeOnLoad", true,
+                "注入成功后自动打开自建分页决策面板一次（每次启动都弹）。"
+                + "（2026-12-10 起默认 true）false = 只注入不弹；不改任何原版数据。");
             
             SuppressCustomArt = cfg.Bind("Codex", "SuppressCustomArt", true,
                 "（默认 true）抑制自建图供给：true 时完全不安装 AssetLoader.LoadAsset 的泛型 detour，"
@@ -701,6 +873,15 @@ namespace Oikonomia
                 "地区三档词条：贝吉亚/格鲁尼/洛伦/阿格兰 升档或降档时调整预算");
             RegionStepDelta = cfg.Bind("Economy.Regions", "StepDelta", 1,
                 "每升降一个档位的预算变化（按档数计：跨两档 = 该值 ×2）");
+            
+            
+            LawRegionBonus = cfg.Bind("Economy.Regions", "LawRegionBonus", true,
+                "【2.18.0】《旅游及文化保护法》签署生效后，给**我方三个自建地区**（纳尔吉斯 / 盖尔斯兰 / 大霍尔索德）"
+                + "经济各 +1（原版这条法案只给了原版地区格鲁尼 +1）。"
+                + "判据 = 政策生效态 BaseGame.Policy_Economy_TourismAct（不是签署标志）；"
+                + "每档**只发一次**（持久化标记 BaseGame.OI_TourismLawRegionBonus，读档不会重复发）；"
+                + "读不到判据/标记时**一律不发**（宁可不发，不可重复发）。"
+                + "默认 true = 关掉它就没有这条奖励。同时要求 [NewRegions] Enabled=true。");
 
             TaxEnabled = cfg.Bind("Economy.Tax", "Enabled", true, "税务组：税务效率经济 + 避税");
             TaxEfficientDelta = cfg.Bind("Economy.Tax", "EfficientDelta", 1,
@@ -713,11 +894,16 @@ namespace Oikonomia
                 + "① 变量名=增量（多个用 | 或 ; 分隔，旧格式）；"
                 + "② 变量名|显示名|增量|组名（第 4 段组名可省略；同组项的增量求和后只显示一行，用组名作文案）。"
                 + "默认：免费处方药（FreeMedicine）每回合 -1，自动归入「额外福利支出」组。");
-            PerTurnExtraConditions = cfg.Bind("Economy.PerTurn", "ExtraConditions", "",
+            PerTurnExtraConditions = cfg.Bind("Economy.PerTurn", "ExtraConditions", EconRules.DefaultExtraConditions,
                 "额外「每回合条件词条」：格式 变量名|显示名|增量 或 变量名|显示名|增量|组名（第 4 段为组名，可省略），"
                 + "多条用 ; 分隔。填在这里即可新增同类机制，**无需改代码**"
                 + "（例：BaseGame.Situation_Order_Corruption|腐败|-1 或 "
-                + "BaseGame.Situation_X|某福利|-1|额外福利支出）。");
+                + "BaseGame.Situation_X|某福利|-1|额外福利支出）。"
+                + "★【2.17.0】默认值 = 经济规则扩展的八条（五条税 + 三条福利政策，"
+                + "★【2026-12-15】再加 **腐败 −1** 一条，共 9 条，"
+                + "见 EconRules.DefaultExtraConditions）。它们各自的**起算闩**在代码里按变量名挂钩"
+                + "（次回合起算，签署当回合不给）；cfg 仍是「显示名 / 增量 / 组名」的唯一真源，"
+                + "改增量或改组名都安全，删行则那一条不再每回合结算。");
 
             TradeEnabled = cfg.Bind("Economy.Trade", "Enabled", true,
                 "贸易量三档：每回合按当前档位调整预算（增加 / 恢复 / 减少）");
@@ -774,6 +960,15 @@ namespace Oikonomia
                 "【2.11.0】政府预算 HUD tooltip 最下方追加 4×4 预算引文。默认**开**；"
                 + "关闭时与 2.10.125 的 tooltip 文本逐字节相同。");
 
+            
+            
+            
+            
+            QuotesWealthEnabled = cfg.Bind("Economy.Quotes", "WealthEnabled", true,
+                "★【2.18.0-CTP.2】个人财富引文块（4×4 财富引文 + 4 个轻量动效）。默认 **true**（跟主开关一起开）；"
+                + "false = 只关财富引文，预算引文照旧。⚠ 旧版本里 `[Economy.Quotes] Enabled` **不**管财富引文 —— "
+                + "现在改成 `Enabled && WealthEnabled` 同时生效。");
+
             QuotesShowWhenDetailEmpty = cfg.Bind("Economy.Quotes", "ShowWhenDetailEmpty", true,
                 "明细为空（尚未预演）时仍显示引文；false = 退回只在有明细时显示。");
 
@@ -787,8 +982,8 @@ namespace Oikonomia
                 "【2.12.1】R8 丑闻惩罚：未豁免时每回合 Severity+1 且民意−2（豁免集四条任一命中则不加不扣）。");
             NewRegionsEnabled = cfg.Bind("NewRegions", "Enabled", true,
                 "【2.13.15】三个新地区的经济系统（纳尔吉斯 / 盖尔斯兰 / 大霍尔索德）。"
-                + "默认 false：数值变量与 10 条词条已就位，但**尚无驱动源**，"
-                + "开着会看到三条永不变的低档词条且无法改变。2.14.0 起默认 true。");
+                + "★ 当前默认 **true**（2.14.0 起由 false 改为 true）：数值变量与 10 条词条已就位。"
+                + "（历史：2.13.15 刚上线时默认 false —— 当时尚无驱动源，开着会看到三条永不变的低档词条。）");
 
             
             PillarInvestment = cfg.Bind("NewRegions", "PillarInvestment", true,
@@ -807,11 +1002,35 @@ namespace Oikonomia
                 + "BaseGameSupport.Journal_Turn06_<X>Opening == true。"
                 + "H-3 公路 ⇒ 阿格兰 + 纳尔吉斯；L-1 铁路 ⇒ 纳尔吉斯 + 大霍尔索德 + 盖尔斯兰。"
                 + "不准时完工 ⇒ +0（不给）。每条线**只发一次**（存档内闩 + 旁车兜底 + 闩不可读就拒绝发放）。"
-                + "默认 false；同时要求 [NewRegions] Enabled=true。"
+                + "★ 当前默认 **true**；同时要求 [NewRegions] Enabled=true。"
                 + "★【2.14.0 合并】本行是**本档独有的开关**：合并后它只管「沿线档」，"
                 + "不再牵连全国 ED / 格鲁尼·贝吉亚 / 绿交通（那三档归 [Mega] Enabled）。"
                 + "反过来，[Mega] Enabled=true 时本档**也参与**（开总开关就整套）。"
                 + "两行都关 ⇒ 整个第一巨构系统不动，只打一行 [OI][mega][gate]。");
+
+            
+            RegionEDEnabled = cfg.Bind("RegionED", "Enabled", false,
+                "【2.18.0-CTP.8】伦姆兰 / 多姆「地区经济发展（ED）」总开关。**默认 false** = 完全不写："
+                + "不注入 6 条经济状态 / 7 条条件指令 / 1 条 T11 重建决策 / 2 条政策 / 2 条日志（**不碰百科**）。"
+                + "★ 条数按 cut 第二版的定稿：CI 是 7 条（不是 9 条）、百科门控 0 条（原写 9/7 是旧稿）。"
+                + "★ 这是**联动功能**：还要**同时装了 AGARD 模组**才解锁（AGARD 提供伦姆兰/多姆的城市与百科设定；"
+                + "ED 机制由 Oikonomia 提供）。只装 Oikonomia ⇒ 整套不出现（`[OI][regionED][gate]` 会写清原因）。");
+
+            RegionEDForce = cfg.Bind("RegionED", "Force", "auto",
+                "【2.18.0-CTP.8】联动闸门人工覆盖：auto（默认，按文件面 AgardMod.dll + 数据面兜底判）"
+                + " / on（强制当 AGARD 在场 —— 本机没装 AGARD 时验证 ED 本体用）"
+                + " / off（强制不在场 —— A/B 对照用）。认不出的取值一律按 auto。");
+
+            RegionEDYield = cfg.Bind("RegionED", "YieldIfAgardEDPresent", true,
+                "【2.18.0-CTP.8】让位闸门（默认 true）：玩家装的是**还没 cut 的旧版 AGARD** 时，"
+                + "若我们正要注的那张表原文里已有 AGARD 的 ED 条目 ⇒ 本轮**让位**（不注），"
+                + "避免同名实体两份（6 状态 / 2 政策 / 2 日志）。现版 AGARD 实测**仍带 ED** ⇒ 这是稳态必需。"
+                + "要强制接管就设 false。");
+
+            RegionEDJournal = cfg.Bind("RegionED", "Journal", true,
+                "【2.18.0-CTP.8】2 条日志（`JournalEntryData`：「我批准了对伦姆兰/多姆地区的重建投资。」）要不要注。"
+                + "默认 true（仅在 [RegionED] Enabled=true ∧ 联动闸门成立时生效）。"
+                + "★ 这张表 OI **从没注过** —— 真机判据看 [OI][veins] 的『装载器索取过的表』里有没有 JournalEntryData。");
 
             WealthOpeningBudget = cfg.Bind("Wealth", "OpeningBudget", 8,
                 "【2.12.6.31 / 2.14.0】开局政府预算增量（**2.14.0 起默认 8**；设 0 = 关）。与 R1 同一时机写入：57286e38620f81ea5df151995b8c5f005c4053d891cf4e4b540e8865 BaseGame.GovernmentBudget +N3002");
@@ -869,6 +1088,91 @@ namespace Oikonomia
             MigrateCfgSchema(cfg);
 
             QuoteAnimProbe.Init(QuotesProbeOn, ProbePaths.Resolve(QuotesProbeDirValue));
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+        private static void ApplySchema13(ConfigFile cfg, string path)
+        {
+            try
+            {
+                var lines = System.IO.File.ReadAllLines(path);
+                string curSec = null; bool changed = false;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string t = lines[i].Trim();
+                    if (t.StartsWith("[") && t.EndsWith("]")) { curSec = t.Substring(1, t.Length - 2); continue; }
+                    if (curSec != "Company") continue;
+                    var m = System.Text.RegularExpressions.Regex.Match(lines[i],
+                        @"^(\s*Enabled\s*=\s*)(false)(\s*)$");
+                    if (!m.Success) continue;
+                    lines[i] = m.Groups[1].Value + "true" + m.Groups[3].Value;
+                    changed = true; break;
+                }
+                if (!changed) { _log?.LogInfo("[OI][cfg] schema13：[Company] Enabled 已是 true（或没有这一项）⇒ 无需改动"); return; }
+                System.IO.File.WriteAllLines(path, lines);
+                try { cfg.Reload(); } catch { }
+                _log?.LogInfo("[OI][cfg] ★ schema13：[Company] Enabled false ⇒ true（按项目回答公司旗；"
+                    + "代码默认已是 true，但老 cfg 里的 false 不会被 BepInEx 覆盖）");
+            }
+            catch (Exception e) { _log?.LogWarning("[OI][cfg] schema13 失败：" + e.Message); }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static void ApplySchema12(ConfigFile cfg, string path)
+        {
+            try
+            {
+                var lines = System.IO.File.ReadAllLines(path);
+                string curSec = null; bool changed = false;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string t = lines[i].Trim();
+                    if (t.StartsWith("[") && t.EndsWith("]")) { curSec = t.Substring(1, t.Length - 2); continue; }
+                    if (curSec != "T1") continue;
+                    var m = System.Text.RegularExpressions.Regex.Match(lines[i],
+                        @"^(\s*Enabled\s*=\s*)(false)(\s*)$");
+                    if (!m.Success) continue;
+                    lines[i] = m.Groups[1].Value + "true" + m.Groups[3].Value;
+                    changed = true; break;
+                }
+                if (!changed) { _log?.LogInfo("[OI][cfg] schema12：[T1] Enabled 已是 true（或没有这一项）⇒ 无需改动"); return; }
+                System.IO.File.WriteAllLines(path, lines);
+                try { cfg.Reload(); } catch { }
+                _log?.LogInfo("[OI][cfg] ★ schema12：把 [T1] Enabled 改回 true"
+                    + "（CTP.7 起代码默认已是 true，但老 cfg 里的 false 不会被 BepInEx 覆盖 ⇒ 4.0.0 的 T1 双选一直没启用）");
+            }
+            catch (Exception e) { _log?.LogWarning("[OI][cfg] schema12 失败：" + e.Message); }
         }
 
         
@@ -1313,7 +1617,7 @@ namespace Oikonomia
 
         private static void MigrateCfgSchema(ConfigFile cfg)
         {
-            const int SCHEMA = 11;
+            const int SCHEMA = 13;
             try
             {
                 string path = null;
@@ -1340,7 +1644,11 @@ namespace Oikonomia
                 catch (Exception eb) { _log?.LogWarning("[OI][cfg] 备份失败（继续）：" + eb.Message); }
 
                 
-                if (before == 0 && WealthOpeningBudget != null)
+                
+                
+                
+                
+                if (have < 1 && before == 0 && WealthOpeningBudget != null)
                 {
                     WealthOpeningBudget.Value = 8;
                     _log?.LogInfo("[OI][cfg] ★ 迁移 cfg→schema" + SCHEMA + "：Wealth.OpeningBudget 0 → 8"
@@ -1368,6 +1676,12 @@ namespace Oikonomia
                 if (have < 10) ApplySchema10(cfg, path);
                 
                 if (have < 11) ApplySchema11(cfg, path);
+                
+                
+                if (have < 12) ApplySchema12(cfg, path);
+                
+                
+                if (have < 13) ApplySchema13(cfg, path);
 
                 try { System.IO.File.WriteAllText(marker, SCHEMA.ToString()); } catch { }
             }
@@ -1502,6 +1816,10 @@ namespace Oikonomia
         
         public static bool InGameDetailProducerOn { get { return On(InGameDetailProducer); } }
         public static bool QuotesEnabledOn { get { return On(QuotesEnabled); } }
+        
+        public static bool WealthEnabledFlag { get { return On(QuotesWealthEnabled); } }
+        
+        public static bool WealthQuotesEnabledOn { get { return QuotesEnabledOn && On(QuotesWealthEnabled); } }
         public static bool QuotesShowWhenDetailEmptyOn { get { return On(QuotesShowWhenDetailEmpty); } }
         public static bool QuotesAnimationsOn { get { return On(QuotesAnimations); } }
 
@@ -1531,6 +1849,33 @@ namespace Oikonomia
         public static bool PillarInvestmentOn
         {
             get { try { return PillarInvestment != null && PillarInvestment.Value; } catch { return false; } }
+        }
+
+        
+
+
+
+        public static bool RegionEDOn
+        {
+            get { try { return RegionEDEnabled != null && RegionEDEnabled.Value; } catch { return false; } }
+        }
+
+        
+        public static string RegionEDForceValue
+        {
+            get { try { return RegionEDForce == null ? "auto" : (RegionEDForce.Value ?? "auto"); } catch { return "auto"; } }
+        }
+
+        
+        public static bool RegionEDJournalOn
+        {
+            get { try { return RegionEDJournal == null || RegionEDJournal.Value; } catch { return true; } }
+        }
+
+        
+        public static bool RegionEDYieldOn
+        {
+            get { try { return RegionEDYield == null || RegionEDYield.Value; } catch { return true; } }
         }
 
         public static int WealthOpeningBudgetOn
@@ -1711,13 +2056,15 @@ namespace Oikonomia
                     + " 贸易=" + TradeIncreasedDelta.Value + "/" + TradeRecoveredDelta.Value + "/" + TradeDecreasedDelta.Value
                     + " 协议=" + TradeDealsEnabled.Value + "(+" + TradeDealBonus.Value + ")"
                     + " | T1=" + (T1Both != null && T1Both.Value)
-                        + " 判据=[" + Raw(T1TargetText) + "]"
                         + " 选项=[" + Raw(T1OptionText) + "]"
-                        + " Diag=[" + Raw(T1Diag) + "]"
-                    + " | T1Ask=" + (T1AskEnabled != null && T1AskEnabled.Value)
                     + " | T3=" + (T3Enabled != null && T3Enabled.Value));
             }
-            catch { }
+            catch (Exception e)
+            {
+                
+                
+                try { _log?.LogWarning("[OI] 配置自述（经济）打不出来（已忽略）：" + e.GetType().Name + " — " + e.Message); } catch { }
+            }
         }
     }
 }

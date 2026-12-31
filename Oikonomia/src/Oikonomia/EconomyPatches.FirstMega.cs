@@ -37,6 +37,7 @@
 
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -75,6 +76,7 @@ namespace Oikonomia
         private static bool _fmAudited;
         private static bool _fmStartLogged;          
         private static bool _fmDeclFailLogged;
+        private static HashSet<string> _fmNameWaitLogged;   
         private static bool _fmIoWarned;
         private static int[] _fmNote;                
         private static bool[] _fmSawNotYet;          
@@ -319,12 +321,43 @@ namespace Oikonomia
         }
 
         
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static bool FmEnsureName(string name)
         {
-            bool declared;
-            if (ArticyVars.TryIsDeclared(name, out declared) && declared) return true;
-            return ArticyVars.DeclareBool(name);
+            FirstMegaCore.NameEnsure r;
+            bool ok = FirstMegaCore.EnsureName(FmNameTable, name, out r);   
+            if (!ok && r.Gate == FirstMegaCore.NameGate.NeedDeclare)
+                FmNameWait(name, r.Declared, r.RecheckAsked, r.RecheckInTable);
+            return ok;
         }
+
+        
+        private sealed class FmNameTableAdapter : FirstMegaCore.INameTable
+        {
+            public bool InEngineNameTable(string name, out bool asked)
+            { return ArticyVars.InEngineNameTable(name, out asked); }
+            public bool TryIsDeclared(string name, out bool declared)
+            { return ArticyVars.TryIsDeclared(name, out declared); }
+            public bool DeclareBool(string name)
+            { return ArticyVars.DeclareBool(name); }
+        }
+        private static readonly FirstMegaCore.INameTable FmNameTable = new FmNameTableAdapter();
 
         
         private static bool? FmReadBool(string name)
@@ -723,7 +756,30 @@ namespace Oikonomia
             if (_fmDeclFailLogged) return;
             _fmDeclFailLogged = true;
             _log.LogError("[OI][mega][fail] ✘✘ 闩名登记失败（" + name + "）⇒ **本次拒绝发放**"
-                + "（未登记时 IsTrue 恒 false ⇒ 会重复发）。请把本行发给开发者。");
+                + "（未登记时 IsTrue 恒 false ⇒ 会重复发）。**下一回合会先补登记再试**。请把本行发给开发者。");
+        }
+
+        
+
+
+
+
+
+        private static void FmNameWait(string name, bool declared, bool recheckAsked, bool recheckInTable)
+        {
+            try
+            {
+                if (name == null) name = "（null）";
+                if (_fmNameWaitLogged == null) _fmNameWaitLogged = new HashSet<string>(StringComparer.Ordinal);
+                if (!_fmNameWaitLogged.Add(name)) return;
+                if (_fmNameWaitLogged.Count > 64) _fmNameWaitLogged.Clear();   
+                _log.LogWarning("[OI][mega][wait] ⚠ 闩名**暂不可用**（" + name + "）⇒ 本回合不发、下回合重试"
+                    + "｜DeclareBool=" + declared + "｜复查活表：问得到=" + recheckAsked + " 在表里=" + recheckInTable
+                    + (declared
+                        ? "（DeclareBool 的返回值口径是「可以写这个名字」，**不是**「已进引擎表」⇒ 只认复查）"
+                        : "（DeclareBool 本身返回 false ⇒ 真的登记失败）"));
+            }
+            catch { }
         }
 
         
@@ -782,6 +838,32 @@ namespace Oikonomia
             FmSideLoad();
             if (key == "H3") _fmSideH3 = value; else _fmSideL1 = value;
             FmSideSave();
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+        internal static void FirstMegaForgetMemory()
+        {
+            _fmSideLoaded = false;
+            _fmSideHash = 0;
+            _fmSideStart = false;
+            _fmSideBothStart = false;
+            _fmSideDone = false;
+            _fmSideH3 = false;
+            _fmSideL1 = false;
+            _fmSideWarned = false;
+            _fmNote = null;           
+            _fmSawNotYet = null;
         }
 
         private static void FmSideLoad()

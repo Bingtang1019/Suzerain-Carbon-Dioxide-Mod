@@ -11,5 +11,7 @@
     <Compile Include="Program.cs" />
     
     <Compile Include="..\..\src\Oikonomia\DecreeLimitCore.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\OwnDecreeLimitCore.cs" />
   </ItemGroup>
 </Project>

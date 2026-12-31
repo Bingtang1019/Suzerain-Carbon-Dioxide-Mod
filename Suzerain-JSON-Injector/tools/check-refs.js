@@ -75,7 +75,7 @@ function scopeShape() {
 
 
 function scopeSelfCheck() {
-  const absSample = 'C:\\Users\\dell\\x.txt';
+  const absSample = 'C:\\Users\\public\\x.txt';
   const relSample = 'src\\_split-source\\a.cs';
   const absHit = (absSample.match(RE_WIN_ABS) || []).length > 0;
   const relHit = (relSample.match(RE_WIN_ABS) || []).length > 0;

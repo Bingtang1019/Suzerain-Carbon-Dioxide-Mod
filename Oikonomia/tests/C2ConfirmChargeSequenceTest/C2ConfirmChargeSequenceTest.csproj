@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>C2ConfirmChargeSequenceTest</AssemblyName>
+    <RootNamespace>C2ConfirmChargeSequenceTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\C2SelectCore.cs" Link="C2SelectCore.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" Link="L10n.cs" />
+  </ItemGroup>
+
+</Project>

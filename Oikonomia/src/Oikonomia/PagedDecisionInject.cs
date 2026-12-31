@@ -139,8 +139,82 @@ namespace Oikonomia
                 var m = Reflect.FindMethod(t, "LoadDataFromTextAssets");
                 if (m == null)
                 {
-                    Suzerain.DiagKit.Diag.Missing("pageddecision.inject", "LoadDataFromTextAssets not found");
-                    LogWarning(log, "[OI][paged] LoadDataFromTextAssets not found，分页决策注入未挂载");
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    Suzerain.DiagKit.Diag.Missing("pageddecision.inject", "LoadDataFromTextAssets gone (4.0.0)");
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    System.Action<AnnounceTable> noteTable = table =>
+                    {
+                        Round.NoteInjectionRan();                 
+                        Round.Set(table, AnnounceOutcome.Injected); 
+                    };
+                    
+                    
+                    
+                    
+                    
+                    
+                    Func<bool> injectGate = () => !CampaignGate.DataInjectionAllowed(CampaignMode.BaseOnly);
+                    VeinsInject.Register(BusOwner, "PagedDecisionPanelData",
+                        PagedDecisionInjectCore.PanelMarker, PagedDecisionContent.BuildPanelItems,
+                        () => noteTable(AnnounceTable.Panel), injectGate);
+                    VeinsInject.Register(BusOwner, "CarouselChoicePageData",
+                        PagedDecisionInjectCore.PageMarker, PagedDecisionContent.BuildPageItems,
+                        () => noteTable(AnnounceTable.Page), injectGate);
+                    
+                    
+                    
+                    
+                    
+                    VeinsInject.Register(BusOwner, "CarouselChoiceOptionData",
+                        PagedDecisionContent.OptionNameAck, PagedDecisionContent.BuildOptionItems,
+                        () => noteTable(AnnounceTable.Option), injectGate);
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    VeinsInject.AddAfterDataReady(() => TryShowAnnouncement(log));
+                    LogWarning(log, "[OI][paged] LoadDataFromTextAssets 不存在（4.0.0）⇒ 改注册 VeinsInject 载荷"
+                                    + "（3 张表：PagedDecisionPanelData / CarouselChoicePageData / CarouselChoiceOptionData，Route B）"
+                                    + "；公告触发器订阅 VeinsInject.AfterDataReady"
+                                    + "；三表判决由 OnApplied 逐表置位（Round.Set）");
                     return;
                 }
 
@@ -178,9 +252,14 @@ namespace Oikonomia
                         try
                         {
                             LogInfo(_log, "[OI][paged][gate] 档位已确定 " + v
-                                         + " ⇒ 公告由 Post_LoadData 裁决（此处不弹：确定永远早于注入）"
+                                         + " ⇒ 公告由数据就绪点裁决（此处不弹：确定永远早于注入）"
                                          + " pending=" + _pendingShow
-                                         + " round{" + Round.Describe() + "}");
+                                         
+                                         
+                                         
+                                         
+                                         
+                                         + "（此刻早于注入 ⇒ 本轮注入结果尚未产生，此处不判）");
                         }
                         catch (Exception eg)
                         {
@@ -369,9 +448,14 @@ namespace Oikonomia
                 Round.Set(AnnounceTable.Page, Outcome(vPage));
 
                 PdVerdict vOption = InjectOne(host, log,
-                    PagedDecisionInjectCore.OptionRoot, PagedDecisionInjectCore.PageMarker,
-                    PagedDecisionInjectCore.TagPage, optionPayload, nOption,
+                    PagedDecisionInjectCore.OptionRoot, PagedDecisionContent.OptionNameAck,
+                    PagedDecisionInjectCore.TagOption, optionPayload, nOption,
                     ref _loggedOption, ref _baseOption, ref _addedOption);
+                
+                
+                
+                
+                
                 Round.Set(AnnounceTable.Option, Outcome(vOption));
 
                 
@@ -589,8 +673,17 @@ namespace Oikonomia
                 
                 Round.BeginLoad(CampaignGate.LoadId);
                 if (_log != null)
-                    LogInfo(_log, "[OI][paged][open] 读档完成 ⇒ 待弹公告（等数据就绪）"
-                                 + " round{" + Round.Describe() + "}");
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    LogInfo(_log, "[OI][paged][open] " + ProbeCriteria.PendingLoadLine(CampaignGate.LoadId));
             }
             catch { }
         }
@@ -658,6 +751,12 @@ namespace Oikonomia
                 
                 
                 
+                
+                
+                
+                
+                LogInfo(log, "[OI][paged][open] " + ProbeCriteria.ConditionAText(Round.Describe()));
+
                 bool injected = Round.ConditionA;
                 if (!injected)
                 {

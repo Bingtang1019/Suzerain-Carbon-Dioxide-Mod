@@ -135,7 +135,9 @@ namespace Oikonomia
         
         
         
-        internal const string CreditLabel = "定向税收抵免";
+        
+
+        internal static string CreditLabel => L10n.T("定向税收抵免", "Targeted Tax Credit");
         internal const int CreditDelta = -1;
 
         
@@ -193,7 +195,14 @@ namespace Oikonomia
                 Regions214.DeclareAll();
                 Regions214.EnsureInit();
                 Regions214.SyncTiers();   
+                
+                
+                
+                RegionED.DeclareAll();
+                RegionED.EnsureInit();
+                RegionED.SyncTiers();
                 Regions214.LogValues("装载");
+                RegionED.LogValues("装载");
                 Regions214.ProbePrefix();
                 Info("[OI][decree2140] 声明完成：词条开关 " + declared + " 条 + 法令闩 " + (3 + TwoDecrees.TurnBits + Steps.Length));
             }

@@ -23,7 +23,7 @@ const CLI_SOURCES = ['src/SuzerainTrainer.cs', 'src/SuzerainGUI.Version.cs'];
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
-const VERSION = 'v1.9.3';
+const VERSION = 'v1.10.2';
 
 
 
@@ -36,7 +36,43 @@ function guiSources() {
     .sort()
     .map(f => 'src/' + f);
 }
-const GUI_SOURCES = guiSources();
+
+
+
+
+
+
+
+function sharedBridgeSources() {
+  const dir = path.join(root, '..', '..', 'shared', 'ModBridge');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter(f => /\.cs$/.test(f))
+    .sort()
+    .map(f => '../../shared/ModBridge/' + f);
+}
+
+
+
+
+
+
+
+
+
+function sharedModsSources() {
+  const dir = path.join(root, '..', '..', 'shared', 'Mods');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter(f => /\.cs$/.test(f) && !/\.Install\.cs$/.test(f))
+    .sort()
+    .map(f => '../../shared/Mods/' + f);
+}
+
+const GUI_PAGES = guiSources();
+const SHARED_BRIDGE_SOURCES = sharedBridgeSources();
+const SHARED_MODS_SOURCES = sharedModsSources();
+const GUI_SOURCES = GUI_PAGES.concat(SHARED_BRIDGE_SOURCES).concat(SHARED_MODS_SOURCES);
 
 
 const OPT = {
@@ -105,12 +141,16 @@ check('cs-syntax', 'C# 编译检查（GUI + CLI 两个目标）', true, () => {
   const fw = path.dirname(csc);
   const refs = [fw + '/System.Windows.Forms.dll', fw + '/System.Drawing.dll', fw + '/System.dll', fw + '/System.Core.dll'];
   let fail = 0;
-  if (GUI_SOURCES.length === 0) { bad('缺少 src/SuzerainGUI*.cs'); fail++; }
+  if (GUI_PAGES.length === 0) { bad('缺少 src/SuzerainGUI*.cs'); fail++; }
   else {
+    
+    
+    if (SHARED_BRIDGE_SOURCES.length === 0) { bad('缺少 ../../shared/ModBridge/*.cs（模组桥单一事实源，见 Oikonomia\\docs\\实现-通用模组管理器-20261225.md）'); fail++; }
+    if (SHARED_MODS_SOURCES.length === 0) { bad('缺少 ../../shared/Mods/*.cs（通用模组管理器单一事实源，见 Oikonomia\\docs\\实现-1.x通用模组页-20261225.md）'); fail++; }
     const sources = GUI_SOURCES.concat(exists('src/TranslateDict.cs') ? ['src/TranslateDict.cs'] : []);
     const r = compileTarget(csc, 'gui_tmp.exe', refs, sources);
     const errs = r.out.split('\n').filter(l => /error CS/.test(l));
-    if (r.ok && errs.length === 0) ok('GUI 编译通过（' + sources.length + ' 个源文件：' + GUI_SOURCES.length + ' 个 GUI 分页 + 词典）');
+    if (r.ok && errs.length === 0) ok('GUI 编译通过（' + sources.length + ' 个源文件：' + GUI_PAGES.length + ' 个 GUI 分页 + ' + SHARED_BRIDGE_SOURCES.length + ' 个共享桥源 + ' + SHARED_MODS_SOURCES.length + ' 个共享模组管理器源 + 词典）');
     else { fail++; bad('GUI 编译失败：' + (errs[0] || '未知错误').trim()); }
   }
   if (!exists('src/SuzerainTrainer.cs')) { bad('缺少 src/SuzerainTrainer.cs'); fail++; }

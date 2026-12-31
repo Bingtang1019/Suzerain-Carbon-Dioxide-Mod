@@ -10,7 +10,7 @@
     <RootNamespace>Oikonomia</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>2.14.0-ctp.1</Version>
+    <Version>2.18.0-CommunityTechnologyPreview.23</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <RestorePackagesPath>$(MSBuildProjectDirectory)\obj\packages</RestorePackagesPath>
@@ -56,12 +56,27 @@
       <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(GameDir)\BepInEx\interop\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="c_mtfc.png" />
     
     <EmbeddedResource Include="pd_*.png" />
+    
+    <EmbeddedResource Include="vote_*.png" />
   </ItemGroup>
 
   
@@ -83,13 +98,16 @@
       <_ManifestFile>$(OutputPath)Oikonomia.features.json</_ManifestFile>
     </PropertyGroup>
     <WriteLinesToFile File="$(_ManifestFile)" Overwrite="true" Encoding="UTF-8"
-      Lines="{&quot;schema&quot;:1,&quot;plugin&quot;:&quot;Oikonomia&quot;,&quot;version&quot;:&quot;$(Version)&quot;,&quot;features&quot;:[&quot;ourDecrees&quot;,&quot;ourDecreePanel&quot;,&quot;situationInject&quot;,&quot;regionEconomy214&quot;],&quot;note&quot;:&quot;dll 版本与此处 version 必须一致；不一致 = 混装，请重装完整发行包&quot;}" />
+      Lines="{&quot;schema&quot;:1,&quot;plugin&quot;:&quot;Oikonomia&quot;,&quot;version&quot;:&quot;$(Version)&quot;,&quot;features&quot;:[&quot;ourDecrees&quot;,&quot;ourDecreePanel&quot;,&quot;situationInject&quot;,&quot;regionEconomy214&quot;,&quot;ceMoved&quot;],&quot;kitLoaderCompat&quot;:&quot;report&quot;,&quot;note&quot;:&quot;dll 版本与此处 version 必须一致；不一致 = 混装，请重装完整发行包&quot;}" />
     <Message Importance="high" Text="[G2] 生成 Oikonomia.features.json ⇒ $(Version)" />
   </Target>
   <ItemGroup>
     <Compile Include="../../../shared/CampaignGate.cs" Link="Shared\CampaignGate.cs" />
     
     <Compile Include="../../../shared/AnnounceRound.cs" Link="Shared\AnnounceRound.cs" />
+    
+    <Compile Include="../../../shared/RuntimeEnv.cs" Link="Shared\RuntimeEnv.cs" />
+    <Compile Include="../../../shared/RuntimeEnvProbe.cs" Link="Shared\RuntimeEnvProbe.cs" />
 
     <Compile Include="../../../shared/StoryPackProbe.cs" Link="Shared\StoryPackProbe.cs" />
     
@@ -99,6 +117,13 @@
     <Compile Include="../../../shared/DecisionModel.cs" Link="Shared\DecisionModel.cs" />
     <Compile Include="../../../shared/IdRegistry.cs" Link="Shared\IdRegistry.cs" />
     <Compile Include="../../../shared/DecisionContract.cs" Link="Shared\DecisionContract.cs" />
+
+    
+    <Compile Include="../../../shared/Tri.cs" Link="Shared\Tri.cs" />
+    <Compile Include="../../../shared/MemberWriteCore.cs" Link="Shared\MemberWriteCore.cs" />
+    <Compile Include="../../../shared/Reflect.cs" Link="Shared\Reflect.cs" />
+    <Compile Include="../../../shared/ArticyVarNames.cs" Link="Shared\ArticyVarNames.cs" />
+    <Compile Include="../../../shared/ArticyVars.cs" Link="Shared\ArticyVars.cs" />
   </ItemGroup>
 
   

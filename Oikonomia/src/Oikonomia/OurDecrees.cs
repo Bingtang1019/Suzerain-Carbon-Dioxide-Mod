@@ -30,15 +30,54 @@ namespace Oikonomia
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     internal static class OurDecrees
     {
         internal const string PanelName = "Panel_OikonomiaDecrees";
-        internal const string PanelTitle = "总统令";
-        internal const int MaxDecrees = 5;
+        
+        internal static string PanelTitle => L10n.T("总统令", "Presidential Decrees");
 
         
 
-        internal const int DecreeCount = 32;
+
+
+
+
+
+
+        internal const int MaxDecrees = 2;
+
+        
+
+
+        internal const int DecreeCount = 64;
 
         
 
@@ -49,11 +88,51 @@ namespace Oikonomia
 
         
 
-        private static readonly string[] PlaceholderTitles = {
-            "新建并维护全国高速主干道",
-            "大霍尔索德地区飞艇旅游业计划",
-            "反垄断法"
-        };
+
+
+        internal const int AntitrustDecreeIndex = 6;
+
+        
+
+
+        internal const int AirshipDecreeIndex = 5;
+
+        
+
+
+
+
+
+        internal static string RoadDecreeTitle => L10n.T("新建并维护全国高速主干道", "Construct and Maintain National Highways");
+        internal static string AirshipDecreeTitle => L10n.T("大霍尔索德地区飞艇旅游业计划", "Greater Holsord Regional Airship Tourism Program");
+        internal static string AntitrustDecreeTitle => L10n.T("反垄断法", "Anti-Trust Measures");
+
+        
+        
+        
+        
+        internal static string CapitalControlTitle => L10n.T("资本外流管制法", "Restrict Capital Outflow");
+        internal static string WorkersCompTitle => L10n.T("工伤与失业保险扩面法", "Expand Workers' Compensation and Unemployment Insurance");
+        internal static string CleanEnergyTitle => L10n.T("能源清洁与电网现代化法", "Clean Energy and Grid Modernization Drive");
+        
+        internal const int CapitalControlDecreeIndex = ThreeMoreDecreeCore.CapitalIndex;
+        
+        internal const int WorkersCompDecreeIndex = ThreeMoreDecreeCore.WorkersIndex;
+        
+        internal const int CleanEnergyDecreeIndex = ThreeMoreDecreeCore.CleanEnergyIndex;
+
+        
+
+
+
+        internal const string ForeignSeizureSigned = "BaseGame.OI_Dec_ForeignSeizureSigned";
+
+        
+
+        internal static void DeclareAll()
+        {
+            try { ArticyVars.DeclareBool(ForeignSeizureSigned); } catch { }
+        }
 
         
         internal static readonly string[] DecreeNames = new string[DecreeCount];
@@ -68,30 +147,51 @@ namespace Oikonomia
             DecreeDescriptions = new string[DecreeCount];
             DecreeEffects = new string[DecreeCount];
             DecreeCosts = new string[DecreeCount];
+            RebuildDecreeTexts();
+        }
+
+        
+        private static string _textsLang;
+
+        
+
+
+
+
+
+
+        private static void RebuildDecreeTexts()
+        {
+            _textsLang = L10n.Lang;
             for (int i = 0; i < DecreeCount; i++)
             {
                 DecreeNames[i] = "Decree_OI_Our" + (i + 1).ToString("D2");
                 if (i == 0)
                 {
-                    DecreeTitles[0] = "没收外国产业";
+                    DecreeTitles[0] = L10n.T("没收外国产业", "Confiscation of Foreign Industry");
                     DecreeDescriptions[0] =
-                        "索德兰在国际上的敌人并不鲜见，他们通常贪婪而卑鄙的觊觎着索德兰的富足与丰饶，"
-                        + "而试图通过合同代管、交叉持股、离岸信托、名义股东、代持协议等手段来控制我国的关键产业。"
-                        + "可以通过一项法令，针对某些外国和国际组织的不友好行为，索德兰政府可以对不友好国家在索德兰的资产实施“临时管理”。";
-                    DecreeCosts[0] = "提供 2 政府预算";
-                    DecreeEffects[0] = "BaseGame.GovernmentBudget += 2;";
+                        L10n.T("索德兰在国际上的敌人并不鲜见，他们通常贪婪而卑鄙的觊觎着索德兰的富足与丰饶，", "Sordland has no shortage of foreign enemies, who maliciously covet the great wealth of our republic. ")
+                        + L10n.T("而试图通过合同代管、交叉持股、离岸信托、名义股东、代持协议等手段来控制我国的关键产业。", "Such enemies are actively attempting to control our key industries through contract custodianship, cross-shareholdings, shell trusts, front men, holding agreements, and other such schemes. ")
+                        + L10n.T("可以通过一项法令，针对某些外国和国际组织的不友好行为，索德兰政府可以对不友好国家在索德兰的资产实施“临时管理”。", "A new decree would allow the government to place the assets of unfriendly states in Sordland under \"temporary administration\" in response to unfriendly conduct by certain foreign states and international organizations.");
+                    DecreeCosts[0] = L10n.T("提供 2 政府预算", "Provides 2 Government Budget");
+                    
+            
+            
+            
+            
+            DecreeEffects[0] = ForeignSeizureSigned + " = true;\\nBaseGame.GovernmentBudget += 2;";
                 }
                 else if (i == 1)
                 {
                     
                     
                     
-                    DecreeTitles[1] = "对索尔大坝进行现代化改造";
+                    DecreeTitles[1] = L10n.T("对索尔大坝进行现代化改造", "Modernize the Soll Dam");
                     DecreeDescriptions[1] =
-                        "索尔大坝在过去三十年以来作为全国最大的水力发电源。可以通过一项法令，要求过去曾承担此工程的"
-                        + "索德兰国营建筑公司、索德兰电力公司和加松能源，或者通过对全国有对应资质的企业发起招标，"
-                        + "对索尔大坝进行修缮工作并引入更先进的水力发电技术与相关机组。";
-                    DecreeCosts[1] = "花费 2 政府预算";
+                        L10n.T("索尔大坝在过去三十年以来作为全国最大的水力发电源。可以通过一项法令，要求过去曾承担此工程的", "The Soll Dam has served as the nation's largest source of hydroelectric power for the past thirty years. A decree could direct the firms that once undertook this project, ")
+                        + L10n.T("索德兰国营建筑公司、索德兰电力公司和加松能源，或者通过对全国有对应资质的企业发起招标，", "the Sordish State Corporation, the Sordish Grid Corporation, and Gasom, or alternatively, a contractor chosen by open bidding from among all qualified enterprises in the country, ")
+                        + L10n.T("对索尔大坝进行修缮工作并引入更先进的水力发电技术与相关机组。", "to carry out repair works on the Soll Dam, introducing more advanced hydroelectric technology and associated generating units in the process.");
+                    DecreeCosts[1] = L10n.T("花费 2 政府预算", "Costs 2 Government Budget");
                     DecreeEffects[1] = TwoDecrees.HydroEnact;
                 }
                 else if (i == 2)
@@ -100,13 +200,13 @@ namespace Oikonomia
                     
                     
                     
-                    DecreeTitles[2] = "对经济作物种植发起大规模补贴计划";
+                    DecreeTitles[2] = L10n.T("对经济作物种植发起大规模补贴计划", "Large-Scale Cash Crop Subsidies");
                     DecreeDescriptions[2] =
-                        "索德兰长期以来的农业禀赋被多年前迫在眉睫的粮食自给需求所忽视了。可以通过一项法令，"
-                        + "对全国的种植业从事者加以对烟叶、棉花、花生等特定经济作物的系统性补贴来改善之，"
-                        + "这将通过发动各地高校农学院或农业相关专业在周边农村开设实践活动或修建实验田，"
-                        + "以及税收减免、设备采购、下游企业对接与政府兜底收购机制来得以实现。";
-                    DecreeCosts[2] = "花费 3 政府预算";
+                        L10n.T("索德兰长期以来的农业禀赋被多年前迫在眉睫的粮食自给需求所忽视了。可以通过一项法令，", "Sordland's long-standing agricultural endowment has been neglected due to the pressing need for food self-sufficiency in the past. We could issue a decree ")
+                        + L10n.T("对全国的种植业从事者加以对烟叶、棉花、花生等特定经济作物的系统性补贴来改善之，", "to remedy this by aiding Sordish farmers with a comprehensive subsidy program for specific cash crops such as tobacco, cotton and peanuts, ")
+                        + L10n.T("这将通过发动各地高校农学院或农业相关专业在周边农村开设实践活动或修建实验田，", "implemented through mobilizing agricultural colleges and related departments at regional universities to run field courses or lay out experimental plots in the surrounding countryside, ")
+                        + L10n.T("以及税收减免、设备采购、下游企业对接与政府兜底收购机制来得以实现。", "as well as through tax relief, equipment procurement, ties with processing industries and a government-backed guaranteed purchase program");
+                    DecreeCosts[2] = L10n.T("花费 3 政府预算", "Costs 3 Government Budget");
                     DecreeEffects[2] = TwoDecrees.AgriEnact;
                 }
                 else if (i == 3)
@@ -115,23 +215,129 @@ namespace Oikonomia
                     
                     
                     
-                    DecreeTitles[3] = "定向投资税收抵免";
+                    DecreeTitles[3] = L10n.T("定向投资税收抵免", "Targeted Investment Tax Credit");
                     DecreeDescriptions[3] =
-                        "长期以来，企业的投资回报率被税负和经济衰弱所拖累，对投资的悲观态度又反过来抑制经济增长。"
-                        + "可以通过一项法令，对于乐意在相应白名单行业中加以投资的企业，给予最高达 35% 的"
-                        + "定向税收抵免额度，以极大激活民间资本的活力。";
-                    DecreeCosts[3] = "花费 5 政府预算";
+                        L10n.T("长期以来，企业的投资回报率被税负和经济衰弱所拖累，对投资的悲观态度又反过来抑制经济增长。", "For a long time corporate investment returns have been dragged down by the tax burden and a weak economy, and pessimism toward investment has in turn held back economic growth. ")
+                        + L10n.T("可以通过一项法令，对于乐意在相应白名单行业中加以投资的企业，给予最高达 35% 的", "A decree would seek to overturn the situation by granting enterprises willing to invest in the designated industries a targeted tax credit of up to 35%, ")
+                        + L10n.T("定向税收抵免额度，以极大激活民间资本的活力。", "thereby spurring private investment.");
+                    DecreeCosts[3] = L10n.T("花费 5 政府预算", "Costs 5 Government Budget");
                     DecreeEffects[3] = TaxCredit.Enact;
+                }
+                else if (i == 4)
+                {
+                    
+                    
+                    
+                    
+                    
+                    
+                    DecreeTitles[4] = RoadDecreeTitle;
+                    DecreeDescriptions[4] =
+                        L10n.T("索德兰的公路网仍停留在战后重建时期的骨架，且因在阿方索执政时期缺乏维护而致使物流能力逐年愈发低下，", "Sordland's road network is still little more than the skeletal network of the Soll era, and the lack of maintenance during the Alphonso administration has left its logistics capacity steadily worsening, ")
+                        + L10n.T("群众也同样饱受此苦。可以通过一项法令，以大霍尔索德为起点新建多条高速主干道，", "a burden the public also bears. The administration could pass a decree to build several new main highways starting from Greater Holsord, ")
+                        + L10n.T("并向路政部门追加养护经费以提振全国物流能力与群众舆论。", "and to increase maintenance funding for the road authorities, boosting national logistics capacity and improving public opinion.");
+                    DecreeCosts[4] = L10n.T("花费 4 政府预算", "Costs 4 Government Budget");
+                    DecreeEffects[4] = ThreeDecrees.RoadEnact;
+                }
+                else if (i == 5)
+                {
+                    
+                    
+                    
+                    DecreeTitles[5] = AirshipDecreeTitle;
+                    DecreeDescriptions[5] =
+                        L10n.T("索德兰在战后重建时期曾从国外进口了近百艘飞艇以用于在道路残破的时期运送物资，", "During the post-war reconstruction, Sordland imported nearly a hundred airships from abroad to haul supplies in the years when the roads lay in ruins, ")
+                        + L10n.T("但在那之后，其便随着飞机的问世而只能蒙尘于博物馆。", "but with the coming of the airplane they have been left to gather dust in museums ever since. ")
+                        + L10n.T("可以通过一项法令，在大霍尔索德兴建两座系留塔与一座观景航站，", "We could issue a decree to construct two mooring towers and a scenic terminal in Greater Holsord, ")
+                        + L10n.T("开辟环霍尔斯盆地与沿洛伦河谷的观光航线。", "to open sightseeing routes around the Holsord Basin and along the Lorren Valley, ")
+                        + L10n.T("并就尚能使用的飞艇加以修缮与翻新，交由新建的一家国营飞艇航旅公司进行运营。", "and to repair and refurbish still usable airships, which would then be operated by a newly-established state-owned airship travel company.");
+                    DecreeCosts[5] = L10n.T("花费 3 政府预算", "Costs 3 Government Budget");
+                    DecreeEffects[5] = ThreeDecrees.AirshipEnact;
+                }
+                else if (i == 6)
+                {
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    DecreeTitles[6] = AntitrustDecreeTitle;
+                    DecreeDescriptions[6] =
+                        L10n.T("各类辛迪加、托拉斯或康采恩无时无刻不让中小企业在原料、运输与信贷上同时受制于人。", "Syndicates, trusts and concerns of every kind hold small and medium enterprises hostage in raw materials, transport and credit all at once. ")
+                        + L10n.T("而贸易与商业监管措施之少，使不公平竞争几乎无从追究。", "And with so few measures regulating trade and commerce, unfair competition is all but impossible to prosecute. ")
+                        + L10n.T("可以通过一项法令，授权司法部设立一个独立的竞争与反垄断检察署，", "A decree may be issued authorizing the Ministry of Justice to establish an independent Competition and Anti-Trust Prosecution Office, ")
+                        + L10n.T("对滥用市场支配地位、掠夺性定价与交叉持股实施强制拆分，并对违法所得课以罚金。", "empowering the latter to break up firms that abuse market dominance, practice predatory pricing or hold cross-shareholdings, and to impose fines for unlawful gains.");
+                    DecreeCosts[6] = L10n.T("花费 2 政府预算", "Costs 2 Government Budget");
+                    DecreeEffects[6] = ThreeDecrees.AntitrustEnact;
+                }
+                else if (i >= TaxBillsMoveCore.FirstDecreeIndex
+                         && i < TaxBillsMoveCore.FirstDecreeIndex + TaxBillsMoveCore.BillCount)
+                {
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    int t = i - TaxBillsMoveCore.FirstDecreeIndex;
+                    DecreeTitles[i] = TaxBillsMoveCore.Bills[t].Title;
+                    DecreeDescriptions[i] = TaxBillsMoveCore.DescriptionOf(t);
+                    DecreeCosts[i] = TaxBillsMoveCore.CostTextOf(t);
+                    DecreeEffects[i] = TaxBillsMoveCore.EnactOf(t);
+                }
+                else if (i == CapitalControlDecreeIndex)
+                {
+                    
+                    
+                    
+                    
+                    
+                    
+                    DecreeTitles[i] = CapitalControlTitle;
+                    DecreeDescriptions[i] =
+                        L10n.T("经济波动有可能引发大规模的资金外逃，进而导致外汇储备锐减与本币汇率承压。", "Economic volatility can set off large-scale capital flight, which in turn sharply drains our foreign exchange reserves and puts pressure on the exchange rate of the national currency. ")
+                        + L10n.T("可以通过一项法令，通过事先对跨境大额转账与外币兑换实施临时性配额限制，", "We could avert such risks with a decree that imposes temporary limits, in advance, on large cross-border transfers and foreign currency exchange, ")
+                        + L10n.T("以稳定金融秩序并保护国内银行体系的流动性。", "so as to stabilize the financial order and protect the liquidity of the domestic banking system.");
+                    DecreeCosts[i] = "";
+                    DecreeEffects[i] = ThreeMoreDecrees.CapitalEnact;
+                }
+                else if (i == WorkersCompDecreeIndex)
+                {
+                    
+                    
+                    DecreeTitles[i] = WorkersCompTitle;
+                    DecreeDescriptions[i] =
+                        L10n.T("由于经济衰退所导致的裁员潮与缺乏保障的作业环境，越来越多的工人失去基本收入来源。", "Because of the waves of layoffs brought on by the recession and unsafe working conditions, more and more workers are losing their basic source of income. ")
+                        + L10n.T("可以通过一项法令，强制雇主为全职与临时工缴纳失业及工伤保险，以建立更稳固的社会安全网。", "A decree could be passed compelling employers to pay for unemployment and work-injury insurance for both full-time and temporary workers, thereby building a more solid social safety net.");
+                    DecreeCosts[i] = L10n.T("花费 1 政府预算", "Costs 1 Government Budget");
+                    DecreeEffects[i] = ThreeMoreDecrees.WorkersEnact;
+                }
+                else if (i == CleanEnergyDecreeIndex)
+                {
+                    
+                    
+                    
+                    
+                    DecreeTitles[i] = CleanEnergyTitle;
+                    DecreeDescriptions[i] =
+                        L10n.T("尽管目前全国电力供应尚属充足，但老化的主干输电网络已构成潜在的能源瓶颈，", "Although the national electricity supply is still adequate for now, the aging trunk transmission network has become a looming energy bottleneck, ")
+                        + L10n.T("进而制约了未来工业扩张的抗风险能力。可以通过一项法令，通过全面翻新国家主干电网、", "which in turn undermines the resilience of future industrial expansion. An overhaul of the national trunk grid can be initiated by a decree, ")
+                        + L10n.T("对电力基础设施加以增容改造并补充风电与光伏设施，以提升整体电网韧性并巩固长期能源安全。", "which would expand the capacity of the power infrastructure and add wind and solar facilities, to raise the resilience of the grid as a whole and bolster long-term energy security.");
+                    DecreeCosts[i] = L10n.T("花费 2 政府预算", "Costs 2 Government Budget");
+                    DecreeEffects[i] = ThreeMoreDecrees.CleanEnergyEnact;
                 }
                 else
                 {
                     
                     
                     
-                    DecreeTitles[i] = (i >= 4 && i <= 6)
-                        ? PlaceholderTitles[i - 4]
-                        : "备用法令 · " + (i + 1).ToString("D2");
-                    DecreeDescriptions[i] = "备用占位法令，暂无正文与效果。";
+                    
+                    
+                    DecreeTitles[i] = L10n.T("备用法令 · ", "Standby Decree · ") + (i + 1).ToString("D2");
+                    DecreeDescriptions[i] = L10n.T("备用占位法令，暂无正文与效果。", "Standby placeholder decree, currently without text or effect.");
                     DecreeCosts[i] = "";
                     DecreeEffects[i] = "";
                 }
@@ -144,13 +350,65 @@ namespace Oikonomia
 
 
 
+        private static void EnsureDecreeTexts()
+        {
+            if (!string.Equals(_textsLang, L10n.Lang, StringComparison.Ordinal)) RebuildDecreeTexts();
+        }
+
+        
 
 
 
-        private static bool HasApprovals(int decreeIndex) { return decreeIndex >= 0 && decreeIndex <= 3; }
+
+
+
+
+
+        internal static string TitleOf(string decreeName)
+        {
+            EnsureDecreeTexts();          
+            return OurDecreeNamePlan.TitleOf(decreeName, DecreeTitles);
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static bool HasApprovals(int decreeIndex)
+        {
+            return decreeIndex >= 0 && decreeIndex < DecreeCount;
+        }
 
         
         private static int RealDecreeCount() { int n = 0; for (int i = 0; i < DecreeCount; i++) if (HasApprovals(i)) n++; return n; }
+
+        
+
+
+
+
+        private static int ScriptDecreeCount() { int n = 0; for (int i = 0; i < DecreeCount; i++) if (!string.IsNullOrEmpty(DecreeEffects[i])) n++; return n; }
 
         private static ManualLogSource _log;
         private static bool _loggedPanel, _loggedDecrees, _loggedRuntime;
@@ -233,11 +491,23 @@ namespace Oikonomia
             if (!_loggedGameTypeMiss)
             {
                 _loggedGameTypeMiss = true;
-                try { _log?.LogWarning("[OI][decree] 游戏类型查找失败：" + name + "（interop 程序集未就绪？）"); } catch { }
+                try
+                {
+                    _log?.LogWarning("[OI][decree] 游戏类型查找失败：" + name
+                        + "（★ 归因纪律：4.0.0 已**删除**该类型名 —— 这不是「interop 程序集未就绪」，"
+                        + "程序集在 BepInEx\\interop 里齐全且四级回退已试过；"
+                        + "Lua 助手请走 ArticyVars.HelperType()（{VeinsLuaHelper, ArticyLuaHelper}），"
+                        + L10n.T("若那样仍失败才说明 VeinsLuaHelper 也不可用）", "if that also fails, it means VeinsLuaHelper is unavailable as well)"));
+                }
+                catch { }
             }
             return null;
         }
 
+        
+        
+        
+        
         
         
         
@@ -305,14 +575,368 @@ namespace Oikonomia
             catch { return null; }
         }
 
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        private static bool _loggedGateBlocked;
+        private static bool _loggedContractRefusal;
+        private static bool _loggedNoDecisionContent, _loggedNoConditionalContent;
+        private static bool _postLoadVerified;
+
+        
+
+
+
+
+
+
+
+        private static bool BaseOnlyGate()
+        {
+            bool blocked;
+            try { blocked = !CampaignGate.DataInjectionAllowed(CampaignMode.BaseOnly); }
+            catch { return false; }        
+            if (blocked && !_loggedGateBlocked)
+            {
+                _loggedGateBlocked = true;
+                try
+                {
+                    _log.LogInfo("[OI][decree][gate] 4.0.0 载荷闸门阻断：CampaignGate=" + CampaignGate.Describe()
+                                 + " ⇒ 本次表装载不注入（7 个根全部跳过，与分析器无关）");
+                }
+                catch { }
+            }
+            return blocked;
+        }
+
+        
+        private static string FirstNameOr(List<string> names, string fallback)
+        {
+            try
+            {
+                if (names != null)
+                    for (int i = 0; i < names.Count; i++)
+                        if (!string.IsNullOrEmpty(names[i])) return names[i];
+            }
+            catch { }
+            return fallback;
+        }
+
+        
+
+
+
+
+
+        private static string BuildDecisionEntries()
+        {
+            var errs = GetStaticContractErrors();
+            if (errs != null && errs.Count > 0)
+            {
+                RefuseByContract(errs, "DecisionData");
+                return null;
+            }
+            if (OurDecisions.DecisionCount == 0)
+            {
+                if (!_loggedNoDecisionContent)
+                {
+                    _loggedNoDecisionContent = true;
+                    _log.LogInfo("[OI][decision][skip] 本轮无决策条目要注（决策内容全部来自 cfg 驱动的子模块，"
+                                 + "当前全部关闭）⇒ 决策表零字节写入（不是失败）");
+                }
+                return null;
+            }
+            string payload = OurDecisions.BuildDecisionItems();
+            if (!_loggedDecisions)
+            {
+                _loggedDecisions = true;
+                _log.LogInfo("[OI][decision][payload] entries=" + OurDecisions.DecisionCount
+                             + " head=" + (payload != null && payload.Length > 240 ? payload.Substring(0, 240) : payload));
+            }
+            return payload;
+        }
+
+        
+
+
+
+
+        private static string BuildConditionalEntries()
+        {
+            var errs = GetStaticContractErrors();
+            if (errs != null && errs.Count > 0)
+            {
+                RefuseByContract(errs, "ConditionalInstructionData");
+                return null;
+            }
+            if (OurDecisions.ConditionalCount == 0)
+            {
+                if (!_loggedNoConditionalContent)
+                {
+                    _loggedNoConditionalContent = true;
+                    _log.LogInfo("[OI][conditional][skip] 本轮无条件指令要注（内容全部来自 cfg 驱动的子模块，"
+                                 + "当前全部关闭）⇒ 条件指令表零字节写入（不是失败）");
+                }
+                return null;
+            }
+            string payload = OurDecisions.BuildConditionalItems();
+            if (!_loggedConditional)
+            {
+                _loggedConditional = true;
+                _log.LogInfo("[OI][conditional][payload] entries=" + OurDecisions.ConditionalCount
+                             + " head=" + (payload != null && payload.Length > 240 ? payload.Substring(0, 240) : payload));
+            }
+            return payload;
+        }
+
+        
+
+
+
+
+
+        private static string BuildPolicyEntries()
+        {
+            if (!PillarPolicies.Injectable)
+            {
+                try { PillarPolicies.LogSkipReasonOnce(_log); } catch { }
+                return null;
+            }
+            string payload = PillarPolicies.BuildItems();
+            if (!_loggedPolicies)
+            {
+                _loggedPolicies = true;
+                _log.LogInfo("[OI][pillar][policy][payload] entries=" + PillarPolicies.Rows.Length
+                             + " marker=" + PillarPolicies.NamePrefix);
+            }
+            return payload;
+        }
+
+        
+        private static void RefuseByContract(List<string> errs, string table)
+        {
+            if (_loggedContractRefusal) return;
+            _loggedContractRefusal = true;
+            try
+            {
+                _log.LogError("[OI][decision][contract] 拒绝注入 " + table
+                    + "（决策表与条件指令表**同进同退**，政策表不受此闸影响）"
+                    + " owner=OI errors=" + errs.Count
+                    + " :: " + DecisionContract.Join(errs));
+            }
+            catch { }
+        }
+
+        private static void CaptureDecisionStats() { CaptureStats("DecisionData", ref _baseDecisionItems, ref _addedDecisions); }
+        private static void CaptureConditionalStats() { CaptureStats("ConditionalInstructionData", ref _baseConditionalItems, ref _addedConditional); }
+        private static void CapturePolicyStats() { CaptureStats("PolicyData", ref _basePolicyItems, ref _addedPolicies); }
+
+        
+
+
+
+
+
+
+        private static void CaptureStats(string table, ref int baseItems, ref int added)
+        {
+            try
+            {
+                int before, after, merged, already, gated;
+                if (!VeinsInject.TryGetPayloadStats(table, out before, out after, out merged, out already, out gated))
+                    return;
+                if (before >= 0 && after >= before)
+                {
+                    baseItems = before;
+                    added = after - before;
+                }
+            }
+            catch { }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static OurDecreeUiPolicy.PoisonScan ScanPoisonedDecrees()
+        {
+            var scan = new OurDecreeUiPolicy.PoisonScan { Total = -1, NullProps = 0, FirstBadName = null };
+            try
+            {
+                var edm = FindGameType("EntityDataManager");
+                if (edm == null) return scan;                       
+                object list = Reflect.Static(edm, "DecreesData");
+                if (list == null) return scan;
+                int n = CountMembers(list);
+                if (n < 0) return scan;
+                scan.Total = n;
+                for (int i = 0; i < n; i++)
+                {
+                    object item = ItemAt(list, i);
+                    
+                    bool poison;
+                    if (item == null) poison = true;
+                    else poison = Reflect.Prop(item, "DecreeProperties") == null;
+                    if (!poison) continue;
+                    scan.NullProps++;
+                    if (scan.FirstBadName == null)
+                        scan.FirstBadName = item == null ? L10n.T("<null 条目>", "<null entry>") : DecreeNameOf(item);
+                }
+            }
+            catch {  }
+            return scan;
+        }
+
+        
+
+
+
+
+
+
+
+
+        private static void PostLoadVerifyOnce()
+        {
+            if (_postLoadVerified) return;
+            _postLoadVerified = true;
+            Post_LoadData(null);
+        }
+
         internal static void Install(Harmony harmony, Assembly asm, ManualLogSource log, ref int ok, ref int miss)
         {
             _log = log;
             _interopAsm = asm;   
+            DeclareAll();        
             var t = Reflect.FindType(asm, "EntityDataManager");
             if (t == null) { miss++; _log.LogWarning("[OI][decree] EntityDataManager not found"); return; }
             var m = Reflect.FindMethod(t, "LoadDataFromTextAssets");
-            if (m == null) { miss++; _log.LogWarning("[OI][decree] LoadDataFromTextAssets not found"); return; }
+            if (m == null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                miss++;
+                
+                
+                
+                VeinsInject.Register(BusOwner, "OneTimeDecreesPanelData", PanelName, BuildPanelJson,
+                    null, BaseOnlyGate);
+                VeinsInject.Register(BusOwner, "DecreeData", DecreeNames[0], BuildDecreesJson,
+                    null, BaseOnlyGate);
+                VeinsInject.Register(BusOwner, "DecreeApprovalCharacterData", ApprovalCharName(0), BuildApprovalCharsJson,
+                    null, BaseOnlyGate);
+                VeinsInject.Register(BusOwner, "DecreeApprovalData", "OI_Approval_" + DecreeNames[0] + "_1", BuildApprovalsJson,
+                    null, BaseOnlyGate);
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                string decisionMarker = FirstNameOr(OurDecisions.DecisionNames(), OurDecisions.DecisionMarker);
+                string conditionalMarker = FirstNameOr(OurDecisions.ConditionalNames(), OurDecisions.ConditionalMarker);
+
+                VeinsInject.Register(BusOwner, "DecisionData", decisionMarker,
+                    BuildDecisionEntries, CaptureDecisionStats, BaseOnlyGate);
+                VeinsInject.Register(BusOwner, "ConditionalInstructionData", conditionalMarker,
+                    BuildConditionalEntries, CaptureConditionalStats, BaseOnlyGate);
+                VeinsInject.Register(BusOwner, "PolicyData", PillarPolicies.NamePrefix,
+                    BuildPolicyEntries, CapturePolicyStats, BaseOnlyGate);
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                VeinsInject.AddAfterDataReady(PostLoadVerifyOnce);
+
+                _log.LogWarning("[OI][decree] LoadDataFromTextAssets 不存在（4.0.0）⇒ 改注册 VeinsInject 载荷"
+                                + "（**7 张表**：OneTimeDecreesPanelData / DecreeData / DecreeApprovalCharacterData /"
+                                + " DecreeApprovalData / DecisionData / ConditionalInstructionData / PolicyData，Route B）"
+                                + "；决策表 marker=" + decisionMarker + "，条件指令表 marker=" + conditionalMarker
+                                + "；闸门=CampaignGate.DataInjectionAllowed(BaseOnly)+决策契约校验+政策 Injectable"
+                                + "；加载后自证=VeinsInject.AfterDataReady（旧 Post_LoadData 的等价物）");
+                return;
+            }
             try
             {
                 EnsureBus();
@@ -336,7 +960,34 @@ namespace Oikonomia
                     BusPrioRuntimeProbe, ctx => Post_LoadData(BusArg0(ctx))));
                 ok++;
                 _log.LogInfo("[OI][decree] mounted panel=" + PanelName + " decrees=" + DecreeNames.Length
-                    + " real=" + RealDecreeCount() + " max=" + MaxDecrees);
+                    + " real=" + RealDecreeCount() + " withScript=" + ScriptDecreeCount()
+                    + " max=" + MaxDecrees);
+
+                
+                
+                
+                try
+                {
+                    int titleOk = 0;
+                    var badNames = new StringBuilder();
+                    for (int i = 0; i < DecreeNames.Length; i++)
+                    {
+                        string titleNow = TitleOf(DecreeNames[i]);
+                        if (string.Equals(titleNow, DecreeTitles[i], StringComparison.Ordinal)
+                            && !string.IsNullOrEmpty(titleNow))
+                            titleOk++;
+                        else
+                        {
+                            if (badNames.Length > 0) badNames.Append("，");
+                            badNames.Append(DecreeNames[i]).Append("⇒").Append(titleNow ?? "(null)");
+                        }
+                    }
+                    int probe = AirshipDecreeIndex;
+                    _log.LogInfo("[OI][decree][title] 代号→中文名 " + titleOk + "/" + DecreeNames.Length + " 命中"
+                        + "｜例：" + DecreeNames[probe] + " ⇒ " + (TitleOf(DecreeNames[probe]) ?? "(null)")
+                        + (titleOk == DecreeNames.Length ? " ✓" : " ✘ 失配：" + badNames));
+                }
+                catch (Exception e2) { _log.LogWarning("[OI][decree][title] 自证异常（已吞）：" + e2.Message); }
             }
             catch (Exception e) { miss++; _log.LogWarning("[OI][decree] patch failed: " + e.Message); }
         }
@@ -429,19 +1080,48 @@ namespace Oikonomia
                 }
                 else
                 {
+                    
+                    
+                    
+                    
+                    
+                    
+                    
                     stage = "builder=decisions";
-                    string decisionsPayload = OurDecisions.BuildDecisionItems();
-                    stage = "inject=decisions";
-                    InjectArrayRoot(__0, OurDecisions.DecisionsRoot, OurDecisions.DecisionMarker,
-                        decisionsPayload, ref _loggedDecisions, "decision",
-                        ref _baseDecisionItems, ref _addedDecisions);
+                    string decisionsPayload = OurDecisions.DecisionCount == 0 ? null : OurDecisions.BuildDecisionItems();
+                    if (decisionsPayload == null)
+                    {
+                        if (!_loggedNoDecisionContent)
+                        {
+                            _loggedNoDecisionContent = true;
+                            _log.LogInfo("[OI][decision][skip] 本轮无决策条目要注 ⇒ 决策表零字节写入（不是失败）");
+                        }
+                    }
+                    else
+                    {
+                        stage = "inject=decisions";
+                        InjectArrayRoot(__0, OurDecisions.DecisionsRoot, OurDecisions.DecisionMarker,
+                            decisionsPayload, ref _loggedDecisions, "decision",
+                            ref _baseDecisionItems, ref _addedDecisions);
+                    }
 
                     stage = "builder=conditional";
-                    string conditionalPayload = OurDecisions.BuildConditionalItems();
-                    stage = "inject=conditional";
-                    InjectArrayRoot(__0, OurDecisions.ConditionalRoot, OurDecisions.ConditionalMarker,
-                        conditionalPayload, ref _loggedConditional, "conditional",
-                        ref _baseConditionalItems, ref _addedConditional);
+                    string conditionalPayload = OurDecisions.ConditionalCount == 0 ? null : OurDecisions.BuildConditionalItems();
+                    if (conditionalPayload == null)
+                    {
+                        if (!_loggedNoConditionalContent)
+                        {
+                            _loggedNoConditionalContent = true;
+                            _log.LogInfo("[OI][conditional][skip] 本轮无条件指令要注 ⇒ 条件指令表零字节写入（不是失败）");
+                        }
+                    }
+                    else
+                    {
+                        stage = "inject=conditional";
+                        InjectArrayRoot(__0, OurDecisions.ConditionalRoot, OurDecisions.ConditionalMarker,
+                            conditionalPayload, ref _loggedConditional, "conditional",
+                            ref _baseConditionalItems, ref _addedConditional);
+                    }
                 }
 
                 
@@ -510,6 +1190,14 @@ namespace Oikonomia
         {
             try
             {
+                
+                
+                
+                
+                
+                
+                OurDecreePanel.OnDataReady();
+
                 
                 NormalizeChiefJustice();
                 var edm = FindGameType("EntityDataManager");
@@ -673,7 +1361,13 @@ namespace Oikonomia
                 }
 
                 var want = new Dictionary<string, int>(StringComparer.Ordinal);
-                for (int i = 0; i < DecreeCount; i++) if (HasApprovals(i)) want[DecreeNames[i]] = i;
+                
+                
+                
+                
+                
+                for (int i = 0; i < DecreeCount; i++)
+                    if (HasApprovals(i)) want[DecreeNames[i]] = i;
 
                 var found = new Dictionary<string, int>(StringComparer.Ordinal);
                 for (int i = 0; i < n; i++)
@@ -888,6 +1582,21 @@ namespace Oikonomia
 
 
 
+
+
+
+
+
+
+        private static object StoryPacksOf(object item)
+        {
+            if (item == null) return null;
+            var root = Reflect.Prop(item, "StoryPacks");
+            if (root != null) return root;
+            var abp = Reflect.Prop(item, "AppBundleProperties");
+            return abp == null ? null : Reflect.Prop(abp, "StoryPacks");
+        }
+
         private static int ScanTable(object list, string marker,
                                      ref int nullId, ref int nullPath, ref int nullPacks, ref int badIdForm)
         {
@@ -918,9 +1627,9 @@ namespace Oikonomia
                     if (string.IsNullOrEmpty(path)) nullPath++;
 
                     
-                    var abp = Reflect.Prop(item, "AppBundleProperties");
-                    var packs = abp == null ? null : Reflect.Prop(abp, "StoryPacks");
-                    if (packs == null || Reflect.ListCount(packs) <= 0) nullPacks++;
+                    
+                    
+                    if (StoryPacksOf(item) == null || Reflect.ListCount(StoryPacksOf(item)) <= 0) nullPacks++;
                 }
                 return hit;
             }
@@ -993,9 +1702,8 @@ namespace Oikonomia
                     {
                         if (string.IsNullOrEmpty(id) || !DecisionContract.IsValidId(id))
                             problems.Add("G3-BadId table=" + tableName + " name=" + name + " id=" + (id ?? "(null)"));
-                        var abp = Reflect.Prop(item, "AppBundleProperties");
-                        var packs = abp == null ? null : Reflect.Prop(abp, "StoryPacks");
-                        if (packs == null || Reflect.ListCount(packs) <= 0)
+                        var packsG3 = StoryPacksOf(item);
+                        if (packsG3 == null || Reflect.ListCount(packsG3) <= 0)
                             problems.Add("G3-NullStoryPacks table=" + tableName + " name=" + name
                                 + " —— 每次读取都会被 FilterByCurrentStoryPack(68 调用点) 丢掉");
                     }
@@ -1221,12 +1929,18 @@ namespace Oikonomia
             sb.Append("\"Id\":\"0x010000CA0000C101\",");
             sb.Append("\"Path\":\"Sordland/Oikonomia Decrees Panel\",");
             sb.Append("\"IsWIP\":false,");
-            sb.Append("\"Notes\":\"Oikonomia 自建总统令面板\",");
-            sb.Append("\"NameInDatabase\":\"").Append(PanelName).Append("\",");
-            sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]},");
-            sb.Append("\"OneTimeDecreesPanelProperties\":{");
+            
+            
+            sb.Append("\"Notes\":\"").Append(L10n.T("Oikonomia 自建总统令面板", "Oikonomia custom decree panel")).Append("\",");
+            sb.Append("\"NameInDatabase\":\"").Append(PanelName).Append("\"");
+            
+            
+            
+            
+            sb.Append(VeinsInject.StoryPackFragment("StoryPack_Main"));
+            sb.Append(",\"OneTimeDecreesPanelProperties\":{");
             sb.Append("\"Title\":\"").Append(PanelTitle).Append("\",");
-            sb.Append("\"Subtitle\":\"我若甘心做这事，就有赏赐；若不甘心做，也是托付(Oikonomia)给我的。\",");
+            sb.Append("\"Subtitle\":\"").Append(L10n.T("我若甘心做这事，就有赏赐；若不甘心做，也是托付(Oikonomia)给我的。", "For if I do this willingly, I have a reward; but if unwillingly, a dispensation (Oikonomia) is committed to me.")).Append("\",");
             sb.Append("\"ConversationOnFinish\":\"\",");
             sb.Append("\"MaxNumberOfEnactedDecrees\":").Append(MaxDecrees).Append(",");
             sb.Append("\"PagedDecisionPanelOnFinish\":\"\"");
@@ -1240,103 +1954,65 @@ namespace Oikonomia
 
 
 
-        private static readonly string[] Roster = {
-            "Gloria Tory", "Albin Clavin", "Kesaro Kibener", "Frens Ricter",
-            "Orso Hawker", "Isabel Edmonds", "Nia Morgna"
-        };
-        private static readonly string[] RosterTitles = {
-            "USP 党鞭", "USP 党鞭", "NFP 党魁", "PFJP 党魁",
-            "首席大法官", "最高法院 · 中间派", "最高法院 · 改革派"
-        };
-        
-        private static readonly string[] RosterVisible = {
-            "", "", "", "",
-            "BaseGame.ChiefJustice_OrsoHawker == true",
-            "", ""
-        };
-        
-        private static readonly string[][] RosterConds = {
-            new[]{ "BaseGame.Reform_VoteCount_USP_GloriasWing > 0", "BaseGame.Reform_VoteCount_USP_GloriasWing == 0" },
-            new[]{ "BaseGame.Reform_VoteCount_USP_AlbinsWing > 0",  "BaseGame.Reform_VoteCount_USP_AlbinsWing == 0"  },
-            new[]{ "BaseGame.Reform_VoteCount_NFP > 0",             "BaseGame.Reform_VoteCount_NFP == 0"             },
-            new[]{ "BaseGame.Reform_VoteCount_PFJP_RictersWing > 0","BaseGame.Reform_VoteCount_PFJP_RictersWing == 0"},
-            
-            
-            
-            new[]{ "BaseGame.ChiefJustice_OrsoHawker == true && BaseGame.Policy_Law_Decree_Stronger == true",
-                   "BaseGame.ChiefJustice_OrsoHawker == true && BaseGame.Policy_Law_Decree_Weaker == true" },
-            
-            new[]{ "BaseGame.Reform_Autocrat_CourtVote_Success == true", "BaseGame.Reform_Autocrat_CourtVote_Success == false" },
-            
-            new[]{ "BaseGame.Policy_Law_Decree_Weaker == true",     "BaseGame.Policy_Law_Decree_Stronger == true"    }
-        };
+
+
+
+
+
+
+
 
         private static string ApprovalCharName(int idx)
         {
-            return "OI_ApprovalChar_" + Roster[idx].Replace(" ", "");
-        }
-
-        private static string BuildApprovalCharsJson()
-        {
-            var sb = new StringBuilder();
-            for (int idx = 0; idx < Roster.Length; idx++)
-            {
-                if (idx > 0) sb.Append(',');
-                sb.Append("{");
-                sb.Append("\"Id\":\"0x010000CA0000D1").Append((idx + 1).ToString("X2")).Append("\",");
-                sb.Append("\"Path\":\"Sordland/Oikonomia Decrees Panel/Decree Approvals/").Append(idx + 1).Append("\",");
-                sb.Append("\"IsWIP\":false,\"Notes\":\"Oikonomia 态度卡\",");
-                sb.Append("\"NameInDatabase\":\"").Append(ApprovalCharName(idx)).Append("\",");
-                sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]},");
-                sb.Append("\"DecreeApprovalCharacterProperties\":{");
-                sb.Append("\"Character\":\"").Append(Roster[idx]).Append("\",");
-                
-                
-                
-                
-                
-                sb.Append("\"Condition\":\"").Append(RosterVisible[idx]).Append("\",");
-                sb.Append("\"CharacterTitleOverride\":\"").Append(RosterTitles[idx]).Append("\"");
-                sb.Append("}}");
-            }
-            return sb.ToString();
+            return VoteUiData.ApprovalCharName(idx);
         }
 
         
+        private static string BuildApprovalCharsJson()
+        {
+            return VoteUiData.ApprovalCharsJson(VeinsInject.StoryPackFragment("StoryPack_Main"));
+        }
+
+        
+
 
 
 
         private static string BuildApprovalsJson()
         {
+            string sp = VeinsInject.StoryPackFragment("StoryPack_Main");
             var sb = new StringBuilder();
             int seq = 0;
             for (int i = 0; i < DecreeNames.Length; i++)
             {
                 if (!HasApprovals(i)) continue;
-                for (int k = 0; k < Roster.Length; k++)
-                {
-                    seq++;
-                    if (seq > 1) sb.Append(',');
-                    sb.Append("{");
-                    sb.Append("\"Id\":\"0x010000CA0000D2").Append(seq.ToString("X2")).Append("\",");
-                    sb.Append("\"Path\":\"Sordland/Oikonomia Decrees Panel/Decree Approvals/").Append(k + 1).Append("\",");
-                    sb.Append("\"IsWIP\":false,\"Notes\":\"Oikonomia 态度\",");
-                    sb.Append("\"NameInDatabase\":\"").Append("OI_Approval_").Append(DecreeNames[i]).Append("_").Append(k + 1).Append("\",");
-                    sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]},");
-                    sb.Append("\"DecreeApprovalProperties\":{");
-                    sb.Append("\"DecreeApprovalCharacter\":\"").Append(ApprovalCharName(k)).Append("\",");
-                    sb.Append("\"DecreeApprovalConditions\":[");
-                    sb.Append("{\"Approval\":1,\"Condition\":\"").Append(RosterConds[k][0]).Append("\"},");
-                    sb.Append("{\"Approval\":-1,\"Condition\":\"").Append(RosterConds[k][1]).Append("\"},");
-                    sb.Append("{\"Approval\":0,\"Condition\":\"\"}");
-                    sb.Append("]}}");
-                }
+                string one = VoteUiData.ApprovalsJson(DecreeNames[i], seq + 1, sp);
+                if (seq > 0) sb.Append(',');
+                sb.Append(one);
+                seq += VoteUiData.CardCount;
             }
             return sb.ToString();
         }
 
+        
+
+
+
+
+
+
+
+
+        private static string JsonSafe(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            if (s.IndexOf('"') < 0 && s.IndexOf('\\') < 0) return s;
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        }
+
         private static string BuildDecreesJson()
         {
+            EnsureDecreeTexts();          
             var sb = new StringBuilder();
             for (int i = 0; i < DecreeNames.Length; i++)
             {
@@ -1345,25 +2021,23 @@ namespace Oikonomia
                 sb.Append("\"Id\":\"0x010000CA0000C2").Append((i + 1).ToString("X2")).Append("\",");
                 sb.Append("\"Path\":\"Sordland/Oikonomia Decrees Panel/Decrees\",");
                 sb.Append("\"IsWIP\":false,");
-                sb.Append("\"Notes\":\"Oikonomia 自建法令\",");
+                sb.Append("\"Notes\":\"").Append(L10n.T("Oikonomia 自建法令", "Oikonomia custom decrees")).Append("\",");
                 sb.Append("\"NameInDatabase\":\"").Append(DecreeNames[i]).Append("\",");
                 sb.Append("\"DecreeProperties\":{");
-                sb.Append("\"Title\":\"").Append(DecreeTitles[i]).Append("\",");
-                sb.Append("\"CostText\":\"").Append(DecreeCosts[i]).Append("\",");
+                sb.Append("\"Title\":\"").Append(JsonSafe(DecreeTitles[i])).Append("\",");
+                sb.Append("\"CostText\":\"").Append(JsonSafe(DecreeCosts[i])).Append("\",");
                 sb.Append("\"IsEnabled\":\"\",");
                 sb.Append("\"IsEnacted\":false,");
-                sb.Append("\"Description\":\"").Append(DecreeDescriptions[i]).Append("\",");
+                sb.Append("\"Description\":\"").Append(JsonSafe(DecreeDescriptions[i])).Append("\",");
                 
                 sb.Append("\"OnDecreeEnact\":\"").Append(DecreeEffects[i]).Append("\",");
+                
+                
                 
                 if (HasApprovals(i))
                 {
                     sb.Append("\"DecreeApprovals\":[");
-                    for (int k = 0; k < Roster.Length; k++)
-                    {
-                        if (k > 0) sb.Append(",");
-                        sb.Append("\"OI_Approval_").Append(DecreeNames[i]).Append("_").Append(k + 1).Append("\"");
-                    }
+                    sb.Append(VoteUiData.DecreeApprovalNames(DecreeNames[i]));
                     sb.Append("],");
                 }
                 else sb.Append("\"DecreeApprovals\":[],");
@@ -1371,9 +2045,10 @@ namespace Oikonomia
                 
                 
                 
-                sb.Append(i == TaxCreditDecreeIndex
-                    ? "\"HiddenUntilStepNo\":1,"
-                    : "\"HiddenUntilStepNo\":-1,");
+                
+                
+                sb.Append("\"HiddenUntilStepNo\":")
+                    .Append(OurDecreeNamePlan.HiddenUntilStepNo(i)).Append(",");
                 
                 
                 
@@ -1383,9 +2058,8 @@ namespace Oikonomia
                 
                 
                 
-                sb.Append(i == TaxCreditDecreeIndex
-                    ? "\"HiddenUntilTurnNo\":8,"
-                    : "\"HiddenUntilTurnNo\":-1,");
+                sb.Append("\"HiddenUntilTurnNo\":")
+                    .Append(OurDecreeNamePlan.HiddenUntilTurnNo(i)).Append(",");
                 sb.Append("\"AssignedDecreePanel\":\"").Append(PanelName).Append("\",");
                 sb.Append("\"DecreeCategoryString\":\"None\",");
                 
@@ -1397,18 +2071,60 @@ namespace Oikonomia
                 sb.Append("\"ErrorValidationDatas\":[");
                 
                 if (string.IsNullOrEmpty(DecreeEffects[i]))
-                    sb.Append("{\"ErrorMessage\":\"【占位】此法令暂不可签署。\",\"ErrorCondition\":\"1 == 1\"},");
-                sb.Append("{\"ErrorMessage\":\"议会否决了该法令（弱总统令需议会与最高法院同时同意）。\",")
-                  .Append("\"ErrorCondition\":\"BaseGame.Policy_Law_Decree_Weaker == true && BaseGame.Reform_Reform_AssemblyVote_Success == false\"},");
-                sb.Append("{\"ErrorMessage\":\"最高法院裁定该法令违宪。\",")
-                  .Append("\"ErrorCondition\":\"(BaseGame.Policy_Law_Decree_Weaker == true || (BaseGame.Policy_Law_Decree_Weaker == false && BaseGame.Policy_Law_Decree_Stronger == false)) && BaseGame.Reform_Autocrat_CourtVote_Success == false\"}");
+                    sb.Append("{\"ErrorMessage\":\"").Append(L10n.T("【占位】此法令暂不可签署。", "[Placeholder] This decree cannot be signed for now.")).Append("\",\"ErrorCondition\":\"1 == 1\"},");
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                if (i == VoteUiData.ProbeDecreeIndex)
+                    sb.Append("{\"ErrorMessage\":\"").Append(VoteUiData.ProbeErrorMessage)
+                      .Append("\",\"ErrorCondition\":\"").Append(VoteUiData.ProbeErrorCondition).Append("\"},");
+                
+                
+                
+                
+                
+                
+                
+                if (i == AntitrustDecreeIndex)
+                    sb.Append("{\"ErrorMessage\":\"")
+                      .Append(L10n.T("尚无公平贸易和竞争委员会（须先颁布原版『公平贸易和竞争委员会』总统令），"
+                             + "本法的检察署无从依附。",
+                             "No Fair Trade and Competition Commission exists yet (the base-game 'Fair Trade and Competition Commission' decree must be enacted first), "
+                             + "so this Act's prosecution office would have nothing to attach to."))
+                      .Append("\",")
+                      .Append("\"ErrorCondition\":\"BaseGame.Reform_PresiPower_Weak_FairTradeCommission == false\"},");
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                sb.Append("{\"ErrorMessage\":\"").Append(VoteUiData.GateParliamentMessage).Append("\",")
+                  .Append("\"ErrorCondition\":\"").Append(VoteUiData.GatePassCondition(DecreeNames[i])).Append("\"},");
+                sb.Append("{\"ErrorMessage\":\"").Append(VoteUiData.GateCourtMessage).Append("\",")
+                  .Append("\"ErrorCondition\":\"").Append(VoteUiData.GateCourtCondition(DecreeNames[i])).Append("\"}");
                 sb.Append("],");
                 sb.Append("\"IsNotificationActive\":false,");
                 sb.Append("\"DecreeCounselCondition\":\"\",");
                 sb.Append("\"DecreeCounselConversation\":\"\",");
                 sb.Append("\"DecreeCounselConfirmationText\":\"\"");
-                sb.Append("},");
-                sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]}");
+                sb.Append("}");
+                sb.Append(VeinsInject.StoryPackFragment("StoryPack_Main"));   
                 sb.Append("}");
             }
             return sb.ToString();
@@ -1423,8 +2139,31 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         private static object _scopeList;
         private static readonly System.Collections.ArrayList _scopeRemoved = new System.Collections.ArrayList();
+        
+
+        private static readonly System.Collections.ArrayList _scopeRemovedAt = new System.Collections.ArrayList();
 
         private static int CountMembers(object list)
         {
@@ -1445,44 +2184,167 @@ namespace Oikonomia
         {
             try { var m = list.GetType().GetMethod("Add"); if (m != null) m.Invoke(list, new object[] { item }); } catch { }
         }
+        
+        private static void InsertMember(object list, int index, object item)
+        {
+            try
+            {
+                var m = list.GetType().GetMethod("Insert");
+                if (m == null) { AppendMember(list, item); return; }
+                int n = CountMembers(list);
+                if (n < 0) { AppendMember(list, item); return; }
+                if (index < 0) index = 0;
+                if (index > n) index = n;
+                m.Invoke(list, new object[] { index, item });
+            }
+            catch { try { AppendMember(list, item); } catch { } }
+        }
         private static string DecreeNameOf(object item)
         {
             try { return Reflect.Str(Reflect.Prop(item, "NameInDatabase")); } catch { return null; }
         }
+        
+
+
+
+
+
+
+
+
+
         internal static bool IsOurDecreeName(string name)
         {
-            return !string.IsNullOrEmpty(name) && name.StartsWith("Decree_OI_", StringComparison.Ordinal);
+            if (string.IsNullOrEmpty(name)) return false;
+            var set = OurNameSet();
+            if (set.Count > 0) return set.Contains(name);
+            return name.StartsWith(DecreeNamePrefix, StringComparison.Ordinal);
+        }
+
+        
+        private static HashSet<string> OurNameSet()
+        {
+            var s = _ourNameSet;
+            if (s != null) return s;
+            s = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < DecreeNames.Length; i++)
+            {
+                var n = DecreeNames[i];
+                if (!string.IsNullOrEmpty(n)) s.Add(n);
+            }
+            _ourNameSet = s;
+            return s;
+        }
+        private static HashSet<string> _ourNameSet;
+
+        
+        internal const string DecreeNamePrefix = "Decree_OI_";
+
+        
+        
+        
+        
+        
+        
+        
+        internal static int ScopeTotal { get; private set; }
+        internal static int ScopeOurs { get; private set; }
+        internal static int ScopeNulls { get; private set; }
+
+        
+        internal const string VanillaPanelName = "Panel_PresidentialDecrees";
+
+        
+
+
+
+
+
+
+
+
+
+
+
+        internal static string GateSummary()
+        {
+            try
+            {
+                var edm = FindGameType("EntityDataManager");
+                if (edm == null) return L10n.T("门计数：EntityDataManager 类型未找到（-1）", "Gate count: EntityDataManager type not found (-1)");
+                object list = Reflect.Static(edm, "DecreesData");
+                if (list == null) return L10n.T("门计数：DecreesData=null（-1）", "Gate count: DecreesData=null (-1)");
+                int total = CountMembers(list);
+                if (total < 0) return L10n.T("门计数：DecreesData 读不到 Count（-1）", "Gate count: DecreesData Count unreadable (-1)");
+                int ours = 0, oursOn = 0, van = 0, vanOn = 0, unread = 0;
+                for (int i = 0; i < total; i++)
+                {
+                    object d = ItemAt(list, i);
+                    if (d == null) continue;
+                    object props = Reflect.Prop(d, "DecreeProperties");
+                    if (props == null) continue;
+                    string ap = Reflect.Str(Reflect.Prop(props, "AssignedDecreePanel"));
+                    
+                    
+                    object raw = Reflect.Prop(d, "IsEnabled");
+                    if (raw == null) unread++;
+                    bool on = Reflect.ToBool(raw);
+                    if (string.Equals(ap, PanelName, StringComparison.Ordinal)) { ours++; if (on) oursOn++; }
+                    else if (string.Equals(ap, VanillaPanelName, StringComparison.Ordinal)) { van++; if (on) vanOn++; }
+                }
+                return "DecreesData=" + total
+                    + L10n.T(" 我方命中=", " ours=") + ours + L10n.T(" 我方IsEnabled=true=", " oursIsEnabled=true=") + oursOn
+                    + L10n.T(" ｜原版面板命中=", " | vanillaPanelHits=") + van + L10n.T(" 原版IsEnabled=true=", " vanillaIsEnabled=true=") + vanOn
+                    + L10n.T(" ｜读不到(异常)=", " | unreadable(exception)=") + unread;
+            }
+            catch (Exception e) { return L10n.T("门计数异常：", "Gate count exception: ") + e.GetType().Name + " " + e.Message; }
         }
 
         
         internal static int BeginPanelScope()
         {
+            DeclareAll();        
             EndPanelScope();
+            ScopeTotal = -1; ScopeOurs = 0; ScopeNulls = 0;
             try
             {
                 var edm = FindGameType("EntityDataManager");
-                if (edm == null) return -1;
+                if (edm == null) { ScopeFail("EntityDataManager 类型未找到（程序集回退也失败）"); return -1; }
                 object list = Reflect.Static(edm, "DecreesData");
-                if (list == null) return -1;
+                if (list == null) { ScopeFail("EntityDataManager.DecreesData 读到 null"); return -1; }
                 int n = CountMembers(list);
-                if (n < 0) return -1;
+                if (n < 0) { ScopeFail("DecreesData 的 Count 成员读不到"); return -1; }
+                ScopeTotal = n;
                 _scopeList = list;
                 for (int i = n - 1; i >= 0; i--)
                 {
                     object item = ItemAt(list, i);
-                    if (item == null) continue;
-                    if (IsOurDecreeName(DecreeNameOf(item))) continue;
+                    
+                    
+                    if (item == null) { ScopeNulls++; continue; }
+                    if (IsOurDecreeName(DecreeNameOf(item))) { ScopeOurs++; continue; }
                     _scopeRemoved.Add(item);
+                    _scopeRemovedAt.Add(i);
                     RemoveAtMember(list, i);
                 }
                 return _scopeRemoved.Count;
             }
             catch (Exception e)
             {
-                try { _log.LogWarning("[OI][decree][scope] 收窄失败（不影响主流程）：" + e.Message); } catch { }
+                ScopeFail(e.GetType().Name + ": " + e.Message);
                 EndPanelScope();
                 return -1;
             }
+        }
+
+        
+        private static void ScopeFail(string why)
+        {
+            try
+            {
+                if (_log != null) _log.LogWarning("[OI][decree][scope] 面板作用域收窄失败（不影响主流程，Setup 照常跑）：" + why);
+            }
+            catch { }
         }
 
         
@@ -1491,10 +2353,23 @@ namespace Oikonomia
             try
             {
                 if (_scopeList != null && _scopeRemoved.Count > 0)
-                    foreach (object o in _scopeRemoved) AppendMember(_scopeList, o);
+                {
+                    
+                    
+                    
+                    
+                    
+                    for (int k = _scopeRemoved.Count - 1; k >= 0; k--)   
+                    {
+                        object o = _scopeRemoved[k];
+                        int at = k < _scopeRemovedAt.Count ? (int)_scopeRemovedAt[k] : -1;
+                        if (at >= 0) InsertMember(_scopeList, at, o);
+                        else AppendMember(_scopeList, o);
+                    }
+                }
             }
             catch { }
-            finally { _scopeRemoved.Clear(); _scopeList = null; }
+            finally { _scopeRemoved.Clear(); _scopeRemovedAt.Clear(); _scopeList = null; }
         }
 
         
@@ -1508,18 +2383,69 @@ namespace Oikonomia
         internal const string CjGrecer = "BaseGame.ChiefJustice_OvidGrecer";
         internal const string CjGaraci = "BaseGame.ChiefJustice_HeronGaraci";
 
+        
+        private static readonly HashSet<string> _cjFirstRead = new HashSet<string>(StringComparer.Ordinal);
+        
+        private static readonly HashSet<string> _cjMissLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         private static bool VarTrue(string name)
         {
             try
             {
-                var t = FindGameType("ArticyLuaHelper");
-                if (t == null) return false;
-                var m = Reflect.FindMethod(t, "IsTrue");
-                if (m == null) return false;
-                object r = m.Invoke(null, new object[] { name });
-                return r is bool && (bool)r;
+                bool v;
+                string how;
+                if (ArticyVars.TryReadBool(name, out v, out how))
+                {
+                    if (_cjFirstRead.Add(name))
+                    {
+                        try { _log?.LogInfo("[OI][decree][cj] ★ 首次读数 " + name + " = " + v + "（通道：" + how + "）"); }
+                        catch { }
+                    }
+                    return v;
+                }
+                NoteReadMiss(name, how);
+                return false;
             }
-            catch { return false; }
+            catch (Exception e)
+            {
+                NoteReadMiss(name, "异常 " + e.GetType().Name + ": " + e.Message);
+                return false;
+            }
+        }
+
+        
+
+
+
+
+        private static void NoteReadMiss(string name, string why)
+        {
+            try
+            {
+                if (!_cjMissLogged.Add(name)) return;
+                _log?.LogWarning("[OI][decree][cj] ⚠ 读不到 " + name + " = **未知**（不是 false）：" + why
+                    + " ⇒ 本次无法判定大法官归一并跳过；若本局存在「弹劾后旧首席大法官仍在任」，"
+                    + "批准卡的条件与标题会按**错误的大法官**渲染（这就是本修复要解决的原缺陷）");
+            }
+            catch { }
         }
 
         internal static void NormalizeChiefJustice()

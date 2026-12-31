@@ -73,6 +73,17 @@ namespace Oikonomia
         public string[] EdgeNames;
 
         
+
+
+
+
+
+
+
+
+        public string[] EdgeVars;
+
+        
         public bool EdgeShort;
 
         
@@ -311,6 +322,24 @@ namespace Oikonomia
                 for (int i = 0; i < st.Edge.Length; i++)
                 {
                     if (!st.Edge[i]) continue;
+
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    if (st.EdgeVars != null && i < st.EdgeVars.Length
+                        && EconRules.IsOneTimeExcluded(st.EdgeVars[i])) continue;
+
                     
                     
                     if (i < st.PrevEdge.Length && st.PrevEdge[i]) continue;
@@ -383,7 +412,8 @@ namespace Oikonomia
         private static string TierLabel(SettleInput st, int tier)
         {
             var labels = st.IndicatorLabels;
-            return labels != null && tier >= 0 && tier < labels.Length ? labels[tier] : "未知";
+            return labels != null && tier >= 0 && tier < labels.Length ? labels[tier]
+                 : L10n.T("未知", "Unknown");
         }
     }
 }

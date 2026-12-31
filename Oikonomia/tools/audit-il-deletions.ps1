@@ -59,6 +59,7 @@ if (-not (Test-Path $ilDir)) {
 $dotnet = $env:SUZERAIN_DOTNET
 if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 $env:DOTNET_ROOT = Split-Path $dotnet -Parent
+if ($env:DOTNET_ROOT -eq '.') { $env:DOTNET_ROOT = Join-Path $env:USERPROFILE '.dotnet' }
 
 $exe = Join-Path $ilDir 'bin\Release\net6.0\il-equiv.dll'
 if (-not (Test-Path $exe)) {

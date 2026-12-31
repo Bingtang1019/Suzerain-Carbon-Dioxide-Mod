@@ -1,4 +1,4 @@
-
+﻿
 
 
 
@@ -17,7 +17,7 @@
 internal static class BuildInfo
 {
     
-    internal const string Version = "v1.9.3";
+    internal const string Version = "v1.10.2";
 
     
 

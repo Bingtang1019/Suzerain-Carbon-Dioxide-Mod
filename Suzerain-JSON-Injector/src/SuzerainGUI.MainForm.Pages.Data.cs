@@ -33,7 +33,8 @@ namespace SuzerainTrainer
                 if (!core.loaded || lvQuick == null) return;
                 lvQuick.BeginUpdate(); lvQuick.Items.Clear();
                 List<string> keys = new List<string>();
-                if (core.storyMode == 1 || core.storyMode == 3)
+                
+                if (core.storyMode == 1 || core.storyMode == 4)
                 {
                     keys.Add("BaseGameSetup.CurrentTurn");
                     keys.Add("BaseGame.GovernmentBudget");
@@ -49,7 +50,7 @@ namespace SuzerainTrainer
                     keys.Add("BaseGame.Reform_Court_Vote");
                     keys.AddRange(core.ScanBoolVars("BaseGameUI.PresidentialPower_Condition_"));
                 }
-                if (core.storyMode == 2 || core.storyMode == 3)
+                if (core.storyMode == 2 || core.storyMode == 4)
                 {
                     keys.Add("RiziaDLCSetup.CurrentTurn");
                     keys.Add("RiziaDLC.Resources_Authority");

@@ -16,6 +16,8 @@ namespace SuzerainTrainer
         public string json = null;
         public bool loaded = false;
         
+        
+        
         public int storyMode = 0;
         public string storyPack = null;
 
@@ -91,25 +93,58 @@ namespace SuzerainTrainer
             catch (Exception e) { Console.WriteLine(e.Message); json = null; loaded = false; return false; }
         }
 
+        
+
+
+
+
         public int DetectStoryMode()
         {
             storyPack = null;
-            Match m = Regex.Match(json, "\"currentStoryPack\": \"([^\"]+)\"");
+            Match m = Regex.Match(json, "\"currentStoryPack\"\\s*:\\s*\"([^\"]+)\"");
+            
+            
+            
             
             
             
             if (m.Success)
             {
                 storyPack = m.Groups[1].Value;
-                return storyPack.IndexOf("Rizia", StringComparison.OrdinalIgnoreCase) >= 0 ? 2 : 1;
+                if (storyPack.IndexOf("NeutralLens", StringComparison.OrdinalIgnoreCase) >= 0) return 3;
+                
+                
+                
+                
+                if (storyPack.IndexOf("Galmland", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Console.WriteLine("[story] 检测到 StoryPack_Galmland => storyMode=5（加姆兰，"
+                                      + "变量前缀表尚未配齐 => 暂用三档并集；若变量缺失请看前缀诊断）");
+                    return 5;
+                }
+                if (storyPack.IndexOf("Rizia", StringComparison.OrdinalIgnoreCase) >= 0) return 2;
+                if (storyPack.IndexOf("Main", StringComparison.OrdinalIgnoreCase) >= 0) return 1;
+                
+                
+                Console.WriteLine("[story] 未识别 currentStoryPack=\"" + storyPack
+                                  + "\" => storyMode=0（未知），变量前缀表改用三档并集");
+                return 0;
             }
             
             bool hasBase = GetVar("BaseGame.GovernmentBudget") != null || GetVar("BaseGameSetup.CurrentTurn") != null;
             bool hasDlc = GetVar("RiziaDLC.Resources_Authority") != null || GetVar("RiziaDLCSetup.CurrentTurn") != null;
-            if (hasBase && hasDlc) return 3;
+            if (hasBase && hasDlc) return 4;
             if (hasBase) return 1;
             if (hasDlc) return 2;
             return 0;
+        }
+
+        
+
+        public bool IsNeutralLensStory()
+        {
+            return storyMode == 3
+                || (storyPack != null && storyPack.IndexOf("NeutralLens", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         public string GetVar(string key)

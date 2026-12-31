@@ -36,7 +36,8 @@ foreach ($cell in $json.cells) {
     [void]$sb.AppendLine('            { ' + (CsString $id) + ', new[]')
     [void]$sb.AppendLine('                {')
     foreach ($q in $cell.quotes) {
-        [void]$sb.AppendLine('                    new BudgetQuote { Text = ' + (CsString $q.text) + ', Author = ' + (CsString $q.author) + ', Source = ' + (CsString $q.source) + ' },')
+        $enText = $q.en; if ($null -eq $enText) { $enText = $q.textEn }
+        [void]$sb.AppendLine('                    new BudgetQuote { Text = ' + (CsString $q.text) + ', Author = ' + (CsString $q.author) + ', Source = ' + (CsString $q.source) + ', TextEn = ' + (CsString $enText) + ', AuthorEn = ' + (CsString $q.authorEn) + ', SourceEn = ' + (CsString $q.sourceEn) + ' },')
     }
     [void]$sb.AppendLine('                } },')
 }

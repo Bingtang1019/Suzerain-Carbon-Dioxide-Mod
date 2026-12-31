@@ -29,8 +29,9 @@ namespace SuzerainTrainer
                     navTree.EndUpdate();
                     return;
                 }
-                bool showBase = core.storyMode == 1 || core.storyMode == 3;
-                bool showDlc = core.storyMode == 2 || core.storyMode == 3;
+                
+                bool showBase = core.storyMode == 1 || core.storyMode == 4;
+                bool showDlc = core.storyMode == 2 || core.storyMode == 4;
                 if (showBase)
                 {
                     TreeNode root = new TreeNode("本体 (Sordland)");
@@ -68,6 +69,15 @@ namespace SuzerainTrainer
                         AddNavPage(root, "资源", pageResource);
                     }
                     navTree.Nodes.Add(root);
+                }
+                
+                
+                
+                if (core.storyMode == 3)
+                {
+                    TreeNode nl = new TreeNode("中立视角 (基鲁特)");
+                    AddNavPage(nl, "全部变量/实体", pageOther);
+                    navTree.Nodes.Add(nl);
                 }
                 TreeNode g = new TreeNode("全局");
                 AddNavPage(g, "搜索工作台", pageSearch);
@@ -128,6 +138,9 @@ namespace SuzerainTrainer
                     RefreshHbPanel();
                     RefreshOiPanel();
                     RefreshTpPanel();   
+                    
+                    
+                    if (pageMods != null && object.ReferenceEquals(page, pageMods)) RefreshModsPage();
                     ShowPage(page);
                 }
             }

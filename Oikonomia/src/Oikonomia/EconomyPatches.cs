@@ -71,6 +71,33 @@ namespace Oikonomia
         public static object FlowInstanceForLimit { get { return _flowInstance; } }
 
         
+
+
+
+
+
+
+
+
+
+
+
+        internal static int SaveTurnNoForLimit
+        {
+            get
+            {
+                try
+                {
+                    object pm = _pmInstance;
+                    if (pm == null) return -1;
+                    int tn = Reflect.ToInt(Reflect.Call0(pm, "GetTurnNo"));
+                    return tn >= 1 ? tn : -1;
+                }
+                catch { return -1; }
+            }
+        }
+
+        
         internal static object FlowInstanceFallback
         {
             get
@@ -128,6 +155,12 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
+        
 
         
         internal const string BusOwnerEconomy = "Oikonomia.EconomyPatches";
@@ -156,12 +189,33 @@ namespace Oikonomia
             var persistence = Reflect.FindType(asm, "PersistenceManager");
             _pmType = persistence;
             var dataType = Reflect.FindType(asm, "ConditionalInstructionData");
-            _luaHelper = Reflect.FindType(asm, "ArticyLuaHelper");
+            
+            
+            
+            _luaHelper = ArticyVars.HelperType();
 
             if (_luaHelper != null)
             {
                 _isTrue = Reflect.FindMethod(_luaHelper, "IsTrue");
                 _runInstant = Reflect.FindMethod(_luaHelper, "RunInstant");
+                
+                
+                try
+                {
+                    int aIs = _isTrue == null ? -1 : _isTrue.GetParameters().Length;
+                    int aRun = _runInstant == null ? -1 : _runInstant.GetParameters().Length;
+                    log.LogInfo("[OI][economy] Lua 助手 = " + _luaHelper.Name
+                        + "（IsTrue arity=" + aIs + " RunInstant arity=" + aRun + "）"
+                        + (aRun == 2 ? " —— 4.0.0 签名：调用时需补 IEntity，已由 Reflect.TryInvokeStatic 自动处理" : ""));
+                    Suzerain.DiagKit.Diag.Ok(_luaHelper.Name + " IsTrue=" + aIs + " RunInstant=" + aRun);
+                }
+                catch { }
+            }
+            else
+            {
+                Suzerain.DiagKit.Diag.Missing("VeinsLuaHelper/ArticyLuaHelper", "Lua 读写入口整体缺失");
+                log.LogError("[OI][economy] ✘ Lua 助手类型解析失败（VeinsLuaHelper + ArticyLuaHelper 都不在）"
+                             + " ⇒ 经济结算/纪律检查全部写入无效，且**不会抛异常**，只会表现为数值不变化");
             }
 
             int ok = 0, miss = 0;
@@ -187,10 +241,26 @@ namespace Oikonomia
             
             if (condHelper != null && flowType != null)
             {
-                var actionEnum = flowType.GetNestedType("GameFlowAction");
+                
+                
+                
+                
+                
+                
+                
+                Type actionEnum = null;
+                try { actionEnum = flowType.GetNestedType("GameFlowAction"); } catch { }
+                if (actionEnum == null)
+                {
+                    
+                    try { actionEnum = DialogueInjector.ResolveTypeSimple("GameFlowAction"); } catch { }
+                }
                 var m = actionEnum != null
                     ? AccessTools.Method(condHelper, "Evaluate", new[] { actionEnum, typeof(int), typeof(int) })
                     : null;
+                if (actionEnum != null && m == null)
+                    _log.LogWarning("[OI][turn] GameFlowAction 已找到（" + actionEnum.FullName
+                        + "）但 Evaluate(GameFlowAction,int,int) 仍取不到 ⇒ 回合末钩子又要 miss");
                 ok += PatchMethod(harmony, m, null,
                     ctx => Post_EvalTurnEnd(BusArg(ctx, 0), BusArg(ctx, 1), BusArg(ctx, 2)),
                     ref miss, "ConditionalInstructionHelper.Evaluate(TurnEnd)");
@@ -230,9 +300,6 @@ namespace Oikonomia
             InstallC2MultiSelect(harmony, asm, ref ok, ref miss);
 
             
-            InstallT1Experiment(harmony, asm, ref ok, ref miss);
-
-            
             
             InstallPagedDecisionProbe(harmony, asm, ref ok, ref miss);
 
@@ -266,6 +333,17 @@ namespace Oikonomia
 
             
             ArticyVars.Init(asm, _log);
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            CompanyFix400.Install(harmony, asm, _log, () => EconomyConfig.CompanyFix != null && EconomyConfig.CompanyFix.Value);
             CodexInject.Install(harmony, asm, _log, ref ok, ref miss);
             
             
@@ -314,8 +392,17 @@ namespace Oikonomia
             NewsInject.Install(harmony, asm, _log, ref ok, ref miss);
 
             
+            
+            
+            NewsIndexFix.Install(harmony, asm, _log, ref ok, ref miss);
+
+            
             OurDecrees.Install(harmony, asm, _log, ref ok, ref miss);
             OurDecreePanel.Install(harmony, asm, _log, ref ok, ref miss);
+            
+            
+            
+            VotePanel.Install(harmony, asm, _log, ref ok, ref miss);
 
             
             
@@ -328,8 +415,45 @@ namespace Oikonomia
                 
                 
                 TaxCredit.Init(_log);
+                
+                
+                
+                ThreeDecrees.Init(_log);
+                
+                
+                
+                
+                ThreeMoreDecrees.Init(_log);
+                OpeningSituations.Init(_log);
+                CorruptionSituations.Init(_log);
+                
+                
+                
+                EconRuleLatches.Init(_log);
                 Regions214.Init(_log);
                 SituationInject.Install(harmony, asm, _log, ref ok, ref miss);
+                
+                
+                try
+                {
+                    RegionED.Init(_log);
+                    RegionED.Install(harmony, asm, _log, ref ok, ref miss);
+                }
+                catch (Exception eRED)
+                {
+                    miss++;
+                    _log.LogWarning("[OI][regionED] 安装异常（已隔离，本体不受影响）："
+                        + eRED.GetType().Name + ": " + eRED.Message);
+                }
+                
+                
+                try { VeinsInject.AddAfterDataReady(OpeningSituations.OnAfterDataReady); }
+                catch (Exception eOA)
+                {
+                    _log.LogWarning("[OI][opening] 订阅「数据就绪」失败（已吞）：" + eOA.GetType().Name + ": " + eOA.Message);
+                }
+                try { VeinsInject.AddAfterDataReady(CorruptionSituations.OnAfterDataReady); }
+                catch (Exception eOC) { _log.LogWarning("[OI][corruption] 订阅「数据就绪」失败（已吞）：" + eOC.GetType().Name + ": " + eOC.Message); }
             }
             catch (Exception e21313)
             {
@@ -361,65 +485,32 @@ namespace Oikonomia
             
             
             
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
             if (_luaHelper != null)
             {
-                
-                
-                foreach (var name in new[] { "Run", "RunInstant" })
-                {
-                    MethodInfo runM = null;
-                    foreach (var mm in _luaHelper.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                    {
-                        if (mm == null || mm.Name != name || mm.GetParameters().Length != 1) continue;
-                        if (mm.GetParameters()[0].ParameterType != typeof(string)) continue;
-                        runM = mm; break;
-                    }
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                    ok += PatchMethod(harmony, runM,
-                        ctx => { if (!Pre_ArticyRun(BusStr(ctx, 0))) ctx.Skip = true; },
-                        ctx => Post_ArticyRun(BusStr(ctx, 0)),
-                        ref miss, "ArticyLuaHelper." + name + "(string)", true, BusPrioLuaPost);
-                }
+                ok += InstallOpeningLuaHooks(harmony, ref miss);
 
                 
-                try
-                {
-                    Type luaT = null;
-                    foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
-                    {
-                        if (a == null) continue;
-                        try { luaT = a.GetType("PixelCrushers.DialogueSystem.Lua"); } catch { luaT = null; }
-                        if (luaT != null) break;
-                    }
-                    if (luaT != null)
-                    {
-                        foreach (var mm in luaT.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                        {
-                            if (mm == null || mm.Name != "Run") continue;
-                            var ps = mm.GetParameters();
-                            if (ps.Length < 1 || ps[0].ParameterType != typeof(string)) continue;
-                            ok += PatchMethod(harmony, mm, null, ctx => Post_LuaRun(BusStr(ctx, 0)),
-                                ref miss, "Lua.Run/" + ps.Length);
-                        }
-                    }
-                    else { miss++; _log.LogWarning("[OI][wealth][prologue] 找不到 PixelCrushers.DialogueSystem.Lua"); }
-                }
-                catch (Exception e) { miss++; _log.LogWarning("[OI][wealth][prologue] Lua.Run 挂载异常：" + e.Message); }
-
+                
+                
+                
                 
                 try
                 {
                     var sp = Reflect.FindType(asm, "SkipProloguePanel");
                     var onConfirm = sp == null ? null : Reflect.FindMethod(sp, "OnConfirmClick");
                     ok += PatchMethod(harmony, onConfirm, ctx => Pre_SkipPrologueConfirm(ctx.Instance),
-                        null, ref miss, "SkipProloguePanel.OnConfirmClick");
+                        ctx => OpeningObserve(OpeningTick.SkipPrologueConfirm, null, "跳过序章确认后"),
+                        ref miss, "SkipProloguePanel.OnConfirmClick");
                 }
                 catch (Exception e) { miss++; _log.LogWarning("[OI][wealth][prologue] 挂载异常：" + e.Message); }
             }
@@ -489,12 +580,23 @@ namespace Oikonomia
         
 
         
-        private static int _pwDiag;
-        private static bool _prologueBonusDone;
+        
+        
+        
+        
+        
+        
+        
+        
+
+        private static readonly OpeningBoost _opening = new OpeningBoost();
+
+        
         private static bool _inLuaRunHook;
-        private static int _prologueDelta;
-        private static string _prologueKey;
-        private static bool _budgetBonusDone;
+
+        
+        private static int _pwDiag;
+        private static bool _openingLegsLogged;
 
         
 
@@ -504,71 +606,193 @@ namespace Oikonomia
 
 
 
-        private static bool HasTrueFlag(string s, string key)
+        private static int InstallOpeningLuaHooks(Harmony harmony, ref int miss)
         {
-            int i = s.IndexOf(key, StringComparison.Ordinal);
-            while (i >= 0)
+            int ok = 0;
+            var legs = new System.Text.StringBuilder();
+            var names = new[] { "Run", "RunStatements", "RunInstant" };
+            foreach (var name in names)
             {
-                int end = Math.Min(s.Length, i + key.Length + 20);
-                string seg = s.Substring(i, end - i);
-                int eq = seg.IndexOf('=');
-                if (eq >= 0)
-                {
-                    string rest = seg.Substring(eq + 1).TrimStart();
-                    if (rest.StartsWith("true", StringComparison.OrdinalIgnoreCase)) return true;
-                }
-                i = s.IndexOf(key, i + key.Length, StringComparison.Ordinal);
+                MethodInfo leg = null;
+                
+                leg = FindLuaLeg(_luaHelper, name, 2) ?? FindLuaLeg(_luaHelper, name, 1);
+                if (leg == null) { miss++; legs.Append(name).Append("=✘ "); continue; }
+                int arity = leg.GetParameters().Length;
+                ok += PatchMethod(harmony, leg,
+                    ctx => { if (!Pre_ArticyRun(BusStr(ctx, 0))) ctx.Skip = true; },
+                    ctx => Post_ArticyRun(BusStr(ctx, 0)),
+                    ref miss, "VeinsLuaHelper." + name + "/" + arity, true, BusPrioLuaPost);
+                legs.Append(name).Append("/").Append(arity).Append("=✓ ");
             }
-            return false;
+            if (!_openingLegsLogged)
+            {
+                _openingLegsLogged = true;
+                
+                
+                _log.LogInfo("[OI][wealth][open] Lua 钩子腿：" + legs.ToString().TrimEnd()
+                    + "（4.0.0 常态 = Run/2 + RunStatements/1；全 ✘ ⇒ 只剩落点探针兜底）");
+            }
+            return ok;
         }
 
-        private static void Post_LuaRun(string __0)
+        
+        private static MethodInfo FindLuaLeg(Type host, string name, int arity)
+        {
+            if (host == null) return null;
+            try
+            {
+                foreach (var mm in host.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                {
+                    if (mm == null || mm.Name != name) continue;
+                    var ps = mm.GetParameters();
+                    if (ps.Length != arity) continue;
+                    if (ps.Length == 0 || ps[0].ParameterType != typeof(string)) continue;
+                    return mm;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        
+
+
+
+
+        private static OpeningReading ReadOpeningFacts()
+        {
+            return OpeningReading.Of(
+                TriRead("BaseGame.Prologue_Birthplace_Deyr_Poor == true"),
+                TriRead("BaseGame.Prologue_Birthplace_Holsord_Middle == true"),
+                TriRead("BaseGame.Prologue_Birthplace_Lachaven_Rich == true"));
+        }
+
+        private static int _triUnknownLogged;
+
+        
+        private static OpeningTri TriRead(string expr)
+        {
+            if (_isTrue == null || _luaHelper == null) return OpeningTri.Unknown;
+            try
+            {
+                
+                
+                
+                
+                
+                
+                
+                object raw; string why;
+                if (!ArticyVars.TryInvokeLua("IsTrue", new object[] { expr }, out raw, out why))
+                {
+                    if (_triUnknownLogged < 5)
+                    {
+                        _triUnknownLogged++;
+                        _log.LogWarning("[OI][wealth][open] 读 " + expr + " 未成：" + why + " ⇒ 记为 Unknown");
+                    }
+                    return OpeningTri.Unknown;
+                }
+                if (raw is bool) return ((bool)raw) ? OpeningTri.True : OpeningTri.False;
+                
+                if (_triUnknownLogged < 5)
+                {
+                    _triUnknownLogged++;
+                    _log.LogWarning("[OI][wealth][open] 读 " + expr + " 得到非 bool："
+                        + (raw == null ? "null" : raw.GetType().FullName) + " ⇒ 记为 Unknown");
+                }
+                return OpeningTri.Unknown;
+            }
+            catch (Exception e)
+            {
+                if (_triUnknownLogged < 5)
+                {
+                    _triUnknownLogged++;
+                    _log.LogWarning("[OI][wealth][open] 读 " + expr + " 异常："
+                        + e.GetType().Name + " " + e.Message + " ⇒ 记为 Unknown");
+                }
+                return OpeningTri.Unknown;
+            }
+        }
+
+        private static OpeningCfg OpeningCfgNow()
+        {
+            int bud = 0; bool cu = false;
+            try { bud = EconomyConfig.WealthOpeningBudgetOn; } catch { }
+            try { cu = EconomyConfig.WealthOpeningCatchUpOn; } catch { }
+            return OpeningCfg.Of(bud, cu);
+        }
+
+        
+        private static void OpeningObserve(OpeningTick tick, string luaText, string source)
+        {
+            try
+            {
+                var plan = _opening.Observe(ReadOpeningFacts(), OpeningCfgNow(), tick, luaText, source);
+                if (plan.Changed || (plan.Talk && plan.Note.Length > 0))
+                    _log.LogInfo("[OI][wealth][open] " + plan.Note
+                        + "｜" + (plan.Changed ? "★" : "") + _opening.Describe());
+                if (plan.PayWealth) PayOpening("BaseGame.PersonalWealth", plan.WealthDelta, true, plan, source);
+                if (plan.PayBudget) PayOpening("BaseGame.GovernmentBudget", plan.BudgetDelta, false, plan, source);
+            }
+            catch (Exception e) { _log.LogWarning("[OI][wealth][open] 观察异常：" + e.Message); }
+        }
+
+        
+
+
+
+
+        private static void PayOpening(string varName, int delta, bool isWealth, OpeningPlan plan, string where)
+        {
+            int before = ReadIntVar(varName, -40, 200);
+            bool ok;
+            _inLuaRunHook = true;
+            try { ok = RunInstant(varName + " = " + varName + " + " + delta + ";"); }
+            finally { _inLuaRunHook = false; }
+            int after = ReadIntVar(varName, -40, 200);
+            var verdict = OpeningBoost.VerdictOf(before, after);
+            string line = isWealth
+                ? OpeningBoost.FormatWealthLog(delta, plan.TierKey, before, after, ok, verdict)
+                : OpeningBoost.FormatBudgetLog(delta, where, before, after, ok, verdict);
+            _log.LogInfo("[OI][" + (isWealth ? "wealth][open] " : "budget][open] ") + line);
+            if (verdict == WriteVerdict.Applied) return;
+            bool revoked = isWealth
+                ? _opening.RevokeWealthIfNothingWritten(ok, before, after)
+                : _opening.RevokeBudgetIfNothingWritten(ok, before, after);
+            _log.LogWarning("[OI][" + (isWealth ? "wealth][open] " : "budget][open] ")
+                + "这笔没落地（" + OpeningBoost.VerdictText(verdict) + "）⇒ "
+                + (revoked ? "已撤回『已发』标记，下一跳重试" : "**不撤回**（回读不到或值动过 ⇒ 宁可少加一次）"));
+        }
+
+        
+
+
+
+
+
+        private static bool Pre_ArticyRun(string __0)
+        {
+            if (string.IsNullOrEmpty(__0)) return false;      
+            try
+            {
+                if (_pwDiag < 5
+                    && (__0.IndexOf("Prologue_Birthplace_", StringComparison.Ordinal) >= 0
+                        || __0.IndexOf("PersonalWealth", StringComparison.Ordinal) >= 0))
+                {
+                    _pwDiag++;
+                    _log.LogInfo("[OI][wealth][diag] 执行串含开局字样（第 " + _pwDiag + " 条）：\"" + Short(__0) + "\"");
+                }
+                if (!_inLuaRunHook) OpeningObserve(OpeningTick.LuaInstruction, __0, "Lua前置");
+            }
+            catch (Exception e) { _log.LogWarning("[OI][wealth][open] Lua 前置观察异常：" + e.Message); }
+            return true;
+        }
+
+        
+        private static void Post_ArticyRun(string __0)
         {
             if (_inLuaRunHook) return;                       
-            if (string.IsNullOrEmpty(__0)) return;
-            
-            if (__0.IndexOf("PersonalWealth", StringComparison.Ordinal) >= 0)
-            {
-                if (_prologueDelta > 0 && !_prologueBonusDone)
-                {
-                    _prologueBonusDone = true;
-                    try
-                    {
-                        int b0 = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                        bool ok0;
-                        _inLuaRunHook = true;
-                        try { ok0 = RunInstant("BaseGame.PersonalWealth = BaseGame.PersonalWealth + " + _prologueDelta + ";"); }
-                        finally { _inLuaRunHook = false; }
-                        int a0 = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                        
-                        ApplyOpeningBudget("序章");
-                        _log.LogInfo("[OI][wealth][prologue] ★ R1 补发 +" + _prologueDelta + "（档位=" + _prologueKey
-                            + "）前=" + (b0 == int.MinValue ? "未读到" : b0.ToString())
-                            + " 后=" + (a0 == int.MinValue ? "未读到" : a0.ToString()) + " ok=" + ok0);
-                    }
-                    catch { }
-                }
-                return;
-            }
-            if (__0.IndexOf("Prologue_Birthplace_", StringComparison.Ordinal) < 0) return;
-            if (_prologueBonusDone) return;
-            try
-            {
-                int d = 0; string key = null;
-                
-                
-                if (HasTrueFlag(__0, "Lachaven_Rich")) { d = 3; key = "Lachaven_Rich"; }
-                else if (HasTrueFlag(__0, "Holsord_Middle")) { d = 2; key = "Holsord_Middle"; }
-                else if (HasTrueFlag(__0, "Deyr_Poor")) { d = 1; key = "Deyr_Poor"; }
-                if (d <= 0) return;
-
-                
-                
-                
-                _prologueDelta = d; _prologueKey = key;
-                _log.LogInfo("[OI][wealth][prologue] 记下档位=" + key + " ⇒ 待游戏写完财富后补 +" + d);
-            }
-            catch (Exception e) { _log.LogWarning("[OI][wealth][prologue] Lua.Run 钩子异常：" + e.Message); }
+            OpeningObserve(OpeningTick.LuaInstruction, __0, "Lua后");
         }
 
 
@@ -586,38 +810,6 @@ namespace Oikonomia
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-        private static void ApplyOpeningBudget(string where)
-        {
-            if (_budgetBonusDone) return;
-            int bud;
-            try { bud = EconomyConfig.WealthOpeningBudgetOn; } catch { return; }
-            if (bud <= 0) return;
-            _budgetBonusDone = true;
-            try
-            {
-                int bb = ReadIntVar("BaseGame.GovernmentBudget", -40, 200);
-                bool bok;
-                _inLuaRunHook = true;
-                try { bok = RunInstant("BaseGame.GovernmentBudget = BaseGame.GovernmentBudget + " + bud + ";"); }
-                finally { _inLuaRunHook = false; }
-                int ba = ReadIntVar("BaseGame.GovernmentBudget", -40, 200);
-                _log.LogInfo("[OI][budget][open] ★ 开局政府预算 +" + bud + "（时机=" + where + "）"
-                    + " 前=" + (bb == int.MinValue ? "未读到" : bb.ToString())
-                    + " 后=" + (ba == int.MinValue ? "未读到" : ba.ToString()) + " ok=" + bok);
-            }
-            catch (Exception e) { _log.LogWarning("[OI][budget][open] 写入异常：" + e.Message); }
-        }
 
         private static void Pre_SkipPrologueConfirm(object __instance)
         {
@@ -626,102 +818,52 @@ namespace Oikonomia
                 object list = Reflect.Prop(__instance, "SelectedOptions");
                 var sb = new System.Text.StringBuilder();
                 int n = 0;
-                var en = list as System.Collections.IEnumerable;
-                if (en != null)
+                
+                
+                
+                
+                var items = Il2CppListScan.Items(list);
+                if (items != null)
                 {
-                    foreach (var o in en)
+                    for (int i = 0; i < items.Count; i++)
                     {
+                        object o = items[i];
                         if (o == null) continue;
                         n++;
+                        
+                        
                         
                         object props = Reflect.Prop(o, "CarouselChoiceOptionProperties");
                         if (props == null) props = Reflect.Prop(o, "properties");
                         string instr = props == null ? null : Reflect.Str(Reflect.Prop(props, "Instruction"));
                         if (string.IsNullOrEmpty(instr)) instr = Reflect.Str(Reflect.Prop(o, "Instruction"));
-                        sb.Append("Ff5c#").Append(n).Append(" instr=").Append(Short(instr));
+                        sb.Append("｜#").Append(n).Append(" instr=").Append(Short(instr));
                     }
                 }
-                string all = sb.ToString();
-                _log.LogInfo("[OI][wealth][prologue] 确认时已选 " + n + " 项" + all);
-                if (_prologueBonusDone) return;
-
-                int d = 0; string key = null;
-                if (all.IndexOf("Impoverished", StringComparison.OrdinalIgnoreCase) >= 0
-                    || all.IndexOf("Deyr_Poor", StringComparison.OrdinalIgnoreCase) >= 0) { d = 1; key = "Deyr_Poor"; }
-                else if (all.IndexOf("Middle", StringComparison.OrdinalIgnoreCase) >= 0) { d = 2; key = "Holsord_Middle"; }
-                else if (all.IndexOf("Wealthy", StringComparison.OrdinalIgnoreCase) >= 0
-                    || all.IndexOf("Lachaven_Rich", StringComparison.OrdinalIgnoreCase) >= 0) { d = 3; key = "Lachaven_Rich"; }
-
-                if (d <= 0) { _log.LogInfo("[OI][wealth][prologue] 未识别档位 ⇒ 不补"); return; }
-
-                int before = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                bool ok = RunInstant("BaseGame.PersonalWealth = BaseGame.PersonalWealth + " + d + ";");
-                int after = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                _prologueBonusDone = true;
+                _log.LogInfo("[OI][wealth][open] 跳过序章确认：已选 " + n + " 项" + sb.ToString()
+                    + "（★ 这里只留痕，判档位/发钱由事实状态机决定）");
                 
-                
-                ApplyOpeningBudget("跳过序章");
-                _log.LogInfo("[OI][wealth][prologue] ★ R1 按出身补发 +" + d + "（档位=" + key
-                    + "）前=" + (before == int.MinValue ? "未读到" : before.ToString())
-                    + " 后=" + (after == int.MinValue ? "未读到" : after.ToString()) + " ok=" + ok);
+                OpeningObserve(OpeningTick.SkipPrologueConfirm, null, "跳过序章确认前");
             }
-            catch (Exception e) { _log.LogWarning("[OI][wealth][prologue] 挂钩异常：" + e.Message); }
-        }
-
-        private static bool _openingCatchUpDone;
-        private static int _pendingOpeningDelta;
-
-        private static bool Pre_ArticyRun(string __0)
-        {
-            _pendingOpeningDelta = 0;
-            try
-            {
-                
-                
-                
-                
-                
-                if (string.IsNullOrEmpty(__0)) return false;
-                
-                if (__0.IndexOf("PersonalWealth", StringComparison.Ordinal) >= 0 && _pwDiag < 5)
-                {
-                    _pwDiag++;
-                    _log.LogInfo("[OI][wealth][diag] 执行串含 PersonalWealth：\"" + Short(__0) + "\"");
-                }
-                if (__0.IndexOf("Prologue_Birthplace_", StringComparison.Ordinal) < 0) return true;
-                
-                if (__0.IndexOf("Deyr_Poor", StringComparison.Ordinal) >= 0
-                    && !IsTrue("BaseGame.Prologue_Birthplace_Deyr_Poor")) _pendingOpeningDelta = 1;
-                else if (__0.IndexOf("Holsord_Middle", StringComparison.Ordinal) >= 0
-                    && !IsTrue("BaseGame.Prologue_Birthplace_Holsord_Middle")) _pendingOpeningDelta = 2;
-                else if (__0.IndexOf("Lachaven_Rich", StringComparison.Ordinal) >= 0
-                    && !IsTrue("BaseGame.Prologue_Birthplace_Lachaven_Rich")) _pendingOpeningDelta = 3;
-            }
-            catch { _pendingOpeningDelta = 0; }
-            return true;
-        }
-
-        private static void Post_ArticyRun(string __0)
-        {
-            int d = _pendingOpeningDelta;
-            _pendingOpeningDelta = 0;
-            if (d <= 0) return;
-            try
-            {
-                int before = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                bool ok = RunInstant("BaseGame.PersonalWealth = BaseGame.PersonalWealth + " + d + ";");
-                int after = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                _log.LogInfo("[OI][wealth][open] ★ Run 命中开局选项 ⇒ 追加 R1 +" + d
-                    + " 前=" + (before == int.MinValue ? "未读到" : before.ToString())
-                    + " 后=" + (after == int.MinValue ? "未读到" : after.ToString()) + " ok=" + ok);
-            }
-            catch (Exception e) { _log.LogWarning("[OI][wealth][open] 追加失败：" + e.Message); }
+            catch (Exception e) { _log.LogWarning("[OI][wealth][open] 跳过序章确认异常：" + e.Message); }
         }
 
         
         private static object _tmInstance;
         private static bool _turnSrcLogged;
         private static bool _turnUnknownWarned;
+
+        
+
+
+
+
+
+        private static int _lastTurnEndTurn = -1;
+
+        
+
+        private static int _evalTurnEndDiag;
 
         private static void Post_TokenManagerAwake(object __instance)
         {
@@ -739,9 +881,63 @@ namespace Oikonomia
             if (Blocked) return;
             try
             {
-                var action = Reflect.Str(__0) ?? "";
-                if (action.IndexOf("TurnEnd", StringComparison.OrdinalIgnoreCase) < 0) return;
-                int turn = Reflect.ToInt(__1);
+                
+                
+                
+                if (_evalTurnEndDiag < 5)
+                {
+                    _evalTurnEndDiag++;
+                    string t0 = "?", dstr = "";
+                    try { t0 = __0 == null ? "(null)" : __0.GetType().FullName; } catch { }
+                    try { dstr = Reflect.Str(__0) ?? ""; } catch { }
+                    if (dstr.Length > 70) dstr = dstr.Substring(0, 70);
+                    int tn = -1;
+                    try { tn = CurrentTurnNo(); } catch { }
+                    _log.LogInfo("[OI][economy][diag] EvalTurnEnd #" + _evalTurnEndDiag
+                        + " __0type=" + t0
+                        + " __0str=\"" + dstr + "\""
+                        + " __1=" + (__1 == null ? "(null)" : __1.ToString())
+                        + " turn=" + tn + " pending=" + _pendingTurn);
+                }
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                int turn;
+                if (__0 is string s0)
+                {
+                    if (s0.IndexOf("TurnEnd", StringComparison.OrdinalIgnoreCase) < 0) return;
+                    turn = Reflect.ToInt(__1);
+                    if (turn < 0) turn = CurrentTurnNo();
+                }
+                else
+                {
+                    turn = CurrentTurnNo();
+                }
+                if (turn < 0) turn = _pendingTurn;
+                if (turn < 0) return;
+                if (turn == _lastTurnEndTurn) return;      
+                _lastTurnEndTurn = turn;
+
                 _pendingTurn = turn;
                 
                 
@@ -752,6 +948,18 @@ namespace Oikonomia
                 
                 
                 try { TaxCredit.OnTurnEnd(turn); } catch { }
+                
+                
+                
+                try { ThreeDecrees.OnTurnEnd(turn); } catch { }
+                
+                try { ThreeMoreDecrees.OnTurnEnd(turn); } catch { }
+                
+                try { OpeningSituations.OnTurn(turn); } catch { }
+                try { CorruptionSituations.OnTurn(turn); } catch { }
+                
+                
+                try { VoteGateCore.OnTurn(turn); } catch { }
                 
                 
                 
@@ -773,7 +981,16 @@ namespace Oikonomia
             if (Blocked) return;
             try
             {
-                if (_pendingTurn < 0) return;
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 var name = Reflect.Str(Reflect.Prop(__0, "NameInDatabase")) ?? "";
                 if (name.IndexOf("Calculation_Economy_Indicator", StringComparison.OrdinalIgnoreCase) < 0) return;
                 Settle("指示器重算后");
@@ -864,10 +1081,23 @@ namespace Oikonomia
             {
                 if (__instance != null) _pmInstance = __instance;
                 
-                _prologueBonusDone = false;
-                _prologueDelta = 0;
-                _prologueKey = null;
-                _budgetBonusDone = false;
+                
+                
+                
+                
+                
+                
+                _opening.BeginLoad("读档/新战役");
+                
+                
+                
+                try { DecreeLimit.ResetOwnState("读档/新战役:" + "Post_GameLoaded"); } catch { }
+                
+                
+                
+                
+                
+                try { CompanyFix400.ClearAttribution(); } catch { }
                 
                 
                 
@@ -909,6 +1139,36 @@ namespace Oikonomia
                 
                 
                 try { TaxCredit.OnGameLoaded(); } catch { }
+                
+                
+                try { ThreeDecrees.OnGameLoaded(); } catch { }
+                
+                try { ThreeMoreDecrees.OnGameLoaded(); } catch { }
+                
+                try { OpeningSituations.OnGameLoaded(); } catch { }
+                try { CorruptionSituations.OnGameLoaded(); } catch { }
+                
+                
+                try { EconRuleLatches.OnGameLoaded(); } catch { }
+                
+                
+                
+                
+                
+                
+                try { VoteGateCore.OnGameLoaded(); } catch { }
+                
+                try { WealthProbe.OnGameLoaded(); } catch { }
+                
+                try { ArticyVars.DeclareBool(VarBudgetSettledTurn); } catch { }
+                
+                
+                
+                try { Regions214.ForgetLawBonusMemory(); } catch { }
+                try { Regions214.DeclareLawBonusStamps(); } catch { }
+                
+                
+                try { FirstMegaForgetMemory(); } catch { }
             }
             catch { }
         }
@@ -919,7 +1179,11 @@ namespace Oikonomia
             try
             {
                 if (__instance != null) _pmInstance = __instance;
-                if (_pendingTurn < 0) return;
+                
+                
+                
+                
+                
                 Settle("回合存档前（兜底）");
             }
             catch (Exception e) { _log.LogWarning("[OI][economy] 兜底结算异常：" + e.Message); }
@@ -1000,11 +1264,16 @@ namespace Oikonomia
             st.Edge = new bool[EdgeTerms.Length];
             st.EdgeIsTrade = new bool[EdgeTerms.Length];
             st.EdgeNames = new string[EdgeTerms.Length];
+            
+            
+            
+            st.EdgeVars = new string[EdgeTerms.Length];
             for (int i = 0; i < st.Edge.Length; i++)
             {
                 st.Edge[i] = IsTrue(EdgeTerms[i][1]);
                 st.EdgeIsTrade[i] = EdgeTerms[i][2] == "T";
                 st.EdgeNames[i] = EdgeTerms[i][0];
+                st.EdgeVars[i] = EdgeTerms[i][1];
             }
 
             
@@ -1029,8 +1298,10 @@ namespace Oikonomia
         private static List<PerTurnRule> ReadPerTurnRules(bool preview = false)
         {
             var list = new List<PerTurnRule>();
+            var legacyIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var rule in RuleTable.PerTurnConditions())
             {
+                if (!string.IsNullOrEmpty(rule.Id)) legacyIds.Add(rule.Id);
                 if (rule.Delta == 0) continue;
                 
                 
@@ -1045,6 +1316,17 @@ namespace Oikonomia
                 r.Group = GroupNameOf(rule);
                 list.Add(r);
             }
+
+            
+            
+            
+            
+            
+            
+            
+            
+            var cfgRules = EconRules.ParseCfg(EconomyConfig.PerTurnExtraConditionsRaw);
+            list = EconRules.Compose(list, cfgRules, OiLua.IsTrue, preview, legacyIds);
             return list;
         }
 
@@ -1179,33 +1461,28 @@ namespace Oikonomia
 
 
 
-        internal static void ApplyWealthNow()
+
+
+
+
+        internal static void ApplyWealthNow(string where = null)
         {
             try
             {
+                
+                OpeningObserve(OpeningTick.SettledProbe, null, string.IsNullOrEmpty(where) ? "落点探针" : where);
                 int turn = CurrentTurnNo();
                 if (turn < 0) turn = _pendingTurn;
                 if (EconomyConfig.WealthProbeOn) WealthProbe.ProbeOncePerTurn(turn, IsTrue, ReadIntVar, _log);
-                if (EconomyConfig.WealthEnabledOn) WealthProbe.ApplyTurn(turn, IsTrue, ReadIntVar, RunInstant, _log);
-                
-                if (EconomyConfig.WealthOpeningCatchUpOn && !_openingCatchUpDone)
+                if (EconomyConfig.WealthEnabledOn)
                 {
-                    _openingCatchUpDone = true;
-                    int d = 0; string key = null;
-                    if (IsTrue("BaseGame.Prologue_Birthplace_Lachaven_Rich")) { d = 3; key = "Lachaven_Rich"; }
-                    else if (IsTrue("BaseGame.Prologue_Birthplace_Holsord_Middle")) { d = 2; key = "Holsord_Middle"; }
-                    else if (IsTrue("BaseGame.Prologue_Birthplace_Deyr_Poor")) { d = 1; key = "Deyr_Poor"; }
-                    if (d > 0)
-                    {
-                        int before = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                        bool okc = RunInstant("BaseGame.PersonalWealth = BaseGame.PersonalWealth + " + d + ";");
-                        int after = ReadIntVar("BaseGame.PersonalWealth", -40, 200);
-                        _log.LogInfo("[OI][wealth][catchup] ★ 旧存档补发 R1 +" + d + "（档位=" + key
-                            + "）前=" + (before == int.MinValue ? "未读到" : before.ToString())
-                            + " 后=" + (after == int.MinValue ? "未读到" : after.ToString()) + " ok=" + okc);
-                    }
-                    else _log.LogInfo("[OI][wealth][catchup] 未识别档位 ⇒ 不补发");
+                    WealthProbe.ApplyTurn(turn, IsTrue, ReadIntVar, RunInstant, _log);
+                    
+                    try { RefreshWealthHud(where); } catch { }
                 }
+                
+                
+                
                 ApplyWealthMaxCap();
             }
             catch (Exception ex) { _log.LogWarning("[OI][wealth] 即时应用异常：" + ex.Message); }
@@ -1249,7 +1526,11 @@ namespace Oikonomia
 
             
             if (EconomyConfig.WealthEnabledOn)
+            {
                 WealthProbe.ApplyTurn(turn, IsTrue, ReadIntVar, RunInstant, _log);
+                
+                try { RefreshWealthHud("SettleCore"); } catch { }
+            }
 
             
             ApplyWealthMaxCap();
@@ -1303,6 +1584,30 @@ namespace Oikonomia
             
             
             
+            
+            
+            
+            try { TwoDecrees.OnTurnEnd(turn); } catch (Exception eTd) { _log.LogWarning("[OI][economy] TwoDecrees.OnTurnEnd 异常：" + eTd.GetType().Name); }
+            try { TaxCredit.OnTurnEnd(turn); } catch (Exception eTc) { _log.LogWarning("[OI][economy] TaxCredit.OnTurnEnd 异常：" + eTc.GetType().Name); }
+            
+            
+            
+            try { ThreeDecrees.OnTurnEnd(turn); } catch (Exception eT3) { _log.LogWarning("[OI][economy] ThreeDecrees.OnTurnEnd 异常：" + eT3.GetType().Name); }
+            
+            
+            try { ThreeMoreDecrees.OnTurnEnd(turn); } catch (Exception eT4) { _log.LogWarning("[OI][economy] ThreeMoreDecrees.OnTurnEnd 异常：" + eT4.GetType().Name); }
+            
+            try { OpeningSituations.OnTurn(turn); } catch (Exception eOS) { _log.LogWarning("[OI][economy] OpeningSituations.OnTurn 异常：" + eOS.GetType().Name); }
+            try { CorruptionSituations.OnTurn(turn); } catch (Exception eCS) { _log.LogWarning("[OI][economy] CorruptionSituations.OnTurn 异常：" + eCS.GetType().Name); }
+
+            
+            
+            
+            
+            
+            
+            
+            
             FirstMegaTurn(turn);
 
             
@@ -1325,6 +1630,26 @@ namespace Oikonomia
             int delta = ComputeDelta(baselineValid, parts, detailEntries, out state);
 
             
+            
+            
+            
+            
+            bool settledOnDisk = false;
+            try
+            {
+                
+                int onDisk = ReadIntVar(VarBudgetSettledTurn, -5, 60);
+                settledOnDisk = (onDisk == turn);
+            }
+            catch { }
+            if (settledOnDisk)
+            {
+                _log.LogInfo("[OI][economy] 读档幂等：turn=" + turn + " 已在盘上结算过 "
+                    + "⇒ **本次只重建基线、不重复写预算**"
+                    + "（否则会再 " + Signed(delta) + "）");
+            }
+
+            
             int indicatorTier = state.IndicatorTier;          
             var tier = state.Tier;
             bool taxAvoid = state.TaxAvoid;
@@ -1344,6 +1669,12 @@ namespace Oikonomia
             {
                 
                 applied = "总开关关闭，跳过写入";
+            }
+            else if (settledOnDisk)
+            {
+                
+                string hudNoteSkip = RefreshBudgetHud("读档幂等（未写入）");
+                applied = "本回合已结算过（落盘标记）⇒ 跳过写入，仅重建基线" + hudNoteSkip;
             }
             else if (delta != 0)
             {
@@ -1391,7 +1722,46 @@ namespace Oikonomia
             SaveBaseline(turn, tier, taxAvoid, edge);
             _needsRebase = false;
             _lastSettledTurn = turn;
+            
+            
+            try { RunInstant(VarBudgetSettledTurn + " = " + turn + ";"); } catch { }
             _pendingTurn = -1;
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            try { EconRuleLatches.ObserveAfterSettle(turn); }
+            catch (Exception eLatch) { _log.LogWarning("[OI][econrules][latch] 回合观察异常：" + eLatch.GetType().Name); }
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            try { Regions214.ApplyLawBonus(turn); }
+            catch (Exception eLb) { _log.LogWarning("[OI][regionbonus] 回合调用异常：" + eLb.GetType().Name); }
 
             
             

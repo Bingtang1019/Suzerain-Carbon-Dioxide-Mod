@@ -73,17 +73,70 @@ namespace Oikonomia
         private static object _ourToggle;    
         private static GameObject _buttonGo; 
         private static object _navForButton; 
+        
+
+
+
+
         private static bool _cloneFailed;
         private static MethodInfo _setupM;
+
+        
+        
+        
+        
+        private static int _cloneStreak;          
+        private static int _cloneLoggedStreak;    
+        private static float _cloneFirstFailAt;   
+        private static bool _cloneAutoRetryOff;   
+        private static string _cloneLastWhy;      
+        private static bool _requestOpenAnnounced; 
         private static bool _loggedNoData;   
+        
+        
         private static int _buttonAttempts;   
         private static float _nextTryAt;
         private static bool _diagLogged;
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        private static readonly ProbeCriteria.RepeatGuard _routeGuard = new ProbeCriteria.RepeatGuard();
+
+        
+        
+
+
+
+
+
+        private static Suzerain.Shared.CampaignKind _lastDefiniteKind;
+
+        
+        private static string _allowLoggedKey;
+
+        
+        
+
+
+
+
+
+        private static int _readyEpoch;
 
         internal static void Install(Harmony harmony, Assembly asm, ManualLogSource log, ref int ok, ref int miss)
         {
             _log = log;
             _asm = asm;
+            
+            DecreeIsEnabledProbe.Init(_log);
             
             
             EconomyPatches.EnsurePatchBus();
@@ -120,10 +173,13 @@ namespace Oikonomia
             
             
             
-            var pumpType = FindTypeAnywhere("PixelCrushers.InputDeviceManager")
-                           ?? FindTypeAnywhere("InputDeviceManager");
-            var pumpM = pumpType == null ? null : Reflect.FindMethod(pumpType, "Update");
-            if (pumpM != null)
+            
+            
+            
+            
+            
+            Type pumpType; System.Reflection.MethodInfo pumpM; string pumpName, pumpWhy;
+            if (MainThreadPump.TryFind(out pumpType, out pumpM, out pumpName, out pumpWhy))
             {
                 try
                 {
@@ -131,10 +187,17 @@ namespace Oikonomia
                     EconomyPatches.BusPost(harmony, BusOwnerOurDecreePanel, pumpM, BusPrioObserve,
                         ctx => Post_Pump());
                     ok++;
+                    _log.LogInfo("[OI][ourdecree] 主线程泵已挂 " + pumpName + ".Update 的 Postfix");
                 }
                 catch (Exception e) { miss++; _log.LogWarning("[OI][ourdecree] patch pump failed: " + e.Message); }
             }
-            else { miss++; _log.LogWarning("[OI][ourdecree] InputDeviceManager.Update not found（调试触发不可用）"); }
+            else
+            {
+                miss++;
+                
+                _log.LogWarning("[OI][ourdecree] 找不到可用的主线程泵 ⇒ 逐帧驱动不可用"
+                                + "（Mega2.Tick / EnsureButton / 调试触发都不会跑）。试过：" + pumpWhy);
+            }
 
             
             
@@ -222,10 +285,27 @@ namespace Oikonomia
         {
             try
             {
-                if (_clone == null) return;
-                if (!IsShowing(_clone)) return;
-                Reflect.Call0(_clone, "Hide");
-                _log.LogInfo("[OI][ourdecree] ESC：关闭自建面板");
+                
+                if (_clone != null && IsShowing(_clone))
+                {
+                    Reflect.Call0(_clone, "Hide");
+                    _log.LogInfo("[OI][ourdecree] ESC：关闭自建面板（克隆体）");
+                }
+
+                
+                
+                
+                var panels = Reflect.Static(_panelsType, "Instance");
+                object host = panels == null ? null : Reflect.Prop(panels, "OneTimeDecreesPanel");
+                if (host != null && !IsUnityNull(host) && IsShowing(host))
+                {
+                    string bound = NameOf(Reflect.Prop(host, "currentOneTimeDecreesPanelData"));
+                    if (string.Equals(bound, OurDecrees.PanelName, StringComparison.Ordinal))
+                    {
+                        Reflect.Call0(host, "Hide");
+                        _log.LogInfo("[OI][ourdecree] ESC：关闭自建面板（借游戏面板打开的那一版，" + bound + "）");
+                    }
+                }
             }
             catch (Exception e) { _log.LogWarning("[OI][ourdecree] ESC hide failed: " + e.Message); }
         }
@@ -244,12 +324,84 @@ namespace Oikonomia
             if (!_pumpLogged) { _pumpLogged = true; _log.LogInfo("[OI][ourdecree] 逐帧泵已运行（Post_Pump 首次调用）"); }
             
             
+            
+            
+            
+            
             Mega2.Tick();
             EnsureButton();
-            if (!RequestOpen) return;
-            RequestOpen = false;
-            _log.LogInfo("[OI][ourdecree] cfg 触发：打开自建面板");
-            ShowOurPanel();
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            try { DecreeIsEnabledProbe.Tick(); } catch { }
+
+            if (!RequestOpen) { _requestOpenAnnounced = false; return; }
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            try
+            {
+                if (!CloneRetryPossible())
+                {
+                    RequestOpen = false;
+                    _requestOpenAnnounced = false;
+                    _log.LogWarning("[OI][ourdecree] cfg 触发：放弃打开（" + CloneGiveUpReason()
+                        + "）⇒ 清掉 RequestOpen（不置死：点按钮仍可再试）");
+                    return;
+                }
+
+                if (!_requestOpenAnnounced)
+                {
+                    _requestOpenAnnounced = true;
+                    
+                    _log.LogInfo("[OI][ourdecree] cfg 触发：打开自建面板（未成功则逐帧重试，日志限流）");
+                }
+
+                if (ShowOurPanel())
+                {
+                    RequestOpen = false;          
+                    _requestOpenAnnounced = false;
+                }
+            }
+            catch (Exception e)
+            {
+                
+                RequestOpen = false;
+                _requestOpenAnnounced = false;
+                try { _log.LogWarning("[OI][ourdecree] cfg 触发处理异常（已丢弃本次请求）: " + e.GetType().Name + " " + e.Message); } catch { }
+            }
+        }
+
+        
+
+        private static bool CloneRetryPossible()
+        {
+            return !_cloneFailed && !_cloneAutoRetryOff;
+        }
+
+        
+        private static string CloneGiveUpReason()
+        {
+            if (_cloneFailed) return L10n.T("永久失败：", "Permanent failure: ") + (_cloneLastWhy ?? L10n.T("未知", "unknown"));
+            
+            
+            return L10n.T("暂时类失败已连续 ", "Transient-class failures in a row: ") + _cloneStreak + L10n.T(" 次（预算 ", " times (budget ") + CloneRetryPolicy.RetryBudgetAttempts
+                 + L10n.T(" 次 / 每就绪纪元；当前纪元 #", " attempts / per ready epoch; current epoch #") + _readyEpoch + "）";
         }
 
         
@@ -287,8 +439,37 @@ namespace Oikonomia
                     if (c != null && c.gameObject != null && c.gameObject == _buttonGo) mine = true;
                 }
                 if (!mine) return true;   
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                bool showing = false;
+                try { showing = VotePanel.IsAnyShowing; } catch { }
+                if (showing)
+                {
+                    bool hid = false;
+                    try { hid = VotePanel.HideAll(); } catch { }
+                    _log.LogInfo("[OI][ourdecree] 自建按钮被点击（识别方式="
+                        + (_ourToggle != null ? "组件引用" : "名字匹配")
+                        + "）⇒ 面板在显示 ⇒ **收起来**（HideAll=" + hid + "）");
+                    return false;   
+                }
                 _log.LogInfo("[OI][ourdecree] 自建按钮被点击（识别方式=" + (_ourToggle != null ? "组件引用" : "名字匹配") + "）");
-                ShowOurPanel();
+                ShowOurPanel(true);   
                 return false;   
             }
             catch (Exception e)
@@ -300,7 +481,20 @@ namespace Oikonomia
 
         private static bool EnsureButton()
         {
-            if (_ourToggle != null && !IsDestroyed(_ourToggle)) return true;
+            
+            
+            
+            
+            
+            if (_ourToggle != null && !IsDestroyed(_ourToggle))
+            {
+                object navNow = CurrentNavPanel();
+                if (navNow == null || _navForButton == null || ReferenceEquals(navNow, _navForButton))
+                    return true;
+                _log.LogInfo("[OI][ourdecree] NavigationPanel 换实例 ⇒ 重建按钮（旧按钮作废）");
+                try { if (_buttonGo != null) UnityEngine.Object.Destroy(_buttonGo); } catch { }
+                _ourToggle = null; _buttonGo = null; _buttonAttempts = 0;
+            }
             if (_ourToggle != null) { _log.LogWarning("[OI][ourdecree] 按钮已被销毁，重建"); _ourToggle = null; }
             
             
@@ -325,35 +519,78 @@ namespace Oikonomia
                 
                 
                 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 try
                 {
-                    object sp = Reflect.Static(_edmType, "CurrentStoryPackData");
-                    if (sp != null)
+                    
+                    
+                    _lastDefiniteKind = OurDecreeUiPolicy.ObserveConfirmed(
+                        Suzerain.Shared.CampaignGate.Kind,
+                        Suzerain.Shared.CampaignGate.Confidence,
+                        _lastDefiniteKind);
+
+                    var verdict = OurDecreeUiPolicy.DecideButton(
+                        Suzerain.Shared.CampaignGate.Kind,
+                        Suzerain.Shared.CampaignGate.Confidence,
+                        Suzerain.Shared.CampaignMode.BaseOnly,
+                        _lastDefiniteKind);
+
+                    if (!verdict.Allow)
                     {
-                        bool isSord = Reflect.ToBool(Reflect.Prop(sp, "IsSordland"));
-                        bool isRizia = Reflect.ToBool(Reflect.Prop(sp, "IsRizia"));
-                        if (!isSord)
+                        if (!_loggedNoData)
                         {
-                            if (!_loggedNoData)
-                            {
-                                _loggedNoData = true;
-                                _log.LogInfo("[OI][ourdecree] 当前剧本非索德兰（IsSordland=False IsRizia=" + isRizia
-                                    + "）⇒ 不创建按钮");
-                            }
-                            return false;
+                            _loggedNoData = true;
+                            
+                            
+                            _log.LogInfo("[OI][ourdecree] 不创建按钮｜判据拒绝：" + verdict.Reason
+                                + " ｜ " + Suzerain.Shared.CampaignGate.Describe());
                         }
+                        return false;
+                    }
+
+                    
+                    string allowKey = Suzerain.Shared.CampaignGate.Describe();
+                    if (allowKey != _allowLoggedKey)
+                    {
+                        _allowLoggedKey = allowKey;
+                        _log.LogInfo("[OI][ourdecree] 建按钮的判据通过｜" + verdict.Reason
+                            + " ｜ " + allowKey);
                     }
                 }
-                catch (Exception eSp) { _log.LogWarning("[OI][ourdecree] 剧本判定失败（按索德兰处理）: " + eSp.Message); }
+                catch (Exception eSp)
+                {
+                    
+                    _log.LogWarning("[OI][ourdecree] 档位判据异常 ⇒ 按不出按钮处理（fail-closed）: " + eSp.Message);
+                    return false;
+                }
 
                 
                 
-                if (_ourToggle != null && _navForButton != null && !ReferenceEquals(nav, _navForButton))
-                {
-                    _log.LogInfo("[OI][ourdecree] NavigationPanel 换实例 ⇒ 重建按钮（旧按钮作废）");
-                    try { if (_buttonGo != null) UnityEngine.Object.Destroy(_buttonGo); } catch { }
-                    _ourToggle = null; _buttonGo = null; _buttonAttempts = 0;
-                }
+                
+
+                
+                
+                
                 object tpl = PropEither(nav, "templatePanelToggle", "TemplatePanelToggle");
                 if (IsDestroyed(tpl))
                 {
@@ -438,7 +675,9 @@ namespace Oikonomia
                 int persistent = PersistentCount(_ourToggle);
                 LogPersistentTargets(_ourToggle);
                 _log.LogInfo("[OI][ourdecree] 按钮监听计数 persistent=" + persistent
-                    + (persistent == 1 ? "（克隆自带监听，符合原版）" : "（异常：应为 1）"));
+                    + "（= 模板克隆自带的持久监听数；**不判异常** —— 实测 15 次点击 ⇒ 15 次 "
+                    + "`OnValueChanged(ours=True)`（1:1）⇒ 2 条**不是**「一次点击翻两下」"
+                    + "（另一条不是 `OnValueChanged`，见上面 targets 行的方法名）· 2026-12-27）");
 
                 SetTooltip(_ourToggle, OurDecrees.PanelTitle);
 
@@ -581,12 +820,24 @@ namespace Oikonomia
                 if (getCount == null || getTarget == null) { _log.LogInfo("[OI][persist] 取不到 GetPersistentTarget"); return; }
                 int c = (int)getCount.Invoke(ev, null);
                 var sb = new System.Text.StringBuilder();
+                var getMethod = t.GetMethod("GetPersistentMethodName");
                 for (int i = 0; i < c; i++)
                 {
                     object tgt = null;
                     try { tgt = getTarget.Invoke(ev, new object[] { i }); } catch { }
                     var uo = tgt as UnityEngine.Object;
-                    sb.Append(i).Append("=").Append(uo == null ? "<null>" : uo.name).Append("  ");
+                    string mname = "";
+                    try
+                    {
+                        if (getMethod != null)
+                        {
+                            var o = getMethod.Invoke(ev, new object[] { i });
+                            mname = o as string ?? "";
+                        }
+                    }
+                    catch { }
+                    sb.Append(i).Append("=").Append(uo == null ? "<null>" : uo.name)
+                      .Append(".").Append(string.IsNullOrEmpty(mname) ? "<无方法名>" : mname).Append("  ");
                 }
                 _log.LogInfo("[OI][persist] count=" + c + " targets: " + sb);
             }
@@ -610,7 +861,7 @@ namespace Oikonomia
         private static void OnOurToggleClicked(bool value)
         {
             _log.LogInfo("[OI][ourdecree] 自建按钮被点击（value=" + value + "）");
-            ShowOurPanel();
+            ShowOurPanel(true);   
         }
 
         
@@ -640,7 +891,7 @@ namespace Oikonomia
                     for (int k = 0; k < pc.Length; k++) { if (pc[k] == null) continue; if (k > 0) sb2.Append("|"); sb2.Append(pc[k].GetType().Name); }
                     pinfo += " pComps=" + sb2;
                 }
-                catch (Exception e3) { pinfo = " <父容器信息取不到: " + e3.GetType().Name + ">"; }
+                catch (Exception e3) { pinfo = L10n.T(" <父容器信息取不到: ", " <parent container info unavailable: ") + e3.GetType().Name + ">"; }
                 string scene = "<?>", navId = "?", poolN = "?";
                 try { scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; } catch { }
                 try { navId = IdOf(nav); } catch { }
@@ -668,11 +919,11 @@ namespace Oikonomia
                                   + " pivot=" + rt.pivot.ToString()
                                   + " world=" + rt.position.ToString()
                                   + " scale=" + rt.localScale.ToString();
-                        else extra = " <无 RectTransform>";
+                        else extra = L10n.T(" <无 RectTransform>", " <no RectTransform>");
                     }
-                    catch (Exception e2) { extra = " <几何取不到: " + e2.GetType().Name + ">"; }
+                    catch (Exception e2) { extra = L10n.T(" <几何取不到: ", " <geometry unavailable: ") + e2.GetType().Name + ">"; }
                     string tip = "";
-                    if (go == comp.gameObject) tip = " <-- 模板本身";
+                    if (go == comp.gameObject) tip = L10n.T(" <-- 模板本身", " <-- the template itself");
                     _log.LogInfo("[OI][navdump:" + tag + "] [" + i + "] " + go.name
                         + " activeSelf=" + go.activeSelf + " inHierarchy=" + go.activeInHierarchy
                         + extra + tip);
@@ -694,7 +945,7 @@ namespace Oikonomia
                     if (c == null) { _log.LogInfo("[OI][realtoggle:" + tag + "] " + real[j] + " = <null>"); continue; }
                     var g = c.gameObject;
                     var rt = g.GetComponent<RectTransform>();
-                    string geo = rt == null ? "<无RT>" : ("pos=" + rt.anchoredPosition + " size=" + rt.sizeDelta + " world=" + rt.position);
+                    string geo = rt == null ? L10n.T("<无RT>", "<no RT>") : ("pos=" + rt.anchoredPosition + " size=" + rt.sizeDelta + " world=" + rt.position);
                     _log.LogInfo("[OI][realtoggle:" + tag + "] " + real[j]
                         + " go=" + g.name
                         + " active=" + g.activeSelf + "/" + g.activeInHierarchy
@@ -800,24 +1051,265 @@ namespace Oikonomia
         }
 
         
-        internal static bool ShowOurPanel()
+        
+        internal static bool ShowOurPanel() { return ShowOurPanel(false); }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static bool ShowOurPanel(bool byUser)
         {
-            if (!EnsureClone()) return false;
             try
             {
                 
+                if (!EnsureOurData()) return false;
+
                 
-                if (IsUnityNull(_ourData))
+                
+                
+                try
                 {
-                    object again = FindOurPanelData();
-                    _log.LogInfo("[OI][ourdecree] 面板数据引用失效 ⇒ 重新查找：" + (again == null ? "没找到 ✘" : "已取到 ✓"));
-                    if (again != null) _ourData = again;
+                    if (VotePanel.Show(byUser)) return true;
+                    if (_log != null) _log.LogWarning("[OI][ourdecree] VotePanel.Show 未成功 ⇒ 落回旧路（游戏入口 → 克隆）");
                 }
-                if (IsUnityNull(_ourData))
+                catch (Exception eVote)
                 {
-                    _log.LogWarning("[OI][ourdecree] 面板数据为空 ⇒ 本次不显示（下次点击会重试）");
-                    return false;
+                    if (_log != null) _log.LogWarning("[OI][ourdecree] VotePanel.Show 抛异常 ⇒ 落回旧路: "
+                        + eVote.GetType().Name + " " + eVote.Message);
                 }
+
+                
+                EntryOutcome entry = TryGamePanelEntry();
+                if (entry.Attempted)
+                {
+                    if (entry.Success)
+                    {
+                        
+                        try { _routeGuard.Reset(); } catch { }
+                        return true;
+                    }
+                    
+                    
+                    
+                    
+                    bool emit = true; int folded = 0;
+                    try { emit = _routeGuard.Should(entry.Why ?? "", out folded); }
+                    catch { emit = true; folded = 0; }
+                    if (emit)
+                        _log.LogWarning("[OI][ourdecree] " + OurDecreeUiPolicy.DecideRoute(false, entry.Why).Text
+                                        + ProbeCriteria.FoldedSuffix(folded));
+                }
+
+                
+                return ShowByClone(byUser);
+            }
+            catch (Exception e)
+            {
+                return FailClone(CloneRetryPolicy.FailPoint.Threw, L10n.T("Show 抛异常: ", "Show threw: ") + e.GetType().Name + " " + e.Message);
+            }
+        }
+
+        
+        private struct EntryOutcome
+        {
+            
+            internal bool Attempted;
+            
+            internal bool Success;
+            
+            internal string Why;
+        }
+
+        
+
+
+
+
+        private static EntryOutcome TryGamePanelEntry()
+        {
+            var r = new EntryOutcome();
+            object host = null;
+            try
+            {
+                var panels = Reflect.Static(_panelsType, "Instance");
+                if (panels == null) return r;   
+                host = Reflect.Prop(panels, "OneTimeDecreesPanel");
+                if (IsUnityNull(host))
+                {
+                    r.Attempted = true;
+                    r.Why = "宿主面板 Panels.OneTimeDecreesPanel 还没就绪（Unity 假 null）";
+                    return r;
+                }
+                r.Attempted = true;
+
+                
+                
+                
+                
+                
+                var scan = PoisonScanCached();
+
+                
+                
+                string before = NameOf(Reflect.Prop(host, "currentOneTimeDecreesPanelData"));
+                if (IsShowing(host) && !string.Equals(before, OurDecrees.PanelName, StringComparison.Ordinal))
+                {
+                    Reflect.Call0(host, "Hide");
+                    _log.LogInfo("[OI][ourdecree] 游戏面板原在显示别的数据（" + before + "）⇒ 先 Hide 再换绑");
+                }
+
+                
+                
+                
+                
+                
+                GamePanelEntry.Attempt at = GamePanelEntry.Show(host, OurDecrees.PanelName);
+
+                _log.LogInfo("[OI][ourdecree] 游戏入口读数｜" + at.Diag + "｜outcome=" + at.Outcome);
+
+                if (!at.Invoked)
+                {
+                    r.Why = at.Outcome == GamePanelEntry.RouteOutcome.Threw
+                        ? OurDecreeUiPolicy.DiagnoseListedFailure(Trim(at.Diag), null, scan)
+                        : at.Diag;
+                    return r;
+                }
+
+                
+                string bound = NameOf(Reflect.Prop(host, "currentOneTimeDecreesPanelData"));
+                bool shown = IsShowing(host);
+                int rows = RowsOf(host);
+                AfterSetupDiag(host, L10n.T("游戏入口", "Game entry"), shown);
+
+                if (!string.Equals(bound, OurDecrees.PanelName, StringComparison.Ordinal))
+                {
+                    r.Why = "入口调通了但**没绑到**我们的面板数据（bound=" + bound + "，期望=" + OurDecrees.PanelName
+                          + "）⇒ 查表没命中（EntityDataManager.OneTimeDecreesPanelData 里有没有我们那条？）";
+                    return r;
+                }
+                if (!shown)
+                {
+                    r.Why = "入口调通了、数据也绑上了（" + bound + "），但 isShowing=False";
+                    return r;
+                }
+                if (rows <= 0)
+                {
+                    
+                    
+                    
+                    _log.LogWarning("[OI][ourdecree][vis] ★ 走游戏入口后 "
+                        + OurDecreeUiPolicy.DiagnoseEmptyRows(rows, scan, bound, OurDecrees.PanelName));
+                    r.Success = true;
+                    return r;
+                }
+
+                r.Success = true;
+                _log.LogInfo("[OI][ourdecree] 自建面板已显示（**游戏入口**）｜rows(instantiatedDecrees)=" + rows
+                    + " data=" + bound + " host=" + at.HostType + " 可见性=" + at.Visibility);
+                return r;
+            }
+            catch (Exception e)
+            {
+                r.Attempted = true;
+                r.Why = "游戏入口路径抛异常: " + e.GetType().Name + " " + e.Message;
+                return r;
+            }
+        }
+
+        
+        private static string Trim(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return null;
+            return s.Length > 160 ? s.Substring(0, 160) : s;
+        }
+
+        
+        private static bool EnsureOurData()
+        {
+            if (!IsUnityNull(_ourData)) return true;
+            int againN;
+            object again = FindOurPanelData(out againN);
+            _log.LogInfo("[OI][ourdecree] 面板数据引用失效 ⇒ 重新查找：" + (again == null ? "没找到 ✘" : "已取到 ✓")
+                + "（列表 count=" + againN + "）");
+            if (again != null) { _ourData = again; return true; }
+            
+            
+            return FailClone(CloneRetryPolicy.FailPoint.OurDataMissing, L10n.T("面板数据引用为空（重查也没取到）", "Panel data reference is null (re-check found nothing either)"));
+        }
+
+        
+        private static int RowsOf(object panel)
+        {
+            try
+            {
+                object listPage = Reflect.Prop(panel, "decreeListPage");
+                object instList = listPage == null ? null : Reflect.Prop(listPage, "instantiatedDecrees");
+                return instList == null ? -1 : Reflect.ListCount(instList);
+            }
+            catch { return -1; }
+        }
+
+        
+        
+        private static int _poisonEpoch = -1;
+        
+        private static OurDecreeUiPolicy.PoisonScan _poisonCache;
+
+        
+
+
+
+
+
+
+        private static OurDecreeUiPolicy.PoisonScan PoisonScanCached()
+        {
+            if (_poisonEpoch == _readyEpoch) return _poisonCache;
+            _poisonEpoch = _readyEpoch;
+            _poisonCache = OurDecrees.ScanPoisonedDecrees();
+            try
+            {
+                string line = OurDecreeUiPolicy.DescribePoisonScan(_poisonCache);
+                
+                if (!string.IsNullOrEmpty(line))
+                    _log.LogWarning("[OI][ourdecree][listed] 打开前（纪元 #" + _readyEpoch + "）" + line);
+                else
+                    _log.LogInfo("[OI][ourdecree][listed] 打开前（纪元 #" + _readyEpoch + "）毒条目扫描："
+                        + _poisonCache.Total + " 条，无 null DecreeProperties（干净）");
+            }
+            catch { }
+            return _poisonCache;
+        }
+
+        
+
+
+
+
+        private static bool ShowByClone(bool byUser)
+        {
+            if (!EnsureClone(byUser)) return false;
+            try
+            {
+                if (IsUnityNull(_ourData)) return FailClone(CloneRetryPolicy.FailPoint.OurDataMissing, L10n.T("面板数据引用为空（克隆前复查）", "Panel data reference is null (re-check before cloning)"));
                 
                 var panels = Reflect.Static(_panelsType, "Instance");
                 if (panels != null)
@@ -835,40 +1327,81 @@ namespace Oikonomia
                 
                 if (IsShowing(_clone)) { Reflect.Call0(_clone, "Hide"); }
                 int _scope = OurDecrees.BeginPanelScope();   
-                if (_scope >= 0) _log.LogInfo("[OI][ourdecree] 面板作用域：Setup 期间摘掉非我方法令 " + _scope + " 条（返回后放回）");
+                LogScopeResult(_scope);
                 try { _setupM.Invoke(_clone, new object[] { _ourData, null }); }
                 finally { OurDecrees.EndPanelScope(); }
                 bool shown = IsShowing(_clone);
-                _log.LogInfo("[OI][ourdecree] 自建面板已显示｜cloneId=" + IdOf(_clone)
-                    + " cloneUnityNull=" + IsUnityNull(_clone) + " dataUnityNull=" + IsUnityNull(_ourData)
-                    + " dataId=" + IdOf(_ourData) + " data=" + NameOf(_ourData)
-                    + " showing=" + shown);
-
-                if (shown) return true;
+                
+                AfterSetupDiag(_clone, L10n.T("首次", "first"), shown);
 
                 
                 
+                if (shown)
+                {
+                    _log.LogInfo("[OI][ourdecree] 自建面板已显示｜cloneId=" + IdOf(_clone)
+                        + " cloneUnityNull=" + IsUnityNull(_clone) + " dataUnityNull=" + IsUnityNull(_ourData)
+                        + " dataId=" + IdOf(_ourData) + " data=" + NameOf(_ourData)
+                        + " showing=True");
+                    return true;
+                }
+
                 
                 
                 
-                _log.LogWarning("[OI][ourdecree] Setup 后 isShowing=False ⇒ 克隆体已死但没被判出，丢弃并重建一次");
+                
+                
                 _clone = null;
                 _cloneFailed = false;
-                if (!EnsureClone()) return false;
+                _cloneAutoRetryOff = false;   
+                _cloneStreak = 0;
+                _cloneLastWhy = null;
+                if (!EnsureClone(byUser)) return false;
                 if (IsShowing(_clone)) { Reflect.Call0(_clone, "Hide"); }
                 int _scope2 = OurDecrees.BeginPanelScope();   
+                LogScopeResult(_scope2);
                 try { _setupM.Invoke(_clone, new object[] { _ourData, null }); }
                 finally { OurDecrees.EndPanelScope(); }
                 bool shown2 = IsShowing(_clone);
-                _log.LogInfo("[OI][ourdecree] 重建后｜cloneId=" + IdOf(_clone)
-                    + " showing=" + shown2 + " data=" + NameOf(_ourData));
-                if (!shown2) _log.LogWarning("[OI][ourdecree] 重建后仍打不开 ⇒ 本次放弃（下次点击再来）");
-                return shown2;
+                AfterSetupDiag(_clone, L10n.T("重建", "rebuilt"), shown2);
+
+                if (shown2)
+                {
+                    _log.LogInfo("[OI][ourdecree] 重建后｜cloneId=" + IdOf(_clone)
+                        + " showing=True data=" + NameOf(_ourData));
+                    return true;
+                }
+                
+                
+                
+                return FailClone(CloneRetryPolicy.FailPoint.SetupNotShown,
+                    L10n.T("Setup 后 isShowing=False，丢弃并重建一次后仍为 False（cloneId=", "After Setup isShowing=False; still False after discarding and rebuilding once (cloneId=") + IdOf(_clone)
+                    + " data=" + NameOf(_ourData) + "）");
             }
-            catch (Exception e) { _log.LogWarning("[OI][ourdecree] Show failed: " + e.Message); return false; }
+            catch (Exception e) { return FailClone(CloneRetryPolicy.FailPoint.Threw, L10n.T("Show 抛异常: ", "Show threw: ") + e.GetType().Name + " " + e.Message); }
         }
 
-        private static bool EnsureClone()
+        
+        private static bool EnsureClone() { return EnsureClone(false); }
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static bool EnsureClone(bool byUser)
         {
             
             if (!IsUnityNull(_clone)) return true;
@@ -877,24 +1410,37 @@ namespace Oikonomia
                 _log.LogWarning("[OI][ourdecree] 面板克隆体已被销毁（Unity 假 null）⇒ 重建");
                 _clone = null;
                 _cloneFailed = false;   
+                _cloneAutoRetryOff = false;
+                _cloneStreak = 0;
+                _cloneLastWhy = null;
             }
+            
             if (_cloneFailed) return false;
+            
+            if (_cloneAutoRetryOff)
+            {
+                if (!byUser) return false;
+                _log.LogInfo("[OI][ourdecree] 用户点击触发重试（自动重试此前已停：连续失败 " + _cloneStreak + " 次）");
+            }
             try
             {
                 var panels = Reflect.Static(_panelsType, "Instance");
-                if (panels == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] Panels.Instance null"); return false; }
-                _ourData = FindOurPanelData();
+                if (panels == null) return FailClone(CloneRetryPolicy.FailPoint.PanelsInstanceNull, L10n.T("Panels.Instance 还没建好（场景未就绪？）", "Panels.Instance is not built yet (scene not ready?)"));
+
+                int dataN;
+                _ourData = FindOurPanelData(out dataN);
                 if (_ourData == null)
                 {
-                    _cloneFailed = true;
-                    _log.LogWarning("[OI][ourdecree] 没找到面板数据 " + OurDecrees.PanelName + "（数据注入是否生效？）");
-                    return false;
+                    
+                    return FailClone(CloneRetryPolicy.FailPoint.OurDataMissing,
+                        L10n.T("面板数据列表 count=", "Panel data list count=") + dataN + L10n.T("，未命中 ", ", no match for ") + OurDecrees.PanelName
+                        + (dataN == 0 ? L10n.T("（数据还没装载 ⇒ 下次再试）", "(data not loaded yet => retry next time)") : "") + DescribeFindDataCount(dataN));
                 }
                 var template = Reflect.Prop(panels, "OneTimeDecreesPanel");
-                if (template == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] 模板面板 null"); return false; }
+                if (template == null) return FailClone(CloneRetryPolicy.FailPoint.TemplatePanelNull, L10n.T("Panels.OneTimeDecreesPanel 取不到（场景未就绪？）", "Panels.OneTimeDecreesPanel could not be obtained (scene not ready?)"));
 
                 var go = (GameObject)Reflect.Prop(template, "gameObject");
-                if (go == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] 模板 gameObject null"); return false; }
+                if (go == null) return FailClone(CloneRetryPolicy.FailPoint.TemplateGoNull, L10n.T("模板面板的 gameObject 为 null", "The template panel's gameObject is null"));
 
                 var cloneGo = UnityEngine.Object.Instantiate(go, go.transform.parent);
                 cloneGo.name = "Oikonomia Decrees Panel (clone)";
@@ -913,7 +1459,7 @@ namespace Oikonomia
                 try
                 {
                     var tplComp2 = template as Component;
-                    if (tplComp2 == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] 模板面板不是 Component"); return false; }
+                    if (tplComp2 == null) return FailClone(CloneRetryPolicy.FailPoint.TemplateNotComponent, L10n.T("模板面板不是 Component", "The template panel is not a Component"));
                     
                     UnityEngine.Object.Destroy(cloneGo);
                     _clone = InstantiateComponent(tplComp2, _panelType, parentT);
@@ -929,12 +1475,19 @@ namespace Oikonomia
                                 + " activeInHierarchy=" + cloneGo.activeInHierarchy);
                         }
                     }
-                    if (_clone == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] 泛型 Instantiate 未取到面板组件"); return false; }
+                    if (_clone == null) return FailClone(CloneRetryPolicy.FailPoint.CloneComponentNull, L10n.T("泛型 Instantiate 未取到面板组件", "Generic Instantiate did not return a panel component"));
                 }
-                catch (Exception eComp) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] 取面板组件失败: " + eComp.Message); return false; }
+                catch (Exception eComp) { return FailClone(CloneRetryPolicy.FailPoint.Threw, L10n.T("取面板组件失败: ", "Failed to get panel component: ") + eComp.GetType().Name + " " + eComp.Message); }
 
                 _setupM = Reflect.FindMethod(_panelType, "Setup");
-                if (_setupM == null) { _cloneFailed = true; _log.LogWarning("[OI][ourdecree] Setup not found"); return false; }
+                if (_setupM == null)
+                {
+                    
+                    
+                    
+                    _clone = null;
+                    return FailClone(CloneRetryPolicy.FailPoint.SetupMethodMissing, L10n.T("面板类型上没有 Setup 方法", "No Setup method on the panel type"));
+                }
 
                 
                 
@@ -943,9 +1496,10 @@ namespace Oikonomia
 
                 
                 int _scope = OurDecrees.BeginPanelScope();   
-                if (_scope >= 0) _log.LogInfo("[OI][ourdecree] 面板作用域：Setup 期间摘掉非我方法令 " + _scope + " 条（返回后放回）");
+                LogScopeResult(_scope);
                 try { _setupM.Invoke(_clone, new object[] { _ourData, null }); }
                 finally { OurDecrees.EndPanelScope(); }
+                AfterSetupDiag(_clone, L10n.T("克隆后", "after clone"), IsShowing(_clone));
 
                 
                 try
@@ -966,7 +1520,7 @@ namespace Oikonomia
                     if (desc == null) _log.LogInfo("[OI][subtitle] 找不到 Main Panel Description 节点");
                     else
                     {
-                        string txt = "<无 text 属性>";
+                        string txt = L10n.T("<无 text 属性>", "<no text property>");
                         var comps = desc.gameObject.GetComponents<Component>();
                         for (int ci = 0; ci < comps.Length; ci++)
                         {
@@ -978,7 +1532,7 @@ namespace Oikonomia
                         try
                         {
                             var rtS = desc.gameObject.GetComponent<RectTransform>();
-                            string g = rtS == null ? "<无RT>" : ("size=" + rtS.sizeDelta + " pos=" + rtS.anchoredPosition
+                            string g = rtS == null ? L10n.T("<无RT>", "<no RT>") : ("size=" + rtS.sizeDelta + " pos=" + rtS.anchoredPosition
                                 + " anchorMin=" + rtS.anchorMin + " pivot=" + rtS.pivot + " world=" + rtS.position);
                             string tp = "";
                             var cs = desc.gameObject.GetComponents<Component>();
@@ -1177,7 +1731,7 @@ namespace Oikonomia
                     if (desc2 != null)
                     {
                         if (!desc2.gameObject.activeSelf) { desc2.gameObject.SetActive(true); _log.LogInfo("[OI][subtitle] 节点原为隐藏，已激活"); }
-                        string want = "我若甘心做这事，就有赏赐；若不甘心做，也是托付(Oikonomia)给我的。";
+                        string want = L10n.T("我若甘心做这事，就有赏赐；若不甘心做，也是托付(Oikonomia)给我的。", "For if I do this willingly, I have a reward; but if unwillingly, a dispensation (Oikonomia) is committed to me.");
                         var comps2 = desc2.gameObject.GetComponents<Component>();
                         for (int ci = 0; ci < comps2.Length; ci++)
                         {
@@ -1203,33 +1757,217 @@ namespace Oikonomia
                     + " showingNow=" + IsShowing(_clone)
                     + " boundName=" + dataName
                     + " boundOk=" + (dataName == OurDecrees.PanelName));
+                
+                if (_cloneStreak > 0 || _cloneAutoRetryOff || _cloneFailed)
+                {
+                    _log.LogInfo("[OI][ourdecree] 克隆重试状态复位（成功）：此前连续失败 " + _cloneStreak + " 次"
+                        + (_cloneAutoRetryOff ? "／自动重试已停" : "") + (_cloneFailed ? "／曾判永久" : ""));
+                }
+                _cloneStreak = 0;
+                _cloneLoggedStreak = 0;
+                _cloneFirstFailAt = 0f;
+                _cloneAutoRetryOff = false;
+                _cloneFailed = false;
+                _cloneLastWhy = null;
                 return true;
             }
             catch (Exception e)
             {
-                _cloneFailed = true;
-                _log.LogWarning("[OI][ourdecree] clone failed: " + e.Message);
-                return false;
+                
+                return FailClone(CloneRetryPolicy.FailPoint.Threw, e.GetType().Name + " " + e.Message);
             }
         }
 
-        private static object FindOurPanelData()
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static object FindOurPanelData(out int count)
         {
+            count = -1;
             try
             {
-                if (_edmType == null) return null;
+                if (_edmType == null) return null;   
                 object list = Reflect.Static(_edmType, "OneTimeDecreesPanelData");
-                int n = Reflect.ListCount(list);
+                count = Reflect.ListCount(list);
                 var itemProp = list == null ? null : list.GetType().GetProperty("Item");
-                for (int i = 0; i < n && itemProp != null; i++)
+                for (int i = 0; i < count && itemProp != null; i++)
                 {
                     object item = itemProp.GetValue(list, new object[] { i });
                     if (NameOf(item) == OurDecrees.PanelName) return item;
                 }
-                _log.LogWarning("[OI][ourdecree] 面板数据列表 count=" + n + "，未命中 " + OurDecrees.PanelName);
             }
-            catch (Exception e) { _log.LogWarning("[OI][ourdecree] find panel data failed: " + e.Message); }
+            catch (Exception e)
+            {
+                count = -2;
+                _findDataErr = e.GetType().Name + " " + e.Message;
+            }
             return null;
+        }
+
+        
+        private static string _findDataErr;
+
+        
+        private static string DescribeFindDataCount(int count)
+        {
+            if (count >= 0) return "";
+            if (count == -1) return "（列表读不到：EntityDataManager 类型或 Count 属性取不到 —— 这是**仪器问题**）";
+            return "（枚举时抛异常：" + (_findDataErr ?? "?") + "）";
+        }
+
+        
+        
+        
+        
+
+
+
+
+
+
+
+
+
+        private static bool FailClone(CloneRetryPolicy.FailPoint point, string detail)
+        {
+            try
+            {
+                _cloneStreak++;
+                if (_cloneStreak <= 1) _cloneFirstFailAt = NowSeconds();
+                float elapsed = _cloneStreak <= 1 ? 0f : Math.Max(0f, NowSeconds() - _cloneFirstFailAt);
+
+                var action = CloneRetryPolicy.Decide(point, _cloneStreak, elapsed);
+                string why = CloneRetryPolicy.Name(point);
+                bool changed = !string.Equals(why, _cloneLastWhy, StringComparison.Ordinal);
+                bool logNow = CloneRetryPolicy.ShouldLog(_cloneStreak, _cloneLoggedStreak, changed);
+
+                if (action == CloneRetryPolicy.FailAction.Permanent)
+                {
+                    bool wasFailed = _cloneFailed;
+                    _cloneFailed = true;
+                    if (!wasFailed)   
+                        _log.LogWarning("[OI][ourdecree] 克隆失败（判永久，" + why + "）⇒ 不再重试｜" + detail);
+                    _cloneLoggedStreak = _cloneStreak;
+                    _cloneLastWhy = why;
+                }
+                else if (action == CloneRetryPolicy.FailAction.StopAutoRetry)
+                {
+                    bool wasOff = _cloneAutoRetryOff;
+                    _cloneAutoRetryOff = true;
+                    if (!wasOff)
+                    {
+                        
+                        
+                        
+                        
+                        _log.LogWarning("[OI][ourdecree] 克隆连续失败 " + _cloneStreak + " 次（本纪元 #"
+                            + _readyEpoch + "，已耗时 " + elapsed.ToString("0.0") + " 秒，仅供参考）"
+                            + " ⇒ 停自动重试（**非永久**：点按钮仍可再试；下一个就绪事件会重给预算）｜"
+                            + why + "｜" + detail);
+                        _cloneLoggedStreak = _cloneStreak;
+                        _cloneLastWhy = why;
+                    }
+                    else if (logNow)
+                    {
+                        
+                        _log.LogWarning("[OI][ourdecree] 克隆仍失败（第 " + _cloneStreak + " 次，" + why
+                            + "；自动重试仍保持停止）⇒ 保留用户点击重试｜" + detail);
+                        _cloneLoggedStreak = _cloneStreak;
+                        _cloneLastWhy = why;
+                    }
+                }
+                else if (logNow)
+                {
+                    _log.LogWarning("[OI][ourdecree] 克隆暂时失败（第 " + _cloneStreak + " 次，" + why
+                        + "）⇒ 保留重试｜" + detail);
+                    _cloneLoggedStreak = _cloneStreak;
+                    _cloneLastWhy = why;
+                }
+            }
+            catch (Exception e)
+            {
+                
+                try { _log.LogWarning("[OI][ourdecree] 失败登记出错: " + e.Message); } catch { }
+            }
+            return false;
+        }
+
+        
+
+
+        private static float NowSeconds()
+        {
+            try { return Time.time; } catch { return 0f; }
+        }
+
+        
+        
+        
+        
+
+
+
+
+
+
+
+
+
+
+
+
+        internal static void OnDataReady()
+        {
+            _readyEpoch++;
+            try
+            {
+                if (_log != null)
+                    _log.LogInfo("[OI][ourdecree] 就绪事件：数据装载完成 ⇒ 纪元 #" + _readyEpoch
+                        + "（重试预算与建按钮次数一并复位；A3 事件驱动，不再用 30 秒窗口）");
+            }
+            catch { }
+            _buttonAttempts = 0;
+            _nextTryAt = 0f;
+            _loggedNoData = false;      
+            _allowLoggedKey = null;
+            ResetCloneRetry(L10n.T("数据装载完成（纪元 #", "Data load complete (epoch #") + _readyEpoch + "）");
+        }
+
+        
+
+
+
+        private static void ResetCloneRetry(string reason)
+        {
+            
+            
+            try { _routeGuard.Reset(); } catch { }
+            if (_cloneStreak == 0 && !_cloneAutoRetryOff && !_cloneFailed) return;
+            try
+            {
+                _log.LogInfo("[OI][ourdecree] 克隆重试状态复位（" + reason + "）：此前连续失败 " + _cloneStreak + " 次"
+                    + (_cloneAutoRetryOff ? "／已停自动重试" : "") + (_cloneFailed ? "／已判永久（" + _cloneLastWhy + "）" : ""));
+            }
+            catch { }
+            _cloneStreak = 0;
+            _cloneLoggedStreak = 0;
+            _cloneFirstFailAt = 0f;
+            _cloneAutoRetryOff = false;
+            _cloneFailed = false;
+            _cloneLastWhy = null;
         }
 
         
@@ -1269,6 +2007,14 @@ namespace Oikonomia
                 _buttonGo = null;
                 _buttonAttempts = 0;
                 _nextTryAt = 0f;
+                
+                
+                
+                
+                _readyEpoch++;
+                _loggedNoData = false;      
+                _allowLoggedKey = null;
+                ResetCloneRetry(L10n.T("NavigationPanel.Setup 重建（纪元 #", "NavigationPanel.Setup rebuilt (epoch #") + _readyEpoch + "）");
                 EnsureButton();
 
                 
@@ -1393,10 +2139,164 @@ namespace Oikonomia
         }
 
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        private static string _visLastGate;
+
+        
+        private static void AfterSetupDiag(object panel, string tag, bool shown)
+        {
+            try
+            {
+                if (IsUnityNull(panel) || _log == null) return;
+
+                
+                int rows = RowsOf(panel);
+
+                
+                
+                
+                
+                
+                
+                
+                string alphaStr = "未处理";
+                bool wrote = false;
+                string alpha2Str = "未处理";
+                bool wrote2 = false;
+                
+                
+                if (shown)
+                {
+                    ForceCanvasGroupOn(panel, "canvasGroup", out alphaStr, out wrote);
+                    ForceCanvasGroupOn(panel, "decreesListContainerCanvasGroup", out alpha2Str, out wrote2);
+                }
+
+                
+                string gate = GateCounters();
+                
+                
+                try { DecreeIsEnabledProbe.OnPanelSetup(gate, panel, rows); } catch { }
+
+                string now = rows + "|" + alphaStr + "|" + alpha2Str + "|" + gate;
+                if (now == _visLastGate) return;          
+                _visLastGate = now;
+
+                _log.LogInfo("[OI][ourdecree][vis] " + tag + "｜行数(instantiatedDecrees)=" + rows
+                    + " 面板alpha=" + alphaStr + (wrote ? " ✔已置1" : "")
+                    + " 列表容器alpha=" + alpha2Str + (wrote2 ? " ✔已置1" : "")
+                    + " ｜" + gate);
+                if (shown && rows == 0)
+                {
+                    
+                    
+                    _log.LogWarning("[OI][ourdecree][vis] ★ 行数=0：Setup 完整返回（所以引用不空、没抛异常）"
+                        + "但一条行都没建 ⇒ 看本条的门计数：谓词命中>0 而 IsEnabled=true=0 ⇒ 门在 IsEnabled。");
+                }
+            }
+            catch (Exception e)
+            {
+                try { _log.LogWarning("[OI][ourdecree][vis] 诊断失败（不影响面板）：" + e.Message); } catch { }
+            }
+        }
+
+        
+        private static void ForceCanvasGroupOn(object panel, string field, out string report, out bool wrote)
+        {
+            report = "?"; wrote = false;
+            try
+            {
+                object cg = Reflect.Prop(panel, field);
+                if (cg == null) { report = L10n.T("字段为空", "field is null"); return; }
+                object aRaw = Reflect.Prop(cg, "alpha");
+                if (aRaw == null) { report = L10n.T("读不到", "unreadable"); return; }
+                report = aRaw.ToString();
+                if (Reflect.ToFloat(aRaw) >= 1f) return;
+                wrote = Reflect.SetPropOrField(cg, "alpha", 1f);
+                object back = Reflect.Prop(cg, "alpha");
+                report = report + "→" + (back == null ? "?" : back.ToString()) + (wrote ? "" : L10n.T("（写入失败）", "(write failed)"));
+            }
+            catch (Exception e) { report = L10n.T("异常:", "exception: ") + e.GetType().Name; }
+        }
+
+        
+        private static string GateCounters() { return OurDecrees.GateSummary(); }
+
+        
+        private static void LogScopeResult(int scope)
+        {
+            if (scope < 0 || _log == null) return;
+            try
+            {
+                _log.LogInfo("[OI][ourdecree] 面板作用域：Setup 期间摘掉非我方法令 " + scope + " 条（返回后放回）"
+                    + "｜遍历总数=" + OurDecrees.ScopeTotal
+                    + " 其中我方=" + OurDecrees.ScopeOurs
+                    + " 空引用=" + OurDecrees.ScopeNulls
+                    + "（我方=0 ⇒ 被上游 StoryPack 过滤掉了；我方=32 ⇒ 数据层清白）");
+            }
+            catch { }
+        }
+
+        
 
 
 
         private static bool IsDestroyed(object o) => IsUnityNull(o);
+
+        
+
+
+
+        private static object CurrentNavPanel()
+        {
+            try
+            {
+                if (_panelsType == null) return null;
+                var panels = Reflect.Static(_panelsType, "Instance");
+                if (panels == null) return null;
+                object nav = Reflect.Prop(panels, "NavigationPanel");
+                return IsDestroyed(nav) ? null : nav;
+            }
+            catch { return null; }
+        }
 
         
 

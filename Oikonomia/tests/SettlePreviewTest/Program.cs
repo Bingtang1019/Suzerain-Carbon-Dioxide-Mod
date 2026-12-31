@@ -793,8 +793,153 @@ class Program
             Has("⑩-8 逃税文案在屏上（每回合类）", rendered, "逃税现象造成财政损失");
         }
 
+        
+        Console.WriteLine("");
+        Console.WriteLine("【⑪ 2.17.0 经济规则扩展：cfg 八条 / 起算闩 / 档位分档 / 一次性排除（按变量名）】");
+        {
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            var cfg = EconRules.ParseCfg(EconRules.DefaultExtraConditions);
+            SameInt("⑪-1 cfg 默认条解析条数（2026-12-16 起 12 条）", cfg.Count, 12);
+            True("⑪-2 第一条 = 增值税 +2",
+                 cfg.Count > 0 && cfg[0].Var == EconRules.Vat && cfg[0].Delta == 2,
+                 cfg.Count > 0 ? cfg[0].Var + " " + cfg[0].Delta : "空");
+            int welfare = 0;
+            for (int i = 0; i < cfg.Count; i++) if (cfg[i].Group == "额外福利支出") welfare++;
+            SameInt("⑪-3 归入「额外福利支出」的 cfg 条数（工人权利 + 三条福利）", welfare, 4);
+
+            
+            Same("⑪-4 V4 免费处方药的组名",
+                 EconRules.KnownGroupForLabel("免费处方药"), "额外福利支出");
+
+            
+            SameInt("⑪-5 档位 极快增长(4) → 增长档", EconRules.TierGroupOfIndicatorTier(4), EconRules.TierGroupGrowing);
+            SameInt("⑪-6 档位 增长(3) → 增长档", EconRules.TierGroupOfIndicatorTier(3), EconRules.TierGroupGrowing);
+            SameInt("⑪-7 档位 稳定(2) → 稳定档", EconRules.TierGroupOfIndicatorTier(2), EconRules.TierGroupStable);
+            SameInt("⑪-8 档位 未知(-1) → 未知", EconRules.TierGroupOfIndicatorTier(-1), EconRules.TierGroupUnknown);
+
+            
+            var f = new Dictionary<string, bool>(StringComparer.Ordinal);
+            f[EconRules.Vat] = true;
+            Func<string, bool> reader = e => { bool b; return f.TryGetValue(e, out b) && b; };
+            var cfgOnly = EconRules.ParseCfg(EconRules.DefaultExtraConditions);
+
+            var noLatch = EconRules.Compose(null, cfgOnly, reader, false);
+            SameInt("⑪-9 闩未置 ⇒ cfg 八条一条都不入账（签署当回合不付）", noLatch.Count, 0);
+            var preview = EconRules.Compose(null, cfgOnly, reader, true);
+            SameInt("⑪-10 闩未置但预览 ⇒ 有这条（签署即出现在预测里）", preview.Count, 1);
+
+            f[EconRules.LatchVat] = true;
+            var latched = EconRules.Compose(null, cfgOnly, reader, false);
+            SameInt("⑪-11 闩已置 ⇒ 入账 1 条", latched.Count, 1);
+            SameInt("⑪-12 入账增量 = +2", latched.Count > 0 ? latched[0].Delta : 0, 2);
+
+            
+            True("⑪-13 小企业成长 被排除（变量名）",
+                 EconRules.IsOneTimeExcluded(EconRules.SmallBusinessGrowth), "Situation_Economy_SmallBusiness_Growth");
+            True("⑪-14 大企业创造就业 被排除（变量名）",
+                 EconRules.IsOneTimeExcluded(EconRules.LargeBusinessJobs), "Situation_Economy_LargeBusiness_CreateJobs");
+            True("⑪-15 中文标签**不**参与判定（传「小企业成长」⇒ false）",
+                 !EconRules.IsOneTimeExcluded(EconRules.LabelSmallBiz), "不走标签");
+            True("⑪-16 无关增长词条不被排除",
+                 !EconRules.IsOneTimeExcluded("BaseGame.Situation_Economy_HighEmployment"), "HighEmployment");
+
+            
+            const string highEmp = "BaseGame.Situation_Economy_HighEmployment";
+            SameInt("⑪-17 被排除词条由假变真 ⇒ 一次性 0",
+                     OneTimeDelta(new[] { EconRules.SmallBusinessGrowth }), 0);
+            SameInt("⑪-18 未排除词条由假变真 ⇒ 一次性 +1",
+                     OneTimeDelta(new[] { highEmp }), 1);
+            SameInt("⑪-19 EdgeVars 为 null（旧调用点）⇒ 不排除，仍 +1",
+                     OneTimeDeltaWithNullVars(), 1);
+
+            
+            var rows = InGameDetailFormat.BuildRows(new List<InGameDetailFormat.Entry>
+            {
+                new InGameDetailFormat.Entry("免费处方药(每回合)", -1, InGameDetailFormat.KindPerTurn, "额外福利支出"),
+                new InGameDetailFormat.Entry("工人权利(每回合)",   -1, InGameDetailFormat.KindPerTurn, "额外福利支出"),
+                new InGameDetailFormat.Entry("公民流动法(每回合)", -2, InGameDetailFormat.KindPerTurn, "额外福利支出"),
+                new InGameDetailFormat.Entry("小企业成长(每回合)", +2, InGameDetailFormat.KindPerTurn, ""),
+                new InGameDetailFormat.Entry("大企业创造就业(每回合)", +2, InGameDetailFormat.KindPerTurn, "")
+            });
+            SameInt("⑪-20 福利组 3 条合并后行数 = 1 + 大小企业各一行 = 3", rows.Count, 3);
+            SameInt("⑪-21 福利组合计 = −1 −1 −2 = −4", rows[0].Delta, -4);
+            Same("⑪-22 福利组文案（组名即文案）", rows[0].Label, "额外福利支出");
+            Same("⑪-23 小企业成长**独立一行**（不与大企业合并）", rows[1].Label, "中小企业蓬勃发展");
+            Same("⑪-24 大企业创造就业**独立一行**", rows[2].Label, "大型企业创造就业");
+        }
+
         Console.WriteLine("");
         Console.WriteLine("═══ 结果：" + (fails == 0 ? (total + "/" + total + " 全部通过 ✓") : (fails + " 项失败 ✗（共 " + total + " 项）")) + " ═══");
         Environment.Exit(fails == 0 ? 0 : 1);
+    }
+
+    
+
+
+
+
+
+    static int OneTimeDelta(string[] edgeVar)
+    {
+        var st = new SettleInput();
+        st.Enabled = true; st.BaselineValid = true;
+        st.IndicatorTier = -1;
+        st.IndicatorLabels = new[] { "危险", "不稳定", "稳定", "增长", "极快增长" };
+        st.Tier = new[] { -1, -1, -1, -1 };
+        st.PrevTier = new[] { -1, -1, -1, -1 };
+        st.RegionLabels = new[] { "A", "B", "C", "D" };
+        st.TradeTier = -1; st.TourismTier = -1;
+        st.TradeLabels = new[] { "增加", "恢复", "减少" };
+        st.TourismLabels = new[] { "好", "中", "坏" };
+        int n = edgeVar.Length;
+        st.Edge = new bool[n]; st.PrevEdge = new bool[n];
+        st.EdgeIsTrade = new bool[n]; st.EdgeNames = new string[n]; st.EdgeVars = new string[n];
+        for (int i = 0; i < n; i++)
+        {
+            st.Edge[i] = true; st.PrevEdge[i] = false; st.EdgeIsTrade[i] = false;
+            st.EdgeNames[i] = "显示名" + i;      
+            st.EdgeVars[i] = edgeVar[i];
+        }
+        st.EdgeShort = false; st.EdgeLoaded = n;
+
+        var cfg = new SettleCfg();
+        cfg.Enabled = true;
+        cfg.GrowthOn = true; cfg.TradeDealsOn = true;
+        cfg.EffGrowthBonus = 1; cfg.EffTradeDealBonus = 1;
+        return SettleMath.Compute(st, cfg, new List<PerTurnRule>(), new StringBuilder(), new List<InGameDetailFormat.Entry>());
+    }
+
+    
+    static int OneTimeDeltaWithNullVars()
+    {
+        var st = new SettleInput();
+        st.Enabled = true; st.BaselineValid = true;
+        st.IndicatorTier = -1;
+        st.IndicatorLabels = new[] { "危险", "不稳定", "稳定", "增长", "极快增长" };
+        st.Tier = new[] { -1, -1, -1, -1 };
+        st.PrevTier = new[] { -1, -1, -1, -1 };
+        st.RegionLabels = new[] { "A", "B", "C", "D" };
+        st.TradeTier = -1; st.TourismTier = -1;
+        st.TradeLabels = new[] { "增加", "恢复", "减少" };
+        st.TourismLabels = new[] { "好", "中", "坏" };
+        st.Edge = new[] { true }; st.PrevEdge = new[] { false };
+        st.EdgeIsTrade = new[] { false }; st.EdgeNames = new[] { "小企业成长" };
+        st.EdgeVars = null;                       
+        st.EdgeShort = false; st.EdgeLoaded = 1;
+
+        var cfg = new SettleCfg();
+        cfg.Enabled = true;
+        cfg.GrowthOn = true; cfg.TradeDealsOn = true;
+        cfg.EffGrowthBonus = 1; cfg.EffTradeDealBonus = 1;
+        return SettleMath.Compute(st, cfg, new List<PerTurnRule>(), new StringBuilder(), new List<InGameDetailFormat.Entry>());
     }
 }

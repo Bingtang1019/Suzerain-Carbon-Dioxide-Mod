@@ -97,7 +97,20 @@ namespace Oikonomia
 
 
 
-        public const string RiziaPerTurnLabel = "未来";
+
+
+        public const string RiziaPerTurnLabelZh = "未来";
+        
+        public const string RiziaPerTurnLabelEn = "Per Turn:";
+
+        
+
+
+
+        public static string RiziaPerTurnLabel
+        {
+            get { return L10n.T(RiziaPerTurnLabelZh, RiziaPerTurnLabelEn); }
+        }
 
         
 
@@ -106,7 +119,17 @@ namespace Oikonomia
 
 
 
-        public const string RiziaThisTurnLabel = "当前";
+
+
+        public const string RiziaThisTurnLabelZh = "当前";
+        
+        public const string RiziaThisTurnLabelEn = "This Turn:";
+
+        
+        public static string RiziaThisTurnLabel
+        {
+            get { return L10n.T(RiziaThisTurnLabelZh, RiziaThisTurnLabelEn); }
+        }
 
         
 

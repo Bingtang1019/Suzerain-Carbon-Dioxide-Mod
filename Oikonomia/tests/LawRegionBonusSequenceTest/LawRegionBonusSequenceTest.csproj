@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>LawRegionBonusSequenceTest</AssemblyName>
+    <RootNamespace>LawRegionBonusSequenceTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OiSrc Condition="'$(OiSrc)' == ''">$(MSBuildProjectDirectory)\..\..\src\Oikonomia</OiSrc>
+    
+    <SharedSrc Condition="'$(SharedSrc)' == ''">$(MSBuildProjectDirectory)\..\..\..\shared</SharedSrc>
+    <Naive Condition="'$(Naive)' == ''">false</Naive>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="$(OiSrc)\LuaExpr.cs" Link="Production\LuaExpr.cs" />
+    <Compile Include="$(SharedSrc)\Tri.cs" Link="Shared\Tri.cs" />
+    <Compile Include="$(OiSrc)\LawRegionBonus.cs" Link="Production\LawRegionBonus.cs" Condition="'$(Naive)' != 'true'" />
+    
+    <Compile Include="Naive\LawRegionBonusNaive.cs" Link="BEFORE\LawRegionBonusNaive.cs" Condition="'$(Naive)' == 'true'" />
+  </ItemGroup>
+</Project>

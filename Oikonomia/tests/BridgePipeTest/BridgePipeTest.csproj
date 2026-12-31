@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>BridgePipeTest</AssemblyName>
+    <RootNamespace>BridgePipeTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Stubs.cs" />
+    
+    <Compile Include="$(BridgePipeSource)" Condition="'$(BridgePipeSource)' != ''" />
+    <Compile Include="..\..\src\Oikonomia\BridgePipe.cs" Condition="'$(BridgePipeSource)' == ''" />
+  </ItemGroup>
+
+</Project>

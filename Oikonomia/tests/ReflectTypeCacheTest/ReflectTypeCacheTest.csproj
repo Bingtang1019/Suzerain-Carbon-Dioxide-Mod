@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ReflectTypeCacheTest</AssemblyName>
+    <RootNamespace>ReflectTypeCacheTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Stubs.cs" />
+    
+    <Compile Include="..\..\..\shared\Reflect.cs" Link="Shared\Reflect.cs" />
+    
+    <Compile Include="..\..\..\shared\MemberWriteCore.cs" Link="Shared\MemberWriteCore.cs" />
+    
+    <Compile Include="$(PumpSource)" Condition="'$(PumpSource)' != ''" />
+    <Compile Include="..\..\src\Oikonomia\MainThreadPump.cs" Condition="'$(PumpSource)' == ''" />
+  </ItemGroup>
+
+</Project>

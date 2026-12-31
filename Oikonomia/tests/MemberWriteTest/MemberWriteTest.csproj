@@ -10,6 +10,6 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     
-    <Compile Include="..\..\src\Oikonomia\MemberWriteCore.cs" />
+    <Compile Include="..\..\..\shared\MemberWriteCore.cs" Link="Shared\MemberWriteCore.cs" />
   </ItemGroup>
 </Project>

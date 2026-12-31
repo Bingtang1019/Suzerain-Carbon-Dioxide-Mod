@@ -20,9 +20,13 @@
     
     <Compile Include="Program.Truncation.cs" />
     
+    <Compile Include="Program.HudStatPick.cs" />
+    
     <Compile Include="..\..\src\Oikonomia\InGameDetailFormat.cs" />
     
     <Compile Include="..\..\src\Oikonomia\InGameDetailFormat.Rizia.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" />
   </ItemGroup>
   <ItemGroup>
     

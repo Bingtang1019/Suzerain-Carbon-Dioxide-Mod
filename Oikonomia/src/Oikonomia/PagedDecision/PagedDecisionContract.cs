@@ -52,7 +52,7 @@ namespace Oikonomia.PagedDecision
         internal static readonly string[] PanelEntryKeys =
         {
             "Id", "Path", "IsWIP", "Notes", "NameInDatabase",
-            "AppBundleProperties", "PagedDecisionPanelProperties"
+            "StoryPacks", "PagedDecisionPanelProperties"
         };
 
         
@@ -74,7 +74,7 @@ namespace Oikonomia.PagedDecision
         internal static readonly string[] PageEntryKeys =
         {
             "Id", "Path", "IsWIP", "Notes", "NameInDatabase",
-            "AppBundleProperties", "CarouselChoicePageProperties"
+            "StoryPacks", "CarouselChoicePageProperties"
         };
 
         

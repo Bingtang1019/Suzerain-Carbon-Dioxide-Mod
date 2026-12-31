@@ -24,7 +24,6 @@ namespace Oikonomia
     {
         
         private static readonly HashSet<string> _cpSeen = new HashSet<string>(StringComparer.Ordinal);
-        private static int _cpHits;
 
         
         private static readonly string[] CompanyProbeTokens = new string[]
@@ -127,7 +126,6 @@ namespace Oikonomia
             catch { }
         }
 
-        
         
         
         
@@ -386,6 +384,15 @@ namespace Oikonomia
                     }
                     if (n2c > 0) _log.LogInfo("[OI][company-spy] DialogueLua.GetQuestField 读口：挂上 " + n2c + " 个");
                 }
+                else
+                {
+                    
+                    
+                    
+                    miss++;
+                    _log.LogWarning("[OI][company-spy] 未找到 DialogueLua 类型 ⇒ 三个读口（GetVariable / "
+                        + "GetVariableLuaValue / GetQuestField）均未挂 ✗（4.0.0 已删该类型 ⇒ 正常；不影响本体 ✓）");
+                }
 
                 
                 
@@ -452,7 +459,15 @@ namespace Oikonomia
                         catch (Exception e) { _log.LogWarning("[OI][company-spy] 挂 QuestCondition.IsTrue 失败：" + e.GetType().Name); }
                     }
                 }
-                else { miss++; _log.LogWarning("[OI][company-spy] 未找到 DialogueLua 类型 ⇒ 探针未挂 ✗（不影响本体 ✓）"); }
+                else
+                {
+                    
+                    
+                    
+                    
+                    miss++;
+                    _log.LogWarning("[OI][company-spy] 未找到 QuestCondition 类型 ⇒ QuestCondition.IsTrue 读口未挂 ✗（不影响本体 ✓）");
+                }
 
                 
                 if (luaT != null)
@@ -604,16 +619,10 @@ namespace Oikonomia
         
         
         
-        private static readonly string[] CompanyFlagNames = new string[]
-        {
-            "Journal_Turn02_ConstructionSSC",
-            "Journal_Turn02_ConstructionTaurus",
-            "Journal_Turn02_ConstructionUnderhall",
-            
-            "Turn02_InT_Corporation_SordishState",
-            "Turn02_InT_Corporation_TaurusHolding",
-            "Turn02_InT_Corporation_UnderhallConstruction",
-        };
+        
+        
+        
+        private static readonly string[] CompanyFlagNames = CompanyPerProjectPolicy.FlagNames;
 
         
         
@@ -774,64 +783,62 @@ namespace Oikonomia
         private static string CompanyShort(string flag)
         {
             
-            if (flag.IndexOf("Turn02_InT_Corporation_SordishState", StringComparison.Ordinal) >= 0) return "SSC";
-            if (flag.IndexOf("Turn02_InT_Corporation_TaurusHolding", StringComparison.Ordinal) >= 0) return "Taurus";
-            if (flag.IndexOf("Turn02_InT_Corporation_UnderhallConstruction", StringComparison.Ordinal) >= 0) return "Underhall";
-            if (flag == null) return "?";
-            if (flag.EndsWith("SSC", StringComparison.Ordinal)) return "SSC";
-            if (flag.EndsWith("Taurus", StringComparison.Ordinal)) return "Taurus";
-            if (flag.EndsWith("Underhall", StringComparison.Ordinal)) return "Underhall";
-            return "?";
+            
+            return CompanyPerProjectPolicy.Short(flag);
         }
 
         
+
+
+
         private static bool TryPerProjectAnswer(string cond, ref bool result)
         {
             _cpAaEntry++;
             try
             {
-                if (cond == null) return false;
-                if (!CompanyOn) { _cpAaNoSwitch++; return false; }
-                if (cond.IndexOf('!') >= 0) { _cpAaBang++; return false; }
+                bool on = CompanyOn;
                 
                 
-                if (cond.IndexOf("InT_Investment_", StringComparison.Ordinal) >= 0)
+                
+                if (cond != null && on && cond.IndexOf('!') < 0
+                    && cond.IndexOf("InT_Investment_", StringComparison.Ordinal) >= 0)
                 {
                     if (cond.IndexOf("== false", StringComparison.Ordinal) >= 0) _cpAqFalseForm++; else _cpAqTrueForm++;
                     NoteOnce("含项目条件原样", cond, "（★ 原样 ✓ 供定语义 ✓）");
                 }
-                if (cond.IndexOf("== false", StringComparison.Ordinal) >= 0) { _cpAaFalse++; return false; }
-                bool hw = cond.IndexOf("Investment_Highway", StringComparison.Ordinal) >= 0;
-                bool rw = cond.IndexOf("Investment_Railway", StringComparison.Ordinal) >= 0;
-                if (!hw && !rw) { _cpAaNoProj++; return false; }
-                if (hw && rw) { _cpAaTwoProj++; return false; }
-                string want = hw ? _cpCompanyH3 : _cpCompanyL1;
-                if (string.IsNullOrEmpty(want))
+
+                bool answer; string project, want, got;
+                switch (CompanyPerProjectPolicy.Decide(cond, on, _cpCompanyH3, _cpCompanyL1,
+                            out answer, out project, out want, out got))
                 {
-                    _cpAaNoWant++;
-                    
-                    string _h3 = _cpCompanyH3;
-                    string _l1 = _cpCompanyL1;
-                    string _t = DateTime.Now.ToString("HH:mm:ss.fff");
-                    NoteOnce("answer-t want空", cond, "（时刻=" + _t + " ｜ 归属 H3=" + (_h3 ?? "-") + " L1=" + (_l1 ?? "-") + "）");
-                    return false;
+                    case CompanyPerProjectVerdict.NullCond: return false;
+                    case CompanyPerProjectVerdict.SwitchOff: _cpAaNoSwitch++; return false;
+                    case CompanyPerProjectVerdict.Bang: _cpAaBang++; return false;
+                    case CompanyPerProjectVerdict.FalseForm: _cpAaFalse++; return false;
+                    case CompanyPerProjectVerdict.NoProject: _cpAaNoProj++; return false;
+                    case CompanyPerProjectVerdict.TwoProjects: _cpAaTwoProj++; return false;
+                    case CompanyPerProjectVerdict.NoAttribution:
+                        
+                        _cpAaNoWant++;
+                        string _h3 = _cpCompanyH3;
+                        string _l1 = _cpCompanyL1;
+                        string _t = DateTime.Now.ToString("HH:mm:ss.fff");
+                        NoteOnce("answer-t want空", cond, "（时刻=" + _t + " ｜ 归属 H3=" + (_h3 ?? "-") + " L1=" + (_l1 ?? "-") + "）");
+                        return false;
+                    case CompanyPerProjectVerdict.CompanyNotOne: _cpAaNoCompany++; return false;
+                    case CompanyPerProjectVerdict.Answered: break;
+                    default: return false;
                 }
-                string got = null; int n = 0;
-                for (int i = 0; i < CompanyFlagNames.Length; i++)
-                {
-                    if (cond.IndexOf(CompanyFlagNames[i], StringComparison.Ordinal) < 0) continue;
-                    n++; got = CompanyShort(CompanyFlagNames[i]);
-                }
-                if (n != 1) { _cpAaNoCompany++; return false; }
-                result = string.Equals(got, want, StringComparison.Ordinal);
+
+                result = answer;
                 
                 NoteOnce("answer-t 打印", cond,
                     "（时刻=" + DateTime.Now.ToString("HH:mm:ss.fff") + " ｜ 结果=" + (result ? "真 ✓" : "假 ✗") + " ✓）");
                 _cpAaPrinted++;
-                string key = (hw ? "H-3" : "L-1") + "|" + got + "|" + (result ? "T" : "F");
+                string key = project + "|" + got + "|" + (result ? "T" : "F");
                 if (_cpDecided.Count < 60 && _cpDecided.Add(key))
                     _log.LogInfo("[OI][company-answer] " + DateTime.Now.ToString("HH:mm:ss.fff")
-                        + " 按项目自答 ⇒ 项目=" + (hw ? "H-3 ✓" : "L-1 ✓")
+                        + " 按项目自答 ⇒ 项目=" + project + " ✓"
                         + " ｜ 条件要=" + got + " ｜ 该项目选的是=" + want
                         + " ⇒ 结果=" + (result ? "真 ✓" : "假 ✗") + " ｜ 条件=" + Short(cond));
                 return true;
@@ -1001,8 +1008,25 @@ namespace Oikonomia
                 
                 
                 
-                string[] h3 = { "News_Turn02_HP_H3_Taurus", "News_Turn02_HP_H3_SSC", "News_Turn02_ST_H3_Taurus", "News_Turn02_ST_H3_SSC", "Turn04_InT_HighwayIssue_Solved" };
-                string[] l1 = { "News_Turn02_HP_L1_Taurus", "News_Turn02_HP_L1_Underhall", "News_Turn02_ST_L1_Taurus", "Turn04_InT_RailwayIssue_Solved" };
+                
+                
+                
+                
+                
+                
+                
+                
+                string[] h3 = {
+                    "BaseGameSupport.News_Turn02_HP_H3_Taurus",
+                    "BaseGameSupport.News_Turn02_HP_H3_SSC",
+                    "BaseGameSupport.News_Turn02_ST_H3_Taurus",
+                    "BaseGameSupport.News_Turn02_ST_H3_SSC",
+                    "BaseGame.Turn04_InT_HighwayIssue_Solved" };
+                string[] l1 = {
+                    "BaseGameSupport.News_Turn02_HP_L1_Taurus",
+                    "BaseGameSupport.News_Turn02_HP_L1_Underhall",
+                    "BaseGameSupport.News_Turn02_ST_L1_Taurus",
+                    "BaseGame.Turn04_InT_RailwayIssue_Solved" };
                 bool h = false, l = false;
                 foreach (var n in h3) { if (CfgGuard.FlagBool(n)) { h = true; break; } }
                 foreach (var n in l1) { if (CfgGuard.FlagBool(n)) { l = true; break; } }
@@ -1094,11 +1118,28 @@ namespace Oikonomia
                 string hitCluster = null; int hitIndex = 0; string hitDestId = null;
                 try
                 {
-                    var en = responses as System.Collections.IEnumerable;
-                    if (en != null)
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    var items = EnumResponses(responses);
+                    if (items == null)
+                    {
+                        if (responses != null && _cpMenuSkipLogged < 3)
+                        {
+                            _cpMenuSkipLogged++;
+                            _log.LogWarning("[OI][company-node] ✘ responses **不可枚举**（既无 int 索引器+Count，也不是 "
+                                + "IEnumerable）⇒ 本屏「按 destination 判簇」（W2-菜单）跳过 —— ★ 这不是「没命中」，"
+                                + "是**仪器没在扫** ✗ ｜ 类型=" + (responses.GetType().FullName ?? responses.GetType().Name));
+                        }
+                    }
+                    else
                     {
                         int k = 0;
-                        foreach (var r in en)
+                        foreach (var r in items)
                         {
                             k++;
                             string destId = null;
@@ -1142,6 +1183,42 @@ namespace Oikonomia
             catch { }
         }
 
+        
+
+
+
+
+
+
+
+        private static System.Collections.Generic.List<object> EnumResponses(object responses)
+        {
+            var items = Il2CppListScan.Items(responses);
+            if (items != null) return items;
+            if (responses == null) return null;
+            try
+            {
+                var t = responses.GetType();
+                var gm = t.GetMethod("get_Count", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                                     null, Type.EmptyTypes, null);
+                if (gm == null) return null;
+                int n;
+                try { n = Convert.ToInt32(gm.Invoke(responses, null)); } catch { return null; }
+                if (n < 0) return null;
+                var idx = Il2CppListScan.IntIndexer(responses);
+                if (idx == null) return null;
+                var o = new System.Collections.Generic.List<object>(n);
+                for (int i = 0; i < n; i++)
+                {
+                    object v = null;
+                    try { v = idx.Invoke(responses, new object[] { i }); } catch { }
+                    o.Add(v);
+                }
+                return o;
+            }
+            catch { return null; }
+        }
+
         private static object FirstOf(System.Collections.IEnumerable en)
         {
             try { foreach (var x in en) return x; } catch { }
@@ -1149,6 +1226,10 @@ namespace Oikonomia
         }
 
         private static readonly HashSet<string> _cpMenuLogged = new HashSet<string>(StringComparer.Ordinal);
+        
+        private static int _cpMenuSkipLogged;
+        
+        private static int _dumpSkipLogged;
 
         private static void Post_DumpMenuArgs(object[] __args)
         {
@@ -1165,10 +1246,23 @@ namespace Oikonomia
             try
             {
                 if (!DumpOn || _dumpLines >= 400) return;
-                var en = responses as System.Collections.IEnumerable;
-                if (en == null) return;
+                
+                
+                
+                
+                var items = EnumResponses(responses);
+                if (items == null)
+                {
+                    if (responses != null && _dumpSkipLogged < 3)
+                    {
+                        _dumpSkipLogged++;
+                        _log.LogWarning("[OI][dump] ✘ responses **不可枚举**（既无 int 索引器+Count，也不是 IEnumerable）"
+                            + " ⇒ 本屏转储跳过 ｜ 类型=" + (responses.GetType().FullName ?? responses.GetType().Name));
+                    }
+                    return;
+                }
                 int i = 0;
-                foreach (var r in en)
+                foreach (var r in items)
                 {
                     if (_dumpLines >= 400) break;
                     i++;
@@ -1270,9 +1364,13 @@ namespace Oikonomia
         {
             "BaseGame.Turn01_InT_Investment_Highway",
             "BaseGame.Turn01_InT_Investment_Railway",
-            "Journal_Turn02_ConstructionSSC",
-            "Journal_Turn02_ConstructionTaurus",
-            "Journal_Turn02_ConstructionUnderhall",
+            
+            
+            
+            
+            "BaseGameSupport.Journal_Turn02_ConstructionSSC",
+            "BaseGameSupport.Journal_Turn02_ConstructionTaurus",
+            "BaseGameSupport.Journal_Turn02_ConstructionUnderhall",
             "BaseGame.Turn02_InT_Corporation_SordishState",
             "BaseGame.Turn02_InT_Corporation_TaurusHolding",
             "BaseGame.Turn02_InT_Corporation_UnderhallConstruction",

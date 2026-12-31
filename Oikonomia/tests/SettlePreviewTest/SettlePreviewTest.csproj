@@ -12,8 +12,12 @@
     <Compile Include="Program.cs" />
     
     <Compile Include="..\..\src\Oikonomia\SettleMath.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\EconRules.cs" />
     <Compile Include="..\..\src\Oikonomia\InGameDetailFormat.cs" />
     
     <Compile Include="..\..\src\Oikonomia\InGameDetailFormat.Rizia.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" />
   </ItemGroup>
 </Project>

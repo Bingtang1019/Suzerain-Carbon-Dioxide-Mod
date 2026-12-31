@@ -34,6 +34,11 @@ $SharedDeps = @('Suzerain.PatchBus.dll')
 
 $BusConsumers = @('HB.WarProbe.dll', 'HorrifyingBombardment.dll')
 $CfgName    = 'com.dell.suzerain.oikonomia.cfg'
+
+
+
+$ExpectedUnityLibsSha256 = '79FA3418F0B193AD0FF93315F98AD30ABEAD7800FACE9624626A360EF5311EC4'
+$ExpectedUnityLibsSize   = 3048499
 $scriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 function Info($m)  { Write-Host ("  " + $m) }
@@ -450,6 +455,33 @@ Info ("安装模式：" + $(if ($isBundle) { "整合包（含 BepInEx 前置 + �
 if (-not $isBundle -and -not (Test-Path (Join-Path $game 'BepInEx\core'))) {
     Fail "未检测到 BepInEx 6（缺少 BepInEx\core）。请先安装 BepInEx-Unity.IL2CPP 前置，或使用整合包版本。"
 }
+
+
+
+
+
+
+$skipPrereq = $false
+if ($isBundle) {
+    $pkgCore = Join-Path $scriptDir "BepInEx\core\BepInEx.Core.dll"
+    $dstCore = Join-Path $game    "BepInEx\core\BepInEx.Core.dll"
+    if ((Test-Path $pkgCore) -and (Test-Path $dstCore)) {
+        try {
+            $hp = (Get-FileHash $pkgCore -Algorithm SHA256).Hash
+            $hd = (Get-FileHash $dstCore -Algorithm SHA256).Hash
+            if ($hp -eq $hd) {
+                $skipPrereq = $true
+                Info "BepInEx 前置：已装与本包**同一构建**（core 哈希一致）⇒ **跳过前置铺设**，只装插件"
+            } else {
+                Info "BepInEx 前置：已装与本包**不同**（core 哈希不一致）⇒ **覆盖铺设**（已有 config 保留）"
+            }
+        } catch { Warn ("前置版本比对失败（将按覆盖处理）：" + $_.Exception.Message) }
+    } elseif (Test-Path $dstCore) {
+        Info "BepInEx 前置：本包不含 core ⇒ 复用已装"
+    } else {
+        Info "BepInEx 前置：未检测到已装 ⇒ 铺设"
+    }
+}
 Info "BepInEx 前置：就绪"
 
 $running = Get-Process -Name Suzerain -ErrorAction SilentlyContinue
@@ -461,8 +493,13 @@ if ($running) { Fail "检测到游戏正在运行（Suzerain.exe, PID=$($running
 if ($isBundle) {
     $copied = 0
     $skipFiles = @('install.ps1', 'install.bat', '先读我.txt', 'README.md', 'SHA256SUMS.txt', 'SHA256SUMS-bundle.txt')
+      
+      $prereqRootFiles = @('doorstop_config.ini', 'winhttp.dll', '.doorstop_version', 'changelog.txt')
+      $prereqTopDirs   = @('dotnet', 'unity-libs')   
     foreach ($item in (Get-ChildItem $scriptDir -Force)) {
         if ($skipFiles -contains $item.Name) { continue }
+          if ($skipPrereq -and ($prereqTopDirs -contains $item.Name)) { continue }
+              if ($skipPrereq -and ($prereqRootFiles -contains $item.Name)) { continue }
         if (-not $item.PSIsContainer) {
             try { Copy-Item $item.FullName (Join-Path $game $item.Name) -Force -ErrorAction Stop; $copied++ }
             catch { Warn ("前置文件 " + $item.Name + " 复制失败：" + $_.Exception.Message) }
@@ -477,6 +514,8 @@ if ($isBundle) {
         }
         foreach ($file in (Get-ChildItem $srcTree -Recurse -File -Force)) {
             $rel = $file.FullName.Substring($srcTree.Length).TrimStart('\')
+              
+              if ($skipPrereq -and $item.Name -eq 'BepInEx' -and ($rel -like 'core\*' -or $rel -like 'patchers\*')) { continue }
             if ($rel -like 'config\*' -and (Test-Path (Join-Path $dstTree $rel))) { continue }
             try { Copy-Item $file.FullName (Join-Path $dstTree $rel) -Force -ErrorAction Stop; $copied++ }
             catch { Warn ($item.Name + "\" + $rel + " 复制失败：" + $_.Exception.Message) }
@@ -484,6 +523,69 @@ if ($isBundle) {
     }
     Info ("前置已铺设：$copied 个文件（含 dotnet / BepInEx 全部目录；已有 config 保留）")
 }
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    $ulName = '6000.3.27.zip'
+    $ulRel  = Join-Path 'unity-libs' $ulName
+    $ulDst  = Join-Path (Join-Path $game 'BepInEx') $ulRel
+    $ulSrc  = Join-Path (Join-Path $scriptDir 'BepInEx') $ulRel
+    $ulNeed = $false
+
+    if (-not (Test-Path $ulDst)) {
+        $ulNeed = $true
+        Warn ("unity-libs 缺失：" + $ulName + " ⇒ BepInEx 会试图联网下载，装完可能仍然没有插件")
+    } else {
+        try {
+            $ulSha  = (Get-FileHash -Algorithm SHA256 -LiteralPath $ulDst).Hash.ToUpperInvariant()
+            $ulSize = (Get-Item -LiteralPath $ulDst).Length
+            if ($ulSha -ne $ExpectedUnityLibsSha256 -or $ulSize -ne $ExpectedUnityLibsSize) {
+                $ulNeed = $true
+                Warn ("unity-libs 损坏（存在但内容不对）：" + $ulName)
+                Warn ("  期望 SHA256 " + $ExpectedUnityLibsSha256 + "   实际 " + $ulSha)
+                Warn ("  期望大小   " + $ExpectedUnityLibsSize   + "   实际 " + $ulSize)
+            } else {
+                Info ("unity-libs 校验通过：" + $ulName)
+            }
+        } catch {
+            $ulNeed = $true
+            Warn ("unity-libs 读取失败：" + $_.Exception.Message)
+        }
+    }
+
+    if ($ulNeed) {
+        if (Test-Path $ulSrc) {
+            try {
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ulDst) | Out-Null
+                Copy-Item $ulSrc $ulDst -Force -ErrorAction Stop
+                $ulSha2 = (Get-FileHash -Algorithm SHA256 -LiteralPath $ulDst).Hash.ToUpperInvariant()
+                if ($ulSha2 -eq $ExpectedUnityLibsSha256) {
+                    Info ("已从包内修复 unity-libs：" + $ulName)
+                } else {
+                    Warn ("已覆盖 unity-libs，但校验仍不匹配 ⇒ 包内那份可能也坏了：" + $ulSha2)
+                }
+            } catch {
+                Fail ("unity-libs 修复失败（游戏可能正在运行）：" + $_.Exception.Message)
+            }
+        } else {
+            Warn ("包内没有 BepInEx\unity-libs\" + $ulName + " ⇒ 无法自动修复")
+            Warn "  请手动放入该文件，或让 BepInEx 联网下载；否则全部插件都不会加载。"
+        }
+    }
 
 New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
 

@@ -6,6 +6,8 @@ internal static class Program
 {
     private static int _fail;
     private static int _total;
+    
+    private static bool _preWq;
 
     private static void Check(bool ok, string name)
     {
@@ -15,42 +17,179 @@ internal static class Program
         Console.WriteLine("FAIL " + name);
     }
 
-    private static void Main()
+    private static void Main(string[] args)
     {
+        _preWq = args != null && Array.IndexOf(args, "--pre-wq") >= 0;
         
-        Check(PersonalWealthQuote.LevelOf(0) == WealthLevel.Broke, "P0 财富 0=Broke");
-        Check(PersonalWealthQuote.LevelOf(2) == WealthLevel.Broke, "P2 财富 2=Broke");
-        Check(PersonalWealthQuote.LevelOf(3) == WealthLevel.Tight, "P3 财富 3=Tight");
-        Check(PersonalWealthQuote.LevelOf(6) == WealthLevel.Tight, "P6 财富 6=Tight");
-        Check(PersonalWealthQuote.LevelOf(7) == WealthLevel.Comfortable, "P7 财富 7=Comfortable");
-        Check(PersonalWealthQuote.LevelOf(12) == WealthLevel.Comfortable, "P12 财富 12=Comfortable");
-        Check(PersonalWealthQuote.LevelOf(13) == WealthLevel.Rich, "P13 财富 13=Rich");
-        Check(PersonalWealthQuote.LevelOf(15) == WealthLevel.Rich, "P15 财富 15=Rich");
-        Check(PersonalWealthQuote.LevelOf(-5) == WealthLevel.Broke, "负财富也归 Broke");
-        Check(PersonalWealthQuote.TrendOf(-9) == WealthTrend.Draining, "T-9 Draining");
-        Check(PersonalWealthQuote.TrendOf(-2) == WealthTrend.Draining, "T-2 Draining");
-        Check(PersonalWealthQuote.TrendOf(-1) == WealthTrend.Slipping, "T-1 Slipping");
-        Check(PersonalWealthQuote.TrendOf(0) == WealthTrend.Flat, "T0 Flat");
-        Check(PersonalWealthQuote.TrendOf(1) == WealthTrend.Growing, "T1 Growing");
-        Check(PersonalWealthQuote.TrendOf(99) == WealthTrend.Growing, "T99 Growing");
+        
+        
+        
+        
         {
+            bool pre = _preWq;
+            
+            if (!pre)
+            {
+                Check(PersonalWealthQuote.LevelOf(0) == WealthLevel.Destitute, "W-X 财富 0=Destitute");
+                Check(PersonalWealthQuote.LevelOf(15) == WealthLevel.Destitute, "W-X 财富 15=Destitute（上界）");
+                Check(PersonalWealthQuote.LevelOf(16) == WealthLevel.Tight, "W-X 财富 16=Tight（下界）");
+                Check(PersonalWealthQuote.LevelOf(50) == WealthLevel.Tight, "W-X 财富 50=Tight（上界）");
+                Check(PersonalWealthQuote.LevelOf(51) == WealthLevel.Comfortable, "W-X 财富 51=Comfortable");
+                Check(PersonalWealthQuote.LevelOf(120) == WealthLevel.Comfortable, "W-X 财富 120=Comfortable（上界）");
+                Check(PersonalWealthQuote.LevelOf(121) == WealthLevel.Magnate, "W-X 财富 121=Magnate");
+                Check(PersonalWealthQuote.LevelOf(200) == WealthLevel.Magnate, "W-X 财富 200=Magnate（上界）");
+                Check(PersonalWealthQuote.LevelOf(-5) == WealthLevel.Destitute, "W-X 负财富也归 Destitute（夹紧）");
+                Check(PersonalWealthQuote.LevelOf(9999) == WealthLevel.Magnate, "W-X 越界 9999 仍 Magnate");
+                
+                Check(PersonalWealthQuote.LevelOf(15, 100) == WealthLevel.Destitute, "W-X cap100 15=Destitute");
+                Check(PersonalWealthQuote.LevelOf(16, 100) == WealthLevel.Tight, "W-X cap100 16=Tight");
+                Check(PersonalWealthQuote.LevelOf(25, 100) == WealthLevel.Tight, "W-X cap100 25=Tight");
+                Check(PersonalWealthQuote.LevelOf(26, 100) == WealthLevel.Comfortable, "W-X cap100 26=Comfortable");
+                Check(PersonalWealthQuote.LevelOf(60, 100) == WealthLevel.Comfortable, "W-X cap100 60=Comfortable");
+                Check(PersonalWealthQuote.LevelOf(61, 100) == WealthLevel.Magnate, "W-X cap100 61=Magnate");
+                Check(PersonalWealthQuote.LevelOf(100, 100) == WealthLevel.Magnate, "W-X cap100 100=Magnate");
+                
+                Check(PersonalWealthQuote.TrendOf(-40) == WealthTrend.Draining, "W-Y −40 Draining");
+                Check(PersonalWealthQuote.TrendOf(-10) == WealthTrend.Draining, "W-Y −10 Draining（边界）");
+                Check(PersonalWealthQuote.TrendOf(-9) == WealthTrend.Slipping, "W-Y −9 Slipping（边界）");
+                Check(PersonalWealthQuote.TrendOf(-1) == WealthTrend.Slipping, "W-Y −1 Slipping");
+                Check(PersonalWealthQuote.TrendOf(0) == WealthTrend.Steady, "W-Y 0 Steady");
+                Check(PersonalWealthQuote.TrendOf(8) == WealthTrend.Steady, "W-Y +8 Steady（边界）");
+                Check(PersonalWealthQuote.TrendOf(9) == WealthTrend.Surging, "W-Y +9 Surging（边界）");
+                Check(PersonalWealthQuote.TrendOf(40) == WealthTrend.Surging, "W-Y +40 Surging");
+                
+                Check(PersonalWealthQuote.LevelWithHysteresis(51, 200, WealthLevel.Tight) == WealthLevel.Tight, "W-H 升档 51 仍 Tight（缓冲）");
+                Check(PersonalWealthQuote.LevelWithHysteresis(52, 200, WealthLevel.Tight) == WealthLevel.Comfortable, "W-H 升档 52 才 Comfortable");
+                Check(PersonalWealthQuote.LevelWithHysteresis(50, 200, WealthLevel.Comfortable) == WealthLevel.Comfortable, "W-H 降档 50 仍 Comfortable（缓冲）");
+                Check(PersonalWealthQuote.LevelWithHysteresis(49, 200, WealthLevel.Comfortable) == WealthLevel.Tight, "W-H 降档 49 才 Tight");
+                Check(PersonalWealthQuote.LevelWithHysteresis(51, 200, null) == WealthLevel.Comfortable, "W-H 无记忆 ⇒ 直接按真实档");
+                Check(PersonalWealthQuote.TrendWithHysteresis(-10, WealthTrend.Slipping) == WealthTrend.Slipping, "W-H Y −10 仍 Slipping（缓冲）");
+                Check(PersonalWealthQuote.TrendWithHysteresis(-11, WealthTrend.Slipping) == WealthTrend.Draining, "W-H Y −11 才 Draining");
+                Check(PersonalWealthQuote.TrendWithHysteresis(9, WealthTrend.Steady) == WealthTrend.Steady, "W-H Y +9 仍 Steady（缓冲）");
+                Check(PersonalWealthQuote.TrendWithHysteresis(10, WealthTrend.Steady) == WealthTrend.Surging, "W-H Y +10 才 Surging");
+                Check(PersonalWealthQuote.TrendWithHysteresis(0, WealthTrend.Slipping) == WealthTrend.Slipping, "W-H Y 0 仍 Slipping（缓冲）");
+                Check(PersonalWealthQuote.TrendWithHysteresis(1, WealthTrend.Slipping) == WealthTrend.Steady, "W-H Y +1 才 Steady");
+            }
+            else
+            {
+                
+                
+                Check(PersonalWealthQuote.LevelOf(7) != PersonalWealthQuote.LevelOf(6), "W-X(pre) 旧阈值 6↔7 换档");
+                Check(PersonalWealthQuote.LevelOf(2) == PersonalWealthQuote.LevelOf(0), "W-X(pre) 旧阈值 0/2 同档");
+                Check(PersonalWealthQuote.TrendOf(-2) == WealthTrend.Draining, "W-Y(pre) −2 Draining（旧阈值）");
+                Check(PersonalWealthQuote.TrendOf(0) == WealthTrend.Steady, "W-Y(pre) 0 Steady（旧叫 Flat）");
+            }
+        }
+        {
+            
             var seen = new HashSet<int>();
-            bool allNonEmpty = true, allPlaceholder = true;
+            int filledCells = 0, emptyCells = 0, placeholderOk = 0;
+            bool allNonEmpty = true;
             foreach (WealthLevel lv in Enum.GetValues(typeof(WealthLevel)))
                 foreach (WealthTrend tr in Enum.GetValues(typeof(WealthTrend)))
                 {
                     seen.Add(PersonalWealthQuote.CellIndex(lv, tr));
                     string t = PersonalWealthQuote.TextFor(lv, tr);
                     if (string.IsNullOrEmpty(t)) allNonEmpty = false;
-                    if (t != PersonalWealthQuote.PlaceholderQuote) allPlaceholder = false;
+                    WealthQuote[] arr = PersonalWealthQuote.CellQuotes(lv, tr);
+                    if (arr == null || arr.Length == 0) { emptyCells++; if (t == PersonalWealthQuote.PlaceholderQuote) placeholderOk++; }
+                    else filledCells++;
                 }
-            Check(seen.Count == 16, "个人财富 16 格索引唯一");
-            Check(allNonEmpty, "16 格判词非空");
-            Check(allPlaceholder, "占位模式下 16 格全为占位文案");
-            Check(PersonalWealthQuote.PlaceholderQuote.Length > 40, "占位文案长度合理");
-            Check(PersonalWealthQuote.Render(4, 2).IndexOf("<size=18><i>", StringComparison.Ordinal) >= 0, "个人财富渲染带 TMP 外壳");
-            Check(PersonalWealthQuote.Render(4, 2).IndexOf(PersonalWealthQuote.PlaceholderQuote, StringComparison.Ordinal) > 0, "渲染内含判词");
-            Check(PersonalWealthQuote.Describe(4, 2).IndexOf("cell=", StringComparison.Ordinal) > 0, "Describe 带 cell 下标");
+            Check(seen.Count == 16, "W 16 格索引唯一");
+            Check(allNonEmpty, "W 16 格判词非空");
+            Check(filledCells == 16 && emptyCells == 0, "W 16 格全部已填（rev4：48 条，无空格）");
+            Check(placeholderOk == emptyCells, "W **空格回退占位**（格级兜底 · 占位文案）");
+            Check(WealthQuoteData.FilledCount == 48, "W FilledCount = 48（源文本 rev4 实际填的条数）");
+            Check(PersonalWealthQuote.PlaceholderQuote.Length > 40, "W 占位文案长度合理");
+            Check(WealthQuoteData.Cells != null && WealthQuoteData.Cells.Count == 16, "W 数据表 16 格");
+            int total = 0;
+            foreach (var kv in WealthQuoteData.Cells) total += kv.Value == null ? 0 : kv.Value.Length;
+            Check(total == 48 && WealthQuoteData.QuotesPerCell == 3, "W 数据表当前 48 条（16 格 × 3）· 每格 3 条");
+            
+            {
+                var first = new HashSet<string>();
+                bool rotOk = true;
+                for (int v = 0; v < 3; v++)
+                {
+                    string a = PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 0, v);
+                    string b = PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 0, v);
+                    if (a != b) rotOk = false;
+                    first.Add(a);
+                }
+                Check(rotOk && first.Count == 3, "W 轮播 3 条各不相同（Destitute_Draining）");
+                Check(PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 0, 0)
+                    == PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 3, 0),
+                    "W 轮播 (turn+variant)%3：turn 0 与 turn 3 同条（周期 3）");
+                Check(PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 0, 1)
+                    == PersonalWealthQuote.TextFor(WealthLevel.Destitute, WealthTrend.Draining, 1, 0),
+                    "W 轮播 (turn+variant)%3：turn 0 v1 = turn 1 v0");
+            }
+            
+            Check(!string.IsNullOrEmpty(PersonalWealthQuote.TextFor(WealthLevel.Magnate, WealthTrend.Surging, 7))
+                && PersonalWealthQuote.TextFor(WealthLevel.Magnate, WealthTrend.Surging, 7)
+                   == PersonalWealthQuote.TextFor(WealthLevel.Magnate, WealthTrend.Surging, 1),
+                "W 越界 variant（7）⇒ 模回 1 条不抛（rev4 起 16 格全填）");
+            Check(PersonalWealthQuote.Render(4, 2).IndexOf("<size=18><i>", StringComparison.Ordinal) >= 0, "W 渲染带 TMP 外壳");
+            Check(PersonalWealthQuote.Render(4, 2).IndexOf("rich", StringComparison.OrdinalIgnoreCase) < 0
+                && PersonalWealthQuote.Render(4, 2).Length > 20, "W 渲染有内容");
+            Check(PersonalWealthQuote.Describe(4, 2).IndexOf("cell=", StringComparison.Ordinal) > 0, "W Describe 带 cell 下标");
+            Check(PersonalWealthQuote.Render(-99, -999, 0, 0).Length >= 0, "W 越界输入（负财富/极值/0 cap）不抛");
+            Check(PersonalWealthQuote.LevelOf(0) == WealthLevel.Destitute && PersonalWealthQuote.LevelOf(200) == WealthLevel.Magnate,
+                "W 0 下溢与 200 钳位");
+            
+            var werr = PersonalWealthQuote.SelfCheck();
+            Check(werr.Count == 0, "W SelfCheck 0 条（档位↔源文本 axes 一致 · 16 格 · 条数 · 已填数）"
+                + (werr.Count > 0 ? "：" + string.Join("；", werr) : ""));
+        }
+        {
+            
+            Check(QuoteAnimation.Name(QuoteEffect.LedgerReveal) == "LedgerReveal"
+                && QuoteAnimation.Name(QuoteEffect.VaultLock) == "VaultLock"
+                && QuoteAnimation.Name(QuoteEffect.TickerSlip) == "TickerSlip"
+                && QuoteAnimation.Name(QuoteEffect.AuditPulse) == "AuditPulse", "W-EF 4 个预设名");
+            Check(QuoteAnimation.FrameCount(QuoteEffect.LedgerReveal) == 24
+                && QuoteAnimation.FrameCount(QuoteEffect.VaultLock) == 30
+                && QuoteAnimation.FrameCount(QuoteEffect.TickerSlip) == 10
+                && QuoteAnimation.FrameCount(QuoteEffect.AuditPulse) == 48, "W-EF 4 个预设帧数（轻量）");
+            Check(QuoteAnimation.IsWealthEffect(QuoteEffect.LedgerReveal) && QuoteAnimation.IsWealthEffect(QuoteEffect.AuditPulse)
+                && !QuoteAnimation.IsWealthEffect(QuoteEffect.Typewriter), "W-EF IsWealthEffect 只认财富 4 个");
+            
+            bool mapOk = true;
+            for (int x = 0; x < 4; x++)
+            {
+                if (QuoteAnimation.ForWealthCell(x, 0) != QuoteEffect.AuditPulse) mapOk = false;
+                if (QuoteAnimation.ForWealthCell(x, 1) != QuoteEffect.TickerSlip) mapOk = false;
+                if (QuoteAnimation.ForWealthCell(x, 3) != QuoteEffect.TickerSlip) mapOk = false;
+                QuoteEffect steady = QuoteAnimation.ForWealthCell(x, 2);
+                if (x == 3 ? steady != QuoteEffect.VaultLock : steady != QuoteEffect.LedgerReveal) mapOk = false;
+            }
+            Check(mapOk, "W-EF 4×4 映射（Draining→AuditPulse · Slipping/Surging→TickerSlip · Magnate+Steady→VaultLock · 其余→LedgerReveal）");
+            Check(QuoteAnimation.ForWealthCell(4, 4) == QuoteAnimation.ForWealthCell(0, 0)
+                && QuoteAnimation.ForWealthCell(-1, -1) == QuoteAnimation.ForWealthCell(3, 3), "W-EF 越界输入模 4（不抛）");
+            Check(PersonalWealthQuote.EffectFor(WealthLevel.Magnate, WealthTrend.Steady) == QuoteEffect.VaultLock, "W-EF EffectFor 接线");
+            
+            bool frameOk = true;
+            QuoteEffect[] we = { QuoteEffect.LedgerReveal, QuoteEffect.VaultLock, QuoteEffect.TickerSlip, QuoteEffect.AuditPulse };
+            foreach (QuoteEffect e in we)
+            {
+                int n = QuoteAnimation.FrameCount(e);
+                for (int f = 0; f <= n + 2; f += Math.Max(1, n / 4))
+                {
+                    string fr = QuoteAnimation.Frame("测试引文，第二句。第三句", e, f, n);
+                    if (string.IsNullOrEmpty(fr)) frameOk = false;
+                }
+            }
+            Check(frameOk, "W-EF 4 个预设的 Frame 非空（含越界帧）");
+            
+            Check(QuoteRotationCore.BucketPrefix(QuoteStatKind.Wealth) == "wealth:"
+                && QuoteRotationCore.BucketPrefix(QuoteStatKind.Budget) == "budget:"
+                && QuoteRotationCore.BucketPrefix(QuoteStatKind.Unknown) == "", "W-BK 归属分桶前缀");
+            Check(QuoteRotationCore.AnimKey("LedgerReveal", QuoteStatKind.Wealth, "同一句")
+                    .StartsWith("wealth:", StringComparison.Ordinal)
+                && QuoteRotationCore.AnimKey("Typewriter", QuoteStatKind.Budget, "同一句")
+                    .StartsWith("budget:", StringComparison.Ordinal), "W-BK 动画键带桶前缀");
+            Check(QuoteRotationCore.AnimKey("LedgerReveal", QuoteStatKind.Wealth, "同一句")
+                != QuoteRotationCore.AnimKey("LedgerReveal", QuoteStatKind.Budget, "同一句"), "W-BK 同效果同句的财富/预算键不同");
         }
 
         Check(BudgetQuoteMatrix.CellCount == 16, "16 个格子");
@@ -281,7 +420,7 @@ internal static class Program
             Check(PersonalWealthQuote.ValueLine(15, 0, 15) == "个人财富 15（0–15）", "财富行：上界 15");
             Check(PersonalWealthQuote.ValueLine(-3, 0, 15) == "个人财富 0（0–15）", "财富行：低于下界要夹紧");
             Check(PersonalWealthQuote.ValueLine(99, 0, 15) == "个人财富 15（0–15）", "财富行：高于上界要夹紧");
-            Check(PersonalWealthQuote.ValueLine(5, 10, 10) == "个人财富 5（0–15）", "财富行：区间非法时回退 0–15");
+            Check(PersonalWealthQuote.ValueLine(5, 10, 10) == "个人财富 5（0–200）", "财富行：区间非法时回退 0–200（2.18.0-CTP.2 · MaxCap=200）");
             Check(PersonalWealthQuote.ValueLine(5, 0, 15).StartsWith("个人财富 ", StringComparison.Ordinal), "财富行：以「个人财富 」开头");
             Check(PersonalWealthQuote.ValueLine(5, 0, 15).IndexOf("–", StringComparison.Ordinal) > 0, "财富行：区间用 en dash");
         }
@@ -322,6 +461,61 @@ internal static class Program
         Check(QuoteAnimation.BodyTotalFrames + QuoteAnimation.SignalTransitionFrames == 180,
             "正文 150 + 过渡 30 = 180 帧一循环");
         Check(QuoteAnimation.FrameCount(QuoteEffect.Crt) > QuoteAnimation.BodyStepCount, "Crt 帧数够 15 步");
+
+        
+        
+        
+        
+        
+        
+        {
+            QuoteEffect[] stepped = { QuoteEffect.Subtle, QuoteEffect.Electric, QuoteEffect.TickerSlip,
+                                      QuoteEffect.LedgerReveal, QuoteEffect.VaultLock, QuoteEffect.AuditPulse };
+            bool reachesClosing = true, monotonic = true, inRange = true;
+            foreach (QuoteEffect e in stepped)
+            {
+                int total = QuoteAnimation.FrameCount(e);
+                if (QuoteAnimation.FrameForStep(e, QuoteAnimation.BodyStepCount, total) != total)
+                {
+                    reachesClosing = false;
+                    Console.WriteLine("     (未到收尾帧) " + QuoteAnimation.Name(e) + " step15 => "
+                        + QuoteAnimation.FrameForStep(e, QuoteAnimation.BodyStepCount, total) + "/" + total);
+                }
+                int prev = 0;
+                for (int s = 1; s <= QuoteAnimation.BodyStepCount; s++)
+                {
+                    int f = QuoteAnimation.FrameForStep(e, s, total);
+                    if (f < prev) monotonic = false;
+                    if (f > total || f < 0) inRange = false;
+                    prev = f;
+                }
+            }
+            Check(reachesClosing, "⑤Q4-a 15 步内每个动效都能到 total（收尾帧可达）");
+            Check(monotonic, "⑤Q4-b 步号 → 帧号 单调不减");
+            Check(inRange, "⑤Q4-c 帧号恒在 [0, total] 内");
+            Check(QuoteAnimation.BodyStepCount >= QuoteAnimation.FrameCount(QuoteEffect.TickerSlip),
+                "⑤Q4-d TickerSlip 在 15 步窗内走完（total=10）");
+            Check(QuoteAnimation.FrameForStep(QuoteEffect.TickerSlip, 10, 10) == 10
+                && QuoteAnimation.IsClosingStep(QuoteEffect.TickerSlip, 10, 10)
+                && !QuoteAnimation.IsClosingStep(QuoteEffect.TickerSlip, 9, 10),
+                "⑤Q4-e TickerSlip 第 10 步 = 收尾帧（第 9 步不是）");
+            Check(QuoteAnimation.IsClosingStep(QuoteEffect.VaultLock, QuoteAnimation.BodyStepCount, 30)
+                && QuoteAnimation.IsClosingStep(QuoteEffect.AuditPulse, QuoteAnimation.BodyStepCount, 48)
+                && QuoteAnimation.IsClosingStep(QuoteEffect.LedgerReveal, QuoteAnimation.BodyStepCount, 24),
+                "⑤Q4-f VaultLock/AuditPulse/LedgerReveal 第 15 步都落在收尾帧");
+            
+            Check(QuoteAnimation.FrameForStep(QuoteEffect.Crt, 15, 64) == 15
+                && !QuoteAnimation.IsClosingStep(QuoteEffect.Crt, 15, 64),
+                "⑤Q4-g Crt 例外：第 15 步仍只走 15/64（不参与铺满）");
+            
+            string probeText = "测试引文，第二句。";
+            string atTotal = QuoteAnimation.Frame(probeText, QuoteEffect.TickerSlip, 10, 10);
+            string stableText = QuoteAnimation.Stable(probeText);
+            Check(atTotal == stableText, "⑤Q4-h Frame(total,total) 就是 Stable（收尾帧文本）");
+            string at9 = QuoteAnimation.Frame(probeText, QuoteEffect.TickerSlip, 9, 10);
+            Check(at9 != stableText && at9.IndexOf("<alpha=#", StringComparison.Ordinal) >= 0,
+                "⑤Q4-i 第 9 步仍是带 alpha 的中间帧（收尾帧不是重复的同一帧）");
+        }
 
         
         string crtLong = new string('经', 40);
@@ -527,7 +721,17 @@ internal static class Program
         }
         {
             string instr = OligarchScandal.BuildInstruction();
-            Check(instr.Contains("LeakedScandals_Severity") && instr.Contains("Country_PublicOpinion") && instr.Contains("-2"), "S6 指令含两条写入");
+            
+            
+            
+            
+            
+            
+            
+            Check(instr.Contains("LeakedScandals_Severity")
+                  && instr.Contains("BaseGame.Public_Opinion")
+                  && !instr.Contains("Country_PublicOpinion")
+                  && instr.Contains("-2"), "S6 指令含两条写入（真名 Public_Opinion，且不得出现 Country_ 前缀）");
         }
         
         {
@@ -615,7 +819,10 @@ internal static class Program
         {
             var c = new PersonalWealthLedger.Context { TuskOut = true, KorontiOut = true, AvenOut = true };
             var r = PersonalWealthLedger.Compute(c, false);
-            Check(r.Total == 3 && r.DetailText() == "+3 洛森伯格已于锁链之下......", "X4 三人全出局 → R15 +3");
+            
+            
+            Check(r.Total == 25 && r.DetailText() == "+25 洛森伯格已于锁链之下......",
+                  "X4 三人全出局 → R15 +25（2026-12-15 由 +3 上调）");
         }
         {
             var c = new PersonalWealthLedger.Context { TuskOut = true, KorontiOut = true };

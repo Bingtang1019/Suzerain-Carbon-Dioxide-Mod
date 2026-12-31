@@ -1422,6 +1422,9 @@ partial class Program
         
         TruncationSuite();
 
+        
+        HudStatPickSuite();
+
         Console.WriteLine("");
         Console.WriteLine("═══ 结果：" + (fails == 0 ? (total + "/" + total + " 全部通过 ✓") : (fails + " 项失败 ✗（共 " + total + " 项）")) + " ═══");
         Environment.Exit(fails == 0 ? 0 : 1);

@@ -47,9 +47,15 @@ function findMod(rel) {
   return null;
 }
 
+
+
+
 function findGui(name) {
-  const p = path.join(root, 'src', name);
-  return fs.existsSync(p) ? p : null;
+  const inSrc = path.join(root, 'src', name);
+  if (fs.existsSync(inSrc)) return inSrc;
+  const sharedName = name.replace(/^SuzerainGUI\./, '');   
+  const inShared = path.join(root, '..', '..', 'shared', 'ModBridge', sharedName);
+  return fs.existsSync(inShared) ? inShared : null;
 }
 
 const MODS = [

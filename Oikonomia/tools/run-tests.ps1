@@ -28,6 +28,19 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 param(
     [switch]$Quiet
 )
@@ -115,6 +128,7 @@ if (Test-Path -PathType Leaf $mapProbe) {
 $dotnet = $env:SUZERAIN_DOTNET
 if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 $env:DOTNET_ROOT = Split-Path $dotnet -Parent
+if ($env:DOTNET_ROOT -eq '.') { $env:DOTNET_ROOT = Join-Path $env:USERPROFILE '.dotnet' }
 
 function Step($m) { if (-not $Quiet) { Write-Host ("== " + $m) } }
 function Info($m) { if (-not $Quiet) { Write-Host ("  " + $m) } }
@@ -134,7 +148,7 @@ if ($LASTEXITCODE -ne 0) {
 
 
 $suites = @(
-    @{ Name = 'DecreeLimitTest';    Desc = '总统令动态上限纯计算核心' },
+    @{ Name = 'DecreeLimitTest';    Desc = '总统令动态上限纯计算核心 + 自建总统令独立名额（2.17.63）' },
     @{ Name = 'EdgeSnapshotCompat'; Desc = '一次性边沿快照兼容分支' },
     @{ Name = 'InGameDetailFormatTest'; Desc = '游戏内预算加减明细格式化内核' },
     @{ Name = 'SettlePreviewTest';     Desc = '「下一回合预算变化」只读预演内核' },
@@ -144,7 +158,29 @@ $suites = @(
     @{ Name = 'T3CompanyPriorityTest'; Desc = 'T3 Gus/Tusk 差分优先级与场景白名单' },
     @{ Name = 'BudgetQuoteTest';      Desc = '2.11 预算引文 4×4 比例轴/选条/排版' },
     @{ Name = 'BridgeOutcomeTest';    Desc = '桥接 outcome 渲染兜底（applied/read_failed/未知/null）' },
-    @{ Name = 'DialogueInjectTest';   Desc = '对话注入层：五条硬性规则/四库解析/双向链接/回读断言 ＋ T1 判屏核 ＋ C2 多选核' }
+    @{ Name = 'DialogueInjectTest';   Desc = 'C2SelectCore：前缀/作用域/夹紧/选择四态/确认文案/取消规则（2.17.60 起）' },
+    @{ Name = 'ProbeCriteriaTest';    Desc = '诊断判据纯函数：武装四态(是/否/已完成/读不到)/名单可用性/噪音抑制/公告打印时机' },
+    @{ Name = 'ItemsMergeTest';         Desc = '载荷合并纯核：items 追加/原文逐字保留/双层方括号拒绝' },
+    @{ Name = 'QuoteRotationTest';      Desc = '引文轮转纯核：周期序号/该不该换/该不该重启/跨 stat 归属' },
+    @{ Name = 'VeinsInjectWiringTest';  Desc = '注入接线：Postfix GetJson 的合并/幂等/回读/marker 取法' },
+    @{ Name = 'DecisionDataPayloadTest';  Desc = '决策/条件指令/政策三根的载荷形态：元素数组被接受 / 空载荷 / marker 正负对照' },
+    @{ Name = 'LuaExprTest';         Desc = '简单比较表达式的离线解析与比较（X>=6 / X==true / X!=false / 非法式拒绝 / 三态渲染）' },
+    @{ Name = 'T1Both4Test';         Desc = 'T1 双选 · 4.0.0 运行时序列装置（同一组断言：--mode ui/head 红、--mode engine 绿）' },
+    @{ Name = 'OurBillsTest';        Desc = '运行期注入法案 · 载荷内核（BillData 10 键形状/转义往返/使能判据真值表/现役表对照）' },
+    @{ Name = 'VoteSliceTest';       Desc = '议会派系加权投票 · 最小切片（10 张卡 = 6 代表 + 4 法官 / 默认副标题 / 按法令生成的条件 / costText 一行已删 / 探针 / 法院裁定常量；带 legacy 参数 = 2.17.12 红臂）' },
+    @{ Name = 'VotePanelTest';       Desc = '独立表决面板 · 决策面（镜像列 4 法官卡 / 镜像锚点照 agent-15 §3.2 / 合计行三态 / costText 幂等拼接 / 贿赂三档 / OI_CourtYes 名闸；★2.17.64 紧凑简报卡+档案行 BA 段，带 --pre-compact = 2.17.63 红臂；带 legacy 参数 = 2.17.13 红臂）' },
+    @{ Name = 'VoteCourtTest';       Desc = '最高法院计票（4 仓态度 → 合宪票）：两张基础值表 + 票数换算表 + 人类四条 sanity（7/2/4/1）+ 贿赂封顶 {2,0,1,1} + 序列级（T1→紧急开→关→贿赂2→未知→写失败）+ 门禁联动；带 before 参数 = 2.17.41 无计票器红臂' },
+    @{ Name = 'LoaderCompatTest';    Desc = 'PatchBus.LoaderCompat：KitLoader×BepInEx 共存探测（mode 解析 / sha 白名单 / 墙 A 字节 / 9 状态机 / Report 不写盘 / 不认的拒打 / 白名单命中真打+备份+幂等 / [bus][compat] 日志行）' },
+    @{ Name = 'VoteArtCacheTest';    Desc = '★ 2026-12-20：表决面板贴图缓存 · 换场景自愈（缓存命中但 Unity 对象已销毁 ⇒ 丢弃重建 / 环境变了 ⇒ 整表作废 + 放行 _missing / DontDestroyOnLoad 接线闸；带 before 参数 = 2.17.52 红臂）' },
+    @{ Name = 'C2ConfirmChargeSequenceTest'; Desc = '★ 2026-12-25：C2 多选「点击序列 → 确认以上」序列级装置（已选 vs 代价账本 / 否决型互斥 / 回滚 + 只清旗标 / CanConfirm 对账闸；带 before 参数 = 2.17.58 判定核红臂）' },
+    @{ Name = 'RegionEDTest';       Desc = '★ 2026-12-27：伦姆兰/多姆 ED（联动功能）—— 16 变量名/6 条状态文案/7 条条件指令与 AGARD 底稿逐字对账 · 联动闸门（Enabled∧AGARD在场）与让位闸门的顺序 · 序列级：真 4.0.0 表 530→536 / 491→500；带 -p:Baseline=true / -p:NaiveGate=true 红臂' }
+    @{ Name = 'TaxBillsMoveTest'; Desc = '★ 2026-12-25：税收法案搬进总统令（OnDecreeEnact 与游戏中文表 SignVariables 逐字节 diff / 标题·描述对账 / 「签了 Our08 → 原版 Turn08_Bill_TobaccoTax 不再弹」序列级判据；带 before 参数 = 2.17.61 红臂）' }
+    
+    @{ Name = 'L10nTest'; Desc = '★ 2026-12-31 去掉 auto：默认 zh · cfg 显式 zh/en（大小写/空白）· auto/空/乱写⇒zh（source=fallback）· 不再读游戏 CurrentLanguage（Resolve 无读口参数 · 无 PickAutoLanguage · 无 L10nGame 类型）· T(zh,en) 空英文回退 · 诊断行逐字 · Probe 快照 · 热切换'  },
+    @{ Name = 'CompanyPerProjectTest'; Desc = '★ 2026-12-31 · bug⑤「按项目回答公司旗」的纯判定核（CompanyPerProjectPolicy：接管/放行七支 + 答案；带 -p:Before=true 红臂 = 默认值改回 false）' }
+    @{ Name = 'CompanyFix400Test'; Desc = '★ 2026-12-31 · bug⑤ 在 4.0.0 的读口 + 归属（CompanyFix400Core：双线闸 / 节点→簇 / 公司旗上升沿；带 -p:Before=true 红臂 = 读口没挂）' }
+    
+    @{ Name = 'VoteL10nTest'; Desc = '★ 2026-12-31 W4：表决面板英文化（zh 逐条 == 原中文字面量 · en 逐条 == 英文 · 全字符在原版 Lora SDF 覆盖集 · 9 档名两两不等 · 11 格名形状 · 33 条主文案 ≤6 全角宽 · 封条字估宽 ≤ 牌宽 · 20 个 Vote* SelfCheck 两语 0 条 · zh→en→zh 往返）' }
 )
 
 $results = @()

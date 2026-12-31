@@ -43,13 +43,21 @@ namespace Oikonomia
         private const string R9Tusk = "BaseGame.Turn07_GrantedShares_WalterTusk";
         private const string R9Marcel = "BaseGame.Turn07_GrantedShares_MarcelKoronti";
         private const string R9Split = "BaseGame.Turn07_GrantedShares_WalterAndMarcelEqually";
-        private const string R10Key = "BaseGame.Order_CorruptionTackled";
+        
+        
+        
+        
+        private const string R10Key = "BaseGame.Situation_Order_CorruptionTackled";
         
         private const string R11Key = "BaseGameSupport.Journal_Turn05_GusInvestment_Winery";
         private const string R12Key = "BaseGame.Turn05_P_FCAnrica";
         private const string R12Cup = "BaseGameIsolated.FCAnrica_Wins";
         private const string R13Key = "BaseGame.Turn05_P_Underhall";
         private const string R13Second = "BaseGame.Decision_Turn06_2ndCompanyChoice_Underhall";
+        
+
+
+        private const string R16Key = "BaseGame.OI_Dec_AntitrustSigned";
         
         private const string Mega1Highway = "BaseGame.Turn01_InT_Investment_Highway";
         private const string Mega1Railway = "BaseGame.Turn01_InT_Investment_Railway";
@@ -62,9 +70,28 @@ namespace Oikonomia
         private const string VarWealth = "BaseGame.PersonalWealth";
 
         private static int _lastLoggedTurn = int.MinValue;
-        
-        private static bool _openingApplied;
         private static int _appliedTurn = int.MinValue;
+
+        
+
+
+
+
+
+
+
+
+
+
+
+        internal const string VarAppliedTurn = "BaseGame.OI_WealthAppliedTurn";
+
+        
+
+        internal static void OnGameLoaded()
+        {
+            try { ArticyVars.DeclareBool(VarAppliedTurn); } catch { }
+        }
         private static bool _turnSkippedLogged;
 
         
@@ -158,7 +185,15 @@ namespace Oikonomia
                 }
                 return;
             }
-            if (_appliedTurn == turn) return;
+            
+            
+            int appliedOnDisk = int.MinValue;
+            
+            
+            
+            try { appliedOnDisk = readInt(VarAppliedTurn, -5, 60); } catch { }
+            if (appliedOnDisk == turn) return;          
+            if (_appliedTurn == turn) return;           
             try
             {
                 
@@ -178,6 +213,7 @@ namespace Oikonomia
                 bool ok = runInstruction(instr);
                 int after = readInt(VarWealth, -40, 200);
                 _appliedTurn = turn;
+                try { runInstruction(VarAppliedTurn + " = " + turn + ";"); } catch { }
                 log.LogInfo("[OI][wealth] 写入 turn=" + turn + " 档位=" + b
                     + " 增量=" + result.Total + " 前=" + (before == int.MinValue ? "未读到" : before.ToString())
                     + " 后=" + (after == int.MinValue ? "未读到" : after.ToString())
@@ -210,6 +246,8 @@ namespace Oikonomia
                     : SafeIsTrue(isTrue, R9Tusk) ? PersonalWealthLedger.ShareTusk
                     : PersonalWealthLedger.ShareNone;
                 ctx.CorruptionUntackled = !SafeIsTrue(isTrue, R10Key);
+                
+                ctx.AntitrustEnacted = SafeIsTrue(isTrue, R16Key);
                 ctx.WineryInvested = SafeIsTrue(isTrue, R11Key);
                 ctx.AnricaInvested = SafeIsTrue(isTrue, R12Key);
                 ctx.AnricaWonCup = SafeIsTrue(isTrue, R12Cup);

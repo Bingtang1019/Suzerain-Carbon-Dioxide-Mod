@@ -97,24 +97,64 @@ namespace Oikonomia
                     return;
                 }
 
-                if (buf[0] != (byte)'{') return;
-
                 
                 server.WriteByte(0x06);
                 server.Flush();
 
-                var sb = new StringBuilder();
-                sb.Append(Encoding.UTF8.GetString(buf, 0, n));
+                
+                
+                
+                
+                var all = new MemoryStream();
+                all.Write(buf, 0, n);
                 int m;
-                while ((m = ReadWithTimeout(server, buf, RequestTimeoutMs)) > 0)
-                    sb.Append(Encoding.UTF8.GetString(buf, 0, m));
+                while ((m = ReadWithTimeout(server, buf, RequestTimeoutMs)) > 0) all.Write(buf, 0, m);
+                byte[] body2 = all.ToArray();
 
-                Bridge.ApplyOverrideJson(sb.ToString());
+                string json2 = StripBom(Encoding.UTF8.GetString(body2, 0, body2.Length));
+
+                string why;
+                if (!LooksLikeJsonObject(json2, out why))
+                {
+                    
+                    
+                    
+                    _log?.LogWarning("[OI][pipe] 收到的推送不是 JSON 对象（" + why + "，字节=" + body2.Length
+                        + "）⇒ **未应用**（已回 ACK 0x06；override 状态见 [OI][bridge]）");
+                    return;
+                }
+
+                
+                Bridge.ApplyOverrideJson(json2, Bridge.SourcePipe);
             }
             catch (Exception e)
             {
                 try { _log?.LogWarning("[OI][pipe] 处理失败（已忽略）：" + e.Message); } catch { }
             }
+        }
+
+        
+        internal static string StripBom(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            int i = 0;
+            while (i < s.Length && (s[i] == '\uFEFF' || s[i] == '\u200B')) i++;
+            return i == 0 ? s : s.Substring(i);
+        }
+
+        
+
+
+
+        internal static bool LooksLikeJsonObject(string text, out string why)
+        {
+            why = null;
+            if (string.IsNullOrEmpty(text)) { why = "空正文"; return false; }
+            int i = 0;
+            while (i < text.Length && (text[i] == '\uFEFF' || char.IsWhiteSpace(text[i]))) i++;
+            if (i >= text.Length) { why = "只有空白 / BOM"; return false; }
+            if (text[i] != '{') { why = "首个非空字符是 '" + text[i] + "'（不是 '{'）"; return false; }
+            return true;
         }
 
         private static int ReadWithTimeout(Stream s, byte[] buf, int timeoutMs)

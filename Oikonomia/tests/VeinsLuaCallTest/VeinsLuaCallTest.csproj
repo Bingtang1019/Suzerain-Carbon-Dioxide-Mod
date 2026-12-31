@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VeinsLuaCallTest</AssemblyName>
+    <RootNamespace>VeinsLuaCallTest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CA1416;NETSDK1138;CS8321</NoWarn>
+    <OiSrc Condition="'$(OiSrc)' == ''">$(MSBuildProjectDirectory)\..\..\src\Oikonomia</OiSrc>
+    <SharedSrc Condition="'$(SharedSrc)' == ''">$(MSBuildProjectDirectory)\..\..\..\shared</SharedSrc>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="FakeEngine.cs" />
+    
+    <Compile Include="$(OiSrc)\AgricultureMode.cs" Link="Production\AgricultureMode.cs" />
+    <Compile Include="$(OiSrc)\LuaExpr.cs" Link="Production\LuaExpr.cs" />
+    <Compile Include="$(OiSrc)\L10n.cs" Link="Production\L10n.cs" />
+    <Compile Include="$(SharedSrc)\ArticyVars.cs" Link="Shared\ArticyVars.cs" />
+    <Compile Include="$(SharedSrc)\ArticyVarNames.cs" Link="Shared\ArticyVarNames.cs" />
+    <Compile Include="$(SharedSrc)\Reflect.cs" Link="Shared\Reflect.cs" />
+    <Compile Include="$(SharedSrc)\Tri.cs" Link="Shared\Tri.cs" />
+    <Compile Include="$(SharedSrc)\MemberWriteCore.cs" Link="Shared\MemberWriteCore.cs" />
+  </ItemGroup>
+</Project>

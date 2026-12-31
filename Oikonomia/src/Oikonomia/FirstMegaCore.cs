@@ -323,6 +323,145 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+
+        internal enum NameGate
+        {
+            
+            InTable,
+            
+            NeedDeclare,
+            
+            LedgerFallback,
+        }
+
+        
+
+
+
+
+
+        internal static NameGate NameGateFor(bool inTable, bool asked)
+        {
+            if (inTable) return NameGate.InTable;
+            return asked ? NameGate.NeedDeclare : NameGate.LedgerFallback;
+        }
+
+        
+
+
+
+
+
+        internal static bool NameReadableAfterDeclare(bool declared, bool recheckInTable)
+        {
+            return declared && recheckInTable;
+        }
+
+        
+
+
+
+
+        internal interface INameTable
+        {
+            
+
+
+
+            bool InEngineNameTable(string name, out bool asked);
+            
+            bool TryIsDeclared(string name, out bool declared);
+            
+
+
+
+
+            bool DeclareBool(string name);
+        }
+
+        
+
+
+        internal struct NameEnsure
+        {
+            
+            internal NameGate Gate;
+            
+            internal bool Declared;
+            
+            internal bool RecheckAsked;
+            
+            internal bool RecheckInTable;
+        }
+
+        
+
+
+
+
+
+
+
+
+        internal static bool EnsureName(INameTable table, string name, out NameEnsure r)
+        {
+            r = new NameEnsure();
+            if (table == null || string.IsNullOrEmpty(name)) { r.Gate = NameGate.LedgerFallback; return false; }
+
+            bool asked;
+            bool inTable = table.InEngineNameTable(name, out asked);
+            r.Gate = NameGateFor(inTable, asked);
+
+            if (r.Gate == NameGate.InTable)
+            {
+                r.RecheckAsked = true;
+                r.RecheckInTable = true;
+                return true;
+            }
+
+            if (r.Gate == NameGate.LedgerFallback)
+            {
+                
+                bool declaredOld;
+                if (table.TryIsDeclared(name, out declaredOld) && declaredOld) return true;
+                return table.DeclareBool(name);
+            }
+
+            
+            bool declared = table.DeclareBool(name);
+            bool asked2;
+            bool inTable2 = table.InEngineNameTable(name, out asked2);
+            r.Declared = declared;
+            r.RecheckAsked = asked2;
+            r.RecheckInTable = inTable2;
+            return NameReadableAfterDeclare(declared, inTable2);
+        }
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
         internal static string NumInstr(string name, int value)
         {
             return "Variable[\"" + name + "\"] = " + value.ToString(CultureInfo.InvariantCulture) + ";";

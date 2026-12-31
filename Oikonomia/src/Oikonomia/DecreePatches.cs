@@ -28,7 +28,6 @@ namespace Oikonomia
         private static ManualLogSource _log;
         private static Type _panelType;
 
-        private static bool _inSetup;
         private static bool _mountedOnce;
         private static string _currentPanelName;
 
@@ -123,7 +122,8 @@ namespace Oikonomia
 
             
             ok += Add(harmony, "ShowDecreeDetails",
-                ctx => Pre_EnsureTarget(ctx.Instance), null, ref missing);
+                ctx => Pre_EnsureTarget(ctx.Instance),
+                ctx => Post_ShowDecreeDetails(ctx.Instance), ref missing);
             ok += Add(harmony, "OnDecreeClick",
                 ctx => Pre_EnsureTarget(ctx.Instance), null, ref missing);
             
@@ -137,8 +137,54 @@ namespace Oikonomia
                     TwoDecrees.OnBeforeSign(_currentPanelName, ctx.Instance);
                     
                     TaxCredit.OnBeforeSign(_currentPanelName, ctx.Instance);
+                    
+                    ThreeDecrees.OnBeforeSign(_currentPanelName, ctx.Instance);
+                    
+                    
+                    ThreeMoreDecrees.OnBeforeSign(_currentPanelName, ctx.Instance);
                 },
                 ctx => Post_OnSignConfirmed(ctx.Instance, BusArg0(ctx)), ref missing);
+
+            
+            
+            
+            
+            
+            
+            
+            
+            int okSign = 0;
+            try
+            {
+                var detailsType = Reflect.FindType(asm, "DecreeDetailsPage");
+                var signClick = detailsType == null ? null : Reflect.FindMethod(detailsType, "OnSignClick");
+                if (signClick == null)
+                {
+                    Suzerain.DiagKit.Diag.Missing("DecreeDetailsPage.OnSignClick（自建法令每回合名额的硬拦截）");
+                    _log.LogWarning("[OI][limit][own] 未找到 DecreeDetailsPage.OnSignClick —— 每回合拦截只能靠 UI 置灰。");
+                }
+                else
+                {
+                    _busSubs.Add(PatchBus.SubscribeControlPrefix(harmony, BusOwner, signClick, PatchScope.Any, BusPrio,
+                        ctx => { if (!Pre_SignClick(ctx.Instance)) ctx.Skip = true; }));
+                    Suzerain.DiagKit.Diag.Ok("DecreeDetailsPage.OnSignClick");
+                    okSign++;
+                }
+            }
+            catch (Exception e)
+            {
+                Suzerain.DiagKit.Diag.Fail("DecreeDetailsPage.OnSignClick", e.Message);
+                _log.LogWarning("[OI][limit][own] 挂载 DecreeDetailsPage.OnSignClick 失败：" + e.Message);
+            }
+            ok += okSign;
+
+            
+            
+            
+            
+            
+            
+            
 
             _log.LogInfo("[OI] 补丁挂载完成：成功 " + ok + " 个，缺失 " + missing + " 个。");
         }
@@ -189,6 +235,24 @@ namespace Oikonomia
         }
 
         
+        private static bool IsOurPanel()
+        {
+            return string.Equals(_currentPanelName, OurDecrees.PanelName, StringComparison.Ordinal);
+        }
+
+        
+
+
+
+
+
+        private static int LimitForCurrentPanel()
+        {
+            if (IsOurPanel()) return OIConfig.OwnTargetValue;
+            return OIConfig.TargetValue;
+        }
+
+        
         private static string WriteMax(object props, int value)
         {
             if (props == null) return "面板属性对象为空";
@@ -212,11 +276,12 @@ namespace Oikonomia
                 if (!OIConfig.ShouldApply) return;
                 var props = PropsOf(panel);
                 if (props == null) return;
+                int target = LimitForCurrentPanel();      
                 int now = Reflect.ToInt(Reflect.Prop(props, "MaxNumberOfEnactedDecrees"));
-                if (now == OIConfig.TargetValue) return;
-                var err = WriteMax(props, OIConfig.TargetValue);
+                if (now == target) return;
+                var err = WriteMax(props, target);
                 if (err != null) _log.LogWarning("[OI] 写入上限失败：" + err);
-                else if (OIConfig.VerboseLog.Value) _log.LogInfo("[OI] 上限已写入：" + now + " → " + OIConfig.TargetValue);
+                else if (OIConfig.VerboseLog.Value) _log.LogInfo("[OI] 上限已写入：" + now + " → " + target);
             }
             catch { }
         }
@@ -266,7 +331,6 @@ namespace Oikonomia
             if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             try
             {
-                _inSetup = true;
                 _currentPanelName = PanelNameOf(__0);
 
                 if (!_mountedOnce)
@@ -293,11 +357,27 @@ namespace Oikonomia
                 
                 
                 
+                
+                if (IsOurPanel())
+                {
+                    bool okOwn = DecreeLimit.RecomputeOwn();
+                    _log.LogInfo("[OI][limit][own] 自建总统令每回合可签"
+                        + (okOwn ? "计算" : "未启用/失败（退回 DecreesOwn.StaticMax）")
+                        + "：" + DecreeLimit.OwnCachedDetail
+                        + " ⇒ " + OIConfig.OwnTargetValue);
+                }
+
+                
+                
+                
+                
+                
                 var props = Reflect.Prop(__0, "OneTimeDecreesPanelProperties");
-                var err = WriteMax(props, OIConfig.TargetValue);
+                int target = LimitForCurrentPanel();      
+                var err = WriteMax(props, target);
                 if (err != null) _log.LogWarning("[OI] 上限写入失败：" + err);
                 else if (OIConfig.VerboseLog.Value)
-                    _log.LogInfo("[OI] 面板打开：上限写为 " + OIConfig.TargetValue + "（点位将按此数量创建）");
+                    _log.LogInfo("[OI] 面板打开：上限写为 " + target + "（点位将按此数量创建）");
 
                 Bridge.WriteState("面板打开", _currentPanelName, 0);
             }
@@ -308,14 +388,109 @@ namespace Oikonomia
         {
             try
             {
-                _inSetup = false;
                 if (OIConfig.ShouldApply && OIConfig.IsPanelAffected(_currentPanelName))
                 {
                     EnsureTarget(__instance);
                 }
+                
+                
+                
+                if (IsOurPanel()) RestoreOwnPerTurnCount(__instance);
                 ApplyUiState(__instance);
             }
             catch (Exception e) { _log.LogWarning("[OI] Setup 后置处理异常：" + e.Message); }
+        }
+
+        
+
+        
+
+
+
+        private static void RestoreOwnPerTurnCount(object panel)
+        {
+            try
+            {
+                if (!OIConfig.OwnPerTurn.Value) return;   
+
+                int signed = DecreeLimit.SyncOwnTurn();
+                var err = Reflect.SetPropOrFieldReason(panel, "currentEnactedDecreeCount", signed);
+                if (err != null)
+                {
+                    _log.LogWarning("[OI][limit][own] 写回本回合已签数失败：" + err);
+                }
+                else
+                {
+                    _log.LogInfo("[OI][limit][own] 面板打开 ⇒ 已签写回 " + signed
+                        + " / 每回合上限 " + OIConfig.OwnTargetValue
+                        + "（" + (signed >= OIConfig.OwnTargetValue ? "本回合已签满" : "仍可签") + "）");
+                }
+                ApplyOwnDetailsSignGate(panel, signed, OIConfig.OwnTargetValue);
+            }
+            catch (Exception e)
+            {
+                try { _log.LogWarning("[OI][limit][own] 写回已签数异常：" + e.Message); } catch { }
+            }
+        }
+
+        
+        private static void ApplyOwnDetailsSignGate(object panel, int signed, int limit)
+        {
+            try
+            {
+                var details = Reflect.Prop(panel, "decreeDetailsPage");
+                if (!Reflect.Usable(details)) return;
+                bool canSign = !OwnDecreeLimitCore.QuotaExhausted(signed, limit);
+                Reflect.Call1(details, "SetSignButtonInteractableState", canSign);
+            }
+            catch { }
+        }
+
+        
+
+
+        private static void Post_ShowDecreeDetails(object panel)
+        {
+            try
+            {
+                if (!OIConfig.ShouldApply) return;
+                if (!IsOurPanel()) return;
+                if (!OIConfig.OwnPerTurn.Value) return;
+                int signed, limit;
+                DecreeLimit.OwnQuotaExhausted(out signed, out limit);
+                ApplyOwnDetailsSignGate(panel, signed, limit);
+                if (OIConfig.VerboseLog.Value)
+                    _log.LogInfo("[OI][limit][own] 详情页签署门：已签 " + signed + " / 上限 " + limit
+                        + (OwnDecreeLimitCore.QuotaExhausted(signed, limit) ? " ⇒ 置灰" : " ⇒ 可签"));
+            }
+            catch { }
+        }
+
+        
+
+
+
+
+
+
+
+        private static bool Pre_SignClick(object detailsPage)
+        {
+            try
+            {
+                if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return true;
+                if (!OIConfig.ShouldApply) return true;
+                if (!OIConfig.OwnPerTurn.Value) return true;
+                if (!IsOurPanel()) return true;       
+
+                int signed, limit;
+                if (!DecreeLimit.OwnQuotaExhausted(out signed, out limit)) return true;
+
+                _log.LogInfo("[OI][limit][own] ★ 拦截签署：本回合已签 " + signed + " / 每回合上限 " + limit
+                    + "（自建法令，回合推进后才恢复）");
+                return false;
+            }
+            catch { return true; }
         }
 
         private static void Pre_ShowDecreeList(object __instance)
@@ -380,6 +555,20 @@ namespace Oikonomia
             
             
             try { TaxCredit.OnSignConfirmed(_currentPanelName, __instance, __0); }
+            catch { }
+            
+            
+            try { ThreeDecrees.OnSignConfirmed(_currentPanelName, __instance, __0); }
+            catch { }
+            
+            
+            
+            try { ThreeMoreDecrees.OnSignConfirmed(_currentPanelName, __instance, __0); }
+            catch { }
+            
+            
+            
+            try { if (IsOurPanel()) DecreeLimit.NoteOwnSigned(PanelCount(__instance)); }
             catch { }
             if (CampaignGate.BlockedFor(CampaignMode.BaseOnly)) return;
             

@@ -141,7 +141,15 @@ namespace Oikonomia
         internal static string VariableFor(string regionKey) { return "BaseGame.Policy_" + NameFor(regionKey); }
 
         
-        internal static string TitleFor(string regionKey) { return "对" + Regions214.LabelFor(regionKey) + "的投资"; }
+
+
+
+
+        internal static string TitleFor(string regionKey)
+        {
+            var label = Regions214.LabelFor(regionKey);
+            return L10n.T("对" + label + "的投资", "Investment in " + label);
+        }
 
         
 
@@ -155,16 +163,24 @@ namespace Oikonomia
             switch (regionKey)
             {
                 case "GreaterHolsord":
-                    return "为把大霍尔索德建成三大经济支柱地区中的核心工业与金融枢纽，一项针对该地区的重大投资计划已经启动，"
-                         + "为当地企业和市政当局提供了大量资金。这一举措旨在以霍尔索德为支点带动周边产业，鼓励私人投资，"
-                         + "创造就业与商业机会，从而让增长辐射至全国其他地区。";
+                    return L10n.T("为把大霍尔索德建成三大经济支柱地区中的核心工业与金融枢纽，一项针对该地区的重大投资计划已经启动，",
+                                  "To establish Greater Holsord as the core industrial and financial hub among the three economic pillar regions, a major investment program has been launched for the area,")
+                         + L10n.T("为当地企业和市政当局提供了大量资金。这一举措旨在以霍尔索德为支点带动周边产业，鼓励私人投资，",
+                                  " providing substantial funding to local enterprises and municipal authorities. The measure aims to use Holsord as a fulcrum to drive surrounding industries, encourage private investment,")
+                         + L10n.T("创造就业与商业机会，从而让增长辐射至全国其他地区。",
+                                  " and create jobs and business opportunities, so that growth radiates to the rest of the country.");
                 case "Nargis":
-                    return "为提振纳尔吉斯地区的经济，一项重大投资计划已经启动，为当地企业和市政当局提供了大量资金。"
-                         + "该计划旨在改善当地的营商环境、吸引外部投资，并向有流动性问题的企业提供资金支持，"
-                         + "从而让其产业优势能够协同周边地区，加快走出经济衰退。";
+                    return L10n.T("为提振纳尔吉斯地区的经济，一项重大投资计划已经启动，为当地企业和市政当局提供了大量资金。",
+                                  "To revive the economy of the Nargis region, a major investment program has been launched, providing substantial funding to local enterprises and municipal authorities.")
+                         + L10n.T("该计划旨在改善当地的营商环境、吸引外部投资，并向有流动性问题的企业提供资金支持，",
+                                  "The program aims to improve the local business environment, attract outside investment, and offer liquidity support to firms in difficulties,")
+                         + L10n.T("从而让其产业优势能够协同周边地区，加快走出经济衰退。",
+                                  " so that its industrial strengths can work with the surrounding regions and end the recession sooner.");
                 case "Gelsland":
-                    return "为巩固盖尔斯兰作为三大经济支柱地区之一的地位，一项重大投资计划已经启动，为当地企业和市政当局提供了大量资金。"
-                         + "这一举措旨在推动当地产业升级、鼓励创新与创业，并借由该地区的产出带动全国经济复苏。";
+                    return L10n.T("为巩固盖尔斯兰作为三大经济支柱地区之一的地位，一项重大投资计划已经启动，为当地企业和市政当局提供了大量资金。",
+                                  "To consolidate Gelsland's standing as one of the three economic pillar regions, a major investment program has been launched, providing substantial funding to local enterprises and municipal authorities.")
+                         + L10n.T("这一举措旨在推动当地产业升级、鼓励创新与创业，并借由该地区的产出带动全国经济复苏。",
+                                  "The measure aims to upgrade local industry, encourage innovation and entrepreneurship, and use the region's output to drive the national economic recovery.");
                 default:
                     return "";
             }
@@ -347,11 +363,17 @@ namespace Oikonomia
                              + "'，但选项指令要写的是 '" + want + "' ⇒ 条目永远不会亮（静默失效）");
 
                 
+                
+                
+                
+                
                 var t = TitleFor(key);
-                if (!string.Equals(t, "对" + Regions214.LabelFor(key) + "的投资", StringComparison.Ordinal))
+                var labZh = Regions214.LabelFor(key);
+                if (t.IndexOf(labZh, StringComparison.Ordinal) < 0)
                     errs.Add(tag + " P4 标题错位：'" + t + "'（Regions214 里该键的标签是 '"
-                             + Regions214.LabelFor(key) + "'）");
-                if (t.IndexOf("地区", StringComparison.Ordinal) >= 0)
+                             + labZh + "'）");
+                
+                if (L10n.Lang != "en" && t.IndexOf("地区", StringComparison.Ordinal) >= 0)
                     errs.Add(tag + " P4 标题不应含「地区」后缀（原版形态是「对阿格兰的投资」，不是「对…地区的投资」）：'" + t + "'");
 
                 

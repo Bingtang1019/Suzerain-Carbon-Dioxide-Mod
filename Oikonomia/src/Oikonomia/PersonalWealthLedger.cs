@@ -59,6 +59,11 @@ namespace Oikonomia
             public int SharesOwner;
             
             public bool CorruptionUntackled;
+            
+
+
+
+            public bool AntitrustEnacted;
 
             
             
@@ -196,6 +201,14 @@ namespace Oikonomia
                 r.Entries.Add(new Entry("R10", "政治献金闻风而来......", 5));
 
             
+            
+            
+            
+            
+            if (ctx.AntitrustEnacted && (ctx.TuskBribed || ctx.MarcelDeal))
+                r.Entries.Add(new Entry("R16", "寡头们的律师团开始行动......", -2));
+
+            
             if (ctx.WineryInvested) r.Entries.Add(new Entry("R11", "酒庄酿造出的收益", 1));
 
             
@@ -222,8 +235,10 @@ namespace Oikonomia
             }
 
             
+            
+            
             if (ctx.TuskOut && ctx.KorontiOut && ctx.AvenOut)
-                r.Entries.Add(new Entry("R15", "洛森伯格已于锁链之下......", 3));
+                r.Entries.Add(new Entry("R15", "洛森伯格已于锁链之下......", 25));
 
             r.Total = r.OpeningBonus + r.OneTimeBonus;
             for (int i = 0; i < r.Entries.Count; i++) r.Total += r.Entries[i].Delta;

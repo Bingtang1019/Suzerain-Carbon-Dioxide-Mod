@@ -32,7 +32,13 @@ param(
     [switch]$NoDeploy,
     
     
-    [switch]$AllowSkippedGates
+    [switch]$AllowSkippedGates,
+    
+    
+    
+    
+    
+    [switch]$EnglishVariant
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,8 +88,8 @@ Step "打包 安济艺术 Oikonomia v$Version（模式 $Mode）"
 
 $noDeployDir = Join-Path $env:TEMP ('oi-nodeploy-rel-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 if (-not $SkipBuild) {
-    $dotnet = $env:SUZERAIN_DOTNET
-    if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+$dotnet = $env:SUZERAIN_DOTNET
+if (-not $dotnet -or -not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
     $env:DOTNET_ROOT = Split-Path $dotnet -Parent
     Info ("编译中：" + $dotnet + $(if ($NoDeploy) { "（-NoDeploy：产物改投临时目录，**不写游戏目录** ✓）" }
                                               else { "（⚠ 会把 DLL 写进游戏目录的 BepInEx\plugins）" }))
@@ -238,6 +244,16 @@ foreach ($md in $modes) {
     Copy-Item $inst $stage -Force
     Copy-Item (Join-Path $instSrc 'install.bat') $stage -Force
 
+    
+    
+    
+    
+    
+    if ($md -eq 'Full') {
+        $prereqLine = '前置：BepInEx 6 (IL2CPP) **已内含**（be.793 解包版）。安装器会先比对：已装与本包**同一构建** ⇒ 跳过前置、只装插件；不同 ⇒ 覆盖铺设（已有 config 保留）。'
+    } else {
+        $prereqLine = '前置：BepInEx 6 (IL2CPP)。本包不含前置；如需一并安装请使用整合包（Full）。'
+    }
     $readme = @"
 安济艺术 Oikonomia v$Version — Suzerain 总统令无限制 + 经济结算四机制（$md 包）
 
@@ -250,7 +266,7 @@ foreach ($md in $modes) {
   开关：BepInEx\config\com.dell.suzerain.oikonomia.cfg ⇒ [Bench] Enabled · [Company] Enabled · [Diag] ScreenDump · [V2] Enabled（默认全 false）
   要试用请自行打开并自负风险；不打开 ⇒ 行为 = 已验证功能集 ✓
 
-前置：BepInEx 6 (IL2CPP)。本包不含前置；如需一并安装请使用整合包（Full）。
+$prereqLine
 配置：首次启动游戏后生成 <游戏目录>\BepInEx\config\com.dell.suzerain.oikonomia.cfg
 卸载：删除 Oikonomia.dll 即可（或用 install.ps1 -Uninstall）
 
@@ -259,8 +275,35 @@ foreach ($md in $modes) {
     [System.IO.File]::WriteAllText((Join-Path $stage '先读我.txt'), $readme, (New-Object System.Text.UTF8Encoding($true)))
 
     if ($md -eq 'Full') {
-        Copy-Item $BepInExZip (Join-Path $stage (Split-Path $BepInExZip -Leaf)) -Force
-        Info ("已包含 BepInEx 前置：" + (Split-Path $BepInExZip -Leaf))
+        
+        
+        
+        
+        
+        Info ("解包 BepInEx 前置：" + (Split-Path $BepInExZip -Leaf))
+        Expand-Archive -Path $BepInExZip -DestinationPath $stage -Force
+        Info ("已解包并包含 BepInEx 前置：" + (Split-Path $BepInExZip -Leaf))
+    }
+
+    
+    
+    
+    
+    
+    
+    
+    $ceSrc = Join-Path $projRoot '_data\choice_effects.zh.json'
+    if (Test-Path $ceSrc) {
+        $ceDir = if ($md -eq 'Full') {
+            Join-Path $stage 'BepInEx\config\Oikonomia\ChoiceEffects'
+        } else {
+            Join-Path $stage 'config\Oikonomia\ChoiceEffects'
+        }
+        New-Item -ItemType Directory -Force -Path $ceDir | Out-Null
+        Copy-Item $ceSrc (Join-Path $ceDir 'choice_effects.json') -Force
+        Write-Host ('  [OK] CE 数据集已打入（' + $md + '）: ' + (Split-Path -Leaf $ceDir) + '\choice_effects.json')
+    } else {
+        Write-Host ('  [WARN] 找不到 CE 数据集: ' + $ceSrc + ' ⇒ 该包将缺少选项效果标注数据')
     }
 
     $zipPath = Join-Path $dist ("Oikonomia-v$Version-$md.zip")
@@ -291,6 +334,63 @@ if (Test-Path (Join-Path $stage '先读我.txt')) { $rmBody = [System.IO.File]::
         }
     } finally { $zip.Dispose() }
     $made += $zipPath
+
+    
+    
+    
+    
+    
+    
+    
+    
+    if ($EnglishVariant) {
+        Step "生成 $md-English 包（预置 cfg：Language = en）"
+        $cfgName = 'com.dell.suzerain.oikonomia.cfg'
+        if ($md -eq 'Full') { $cfgRel = 'BepInEx\config\' + $cfgName }
+        else { $cfgRel = 'config\' + $cfgName }
+        $cfgDst = Join-Path $stage $cfgRel
+        New-Item -ItemType Directory -Force -Path (Split-Path $cfgDst -Parent) | Out-Null
+        
+        
+        $cfgBody = "[General]`r`nLanguage = en`r`n"
+        [System.IO.File]::WriteAllText($cfgDst, $cfgBody, (New-Object System.Text.UTF8Encoding($false)))
+
+        
+        if ($md -eq 'Full') {
+            $enNote = '★ 本包 = **英文默认**（English variant）：已随包预置 ' + $cfgRel + ' ⇒ [General] Language = en。' + "`n" +
+                      '  想回中文：把那一行改成 zh（改后约 1 秒热重载生效，不用重启）。' + "`n" +
+                      '  若你的 BepInEx\config\ 里已有同名 cfg，安装器**不会覆盖**它（保留你的设置）⇒ 请手工把 Language 改成 en。'
+        } else {
+            $enNote = '★ 本包 = **英文默认**（English variant）：包内 ' + $cfgRel + ' 已预置 Language = en。' + "`n" +
+                      '  ⚠ 插件包（PluginOnly）的安装器**不会**搬 config ⇒ 请手工把它复制到 <游戏目录>\BepInEx\config\' + "`n" +
+                      '  已有同名 cfg 时以你的那份为准 ⇒ 把 [General] Language 改成 en（改后约 1 秒热重载生效）。'
+        }
+        [System.IO.File]::WriteAllText((Join-Path $stage '先读我.txt'),
+            ($readme + "`n`n" + $enNote + "`n"), (New-Object System.Text.UTF8Encoding($true)))
+
+        $zipEn = Join-Path $dist ("Oikonomia-v$Version-$md-English.zip")
+        if (Test-Path $zipEn) { Remove-Item $zipEn -Force }
+        [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipEn, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+        
+        $zipE = [System.IO.Compression.ZipFile]::OpenRead($zipEn)
+        try {
+            $enNames = @($zipE.Entries | ForEach-Object { $_.FullName })
+            $needRel = $cfgRel.Replace('/', '\')
+            $hitName = $null
+            foreach ($nm in $enNames) { if ($nm.Replace('/', '\') -ieq $needRel) { $hitName = $nm; break } }
+            if (-not $hitName) { Fail ("$md-English 包缺少预设 cfg：" + $cfgRel) }
+            $entry = $zipE.GetEntry($hitName)
+            $sr = New-Object System.IO.StreamReader($entry.Open(), [System.Text.Encoding]::UTF8)
+            try { $cfgInZip = $sr.ReadToEnd() } finally { $sr.Close() }
+            if ($cfgInZip -notmatch '(?m)^\s*Language\s*=\s*en\s*$') {
+                Fail ("$md-English 包内 cfg 不含 Language = en：`n" + $cfgInZip)
+            }
+            $enKb = [math]::Round((Get-Item $zipEn).Length / 1KB, 1)
+            Info ("英文包自检通过：预置 " + $cfgRel + "（Language = en，" + $entry.Length + " 字节）；" + $enNames.Count + " 个条目；" + $enKb + " KB -> " + $zipEn)
+        } finally { $zipE.Dispose() }
+        $made += $zipEn
+    }
 }
 
 

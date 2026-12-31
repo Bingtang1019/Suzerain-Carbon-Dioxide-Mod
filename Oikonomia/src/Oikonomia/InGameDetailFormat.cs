@@ -127,10 +127,17 @@ namespace Oikonomia
         public const int KindOneTime = 1;
 
         
+
+
+
         public const string OneTimeSuffix = "(一次性)";
+        
+        public const string OneTimeSuffixEn = "(one-time)";
 
         
         public const string PerTurnSuffix = "(每回合)";
+        
+        public const string PerTurnSuffixEn = "(per turn)";
 
         
         
@@ -141,15 +148,21 @@ namespace Oikonomia
 
 
         public const string SectionLabelPerTurn = "【未来】";
+        
+        public const string SectionLabelPerTurnEn = "【Future】";
 
         
 
 
 
         public const string SectionLabelOneTime = "【当前】";
+        
+        public const string SectionLabelOneTimeEn = "【Current】";
 
         
         public const string SubtotalLabel = "小计";
+        
+        public const string SubtotalLabelEn = "Subtotal";
 
         
 
@@ -183,7 +196,22 @@ namespace Oikonomia
 
 
 
-        public const string PreviewTitle = "当前预测下的财政状态";
+
+
+        public const string PreviewTitleZh = "当前预测下的财政状态";
+        
+        public const string PreviewTitleEn = "Current Fiscal Forecast";
+
+        
+
+
+
+
+
+        public static string PreviewTitle
+        {
+            get { return L10n.T(PreviewTitleZh, PreviewTitleEn); }
+        }
 
         
 
@@ -200,9 +228,13 @@ namespace Oikonomia
 
         
         public const string NoChangeText = "本回合无变动";
+        
+        public const string NoChangeTextEn = "No change this turn";
 
         
         public const string GroupExtraWelfare = "额外福利支出";
+        
+        public const string GroupExtraWelfareEn = "Welfare Expenditures";
 
         
         
@@ -337,6 +369,8 @@ namespace Oikonomia
 
 
 
+
+
             public Entry(string text, int delta) : this(text, delta, InferKind(text), null) { }
 
             
@@ -349,9 +383,14 @@ namespace Oikonomia
             }
 
             
+
+
+
+
             private static int InferKind(string text)
             {
-                return EndsWith(text, OneTimeSuffix) ? KindOneTime : KindPerTurn;
+                return EndsWith(text, OneTimeSuffix) || EndsWith(text, OneTimeSuffixEn)
+                    ? KindOneTime : KindPerTurn;
             }
         }
 
@@ -377,6 +416,14 @@ namespace Oikonomia
             { "逃税",           "逃税现象造成财政损失" },
             { "腐败",           "腐败侵蚀行政效率" },
             
+            
+            
+            
+            { "增值税",         "增值税带来财政收入" },
+            { "烟草税",         "烟草税带来财政收入" },
+            { "酒精税",         "酒精税带来财政收入" },
+            { "奢侈税",         "奢侈税带来财政收入" },
+            
             { "免费处方药",     GroupExtraWelfare },
             { "福利支出",       GroupExtraWelfare },
 
@@ -401,12 +448,155 @@ namespace Oikonomia
         };
 
         
+        
+        
+        
+        
+        
+        
+
+        
+        private static readonly Dictionary<string, string> DisplayEn = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            
+            { "经济状态濒临崩溃",       "The economy is on the verge of collapse" },
+            { "经济状态动荡不安",       "The economy is unstable" },
+            { "经济状态保持稳定",       "The economy remains stable" },
+            { "经济状态日益增长",       "The economy is growing" },
+            { "经济状态高速增长",       "The economy is booming" },
+            { "全国旅游业蓬勃发展",     "Tourism is booming nationwide" },
+            { "全国旅游业平稳发展",     "Tourism is steady nationwide" },
+            { "全国旅游业持续衰退",     "Tourism is in sustained decline nationwide" },
+            { "对外贸易额显著增加",     "Foreign trade has increased significantly" },
+            { "对外贸易额逐步恢复",     "Foreign trade is gradually recovering" },
+            { "对外贸易额出现萎缩",     "Foreign trade is shrinking" },
+            { "税收征管效率提升",       "Tax collection efficiency has improved" },
+            { "逃税现象造成财政损失",   "Tax evasion drains public revenue" },
+            { "腐败侵蚀行政效率",       "Corruption erodes administrative efficiency" },
+            { "增值税带来财政收入",     "Value Added Tax generates revenue" },
+            { "烟草税带来财政收入",     "Tobacco Tax generates revenue" },
+            { "酒精税带来财政收入",     "Alcohol Tax generates revenue" },
+            { "奢侈税带来财政收入",     "Luxury Tax generates revenue" },
+            { "资本避税问题",           "Capital tax avoidance" },
+            { "就业率显著提高",         "Employment has risen sharply" },
+            { "工业产量增加",           "Industrial output has increased" },
+            { "中小企业蓬勃发展",       "Small and medium enterprises are thriving" },
+            { "大型企业创造就业",       "Large enterprises create jobs" },
+            { "军工复合体扩张",         "The military-industrial complex expands" },
+            { "阿卡西亚投资涌入",       "Arcasian investment flows in" },
+            { "康塔纳投资涌入",         "Contanan investment flows in" },
+            { GroupExtraWelfare,        GroupExtraWelfareEn },
+
+            
+            { "工人权利",               "Workers' Rights" },
+            { "儿童福利",               "Child Benefits" },
+            { "平等能力法",             "Equal Ability Act" },
+            { "公民流动法",             "Freedom of Movement Act" },
+            { "全国高速主干道养护",     "National Highway Upkeep" },
+            { "大霍尔索德飞艇旅游收入", "Greater Holsord Airship Tourism Revenue" },
+            { "反垄断罚金与和解金",     "Anti-Trust Fines and Settlements" },
+            { "中小企业加税",           "SME Tax Increase" },
+            { "大企业加税",             "Large Business Tax Increase" },
+            { "对紧急融资的分期偿还",   "Emergency Financing Repayment" },
+            { "对经济作物的必要补贴",   "Necessary Subsidy for Cash Crops" },
+            { "索德兰农副产品畅销国际", "Sordish Agricultural Exports Boom" },
+            { "定向税收抵免",           "Targeted Tax Credit" },
+
+            
+            
+            
+            { "VAT",                    "Value Added Tax generates revenue" },
+            { "Tobacco Tax",            "Tobacco Tax generates revenue" },
+            { "Alcohol Tax",            "Alcohol Tax generates revenue" },
+            { "Luxury Tax",             "Luxury Tax generates revenue" },
+            { "Corruption",             "Corruption erodes administrative efficiency" },
+            { "Small Business Growth",  "Small and medium enterprises are thriving" },
+            { "Large Business Job Creation", "Large enterprises create jobs" },
+            { "Lespia Free Trade Zone", "Free Trade Zone with Lespia" },
+            { "Valgsland Free Trade Zone", "Free Trade Zone with Valgsland" },
+
+            
+            { "明智的投资策略",             "A wise investment strategy" },
+            { "家族产业稳定分红",           "Steady dividends from the family business" },
+            { "对公职人员的合法补贴",       "Legal allowances for public officials" },
+            { "图斯克的分红如期而至......",  "Tusk's dividends arrive as promised..." },
+            { "科龙蒂的合作一如既往......",  "Koronti's cooperation continues as ever..." },
+            { "政治献金闻风而来......",      "Political donations come flocking..." },
+            { "寡头们的律师团开始行动......", "The oligarchs' lawyers spring into action..." },
+            { "酒庄酿造出的收益",           "Income from the winery" },
+            { "球队带来的商业收益",         "Commercial income from the football team" },
+            { "安德霍尔的工程回报......",    "Underhall's project returns..." },
+            { "洛森伯格已于锁链之下......",  "Lotherberg is in chains..." },
+        };
+
+        
+        private static readonly Dictionary<string, string> TradeSpecialMapEn = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "韦伦·石油自由贸易",   "Tariff Free Oil Trade with Wehlen" },
+            { "阿格诺利亚·农业市场", "Agriculture Market Access with Agnolia" },
+            { "伦堡·天然气管道",     "Gas Pipeline Agreement with Rumburg" },
+        };
+
+        
+        private static readonly Dictionary<string, string> PlaceEn = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "贝吉亚",     "Bergia" },
+            { "格鲁尼",     "Gruni" },
+            { "洛伦",       "Lorren" },
+            { "阿格兰",     "Agnland" },
+            { "阿卡西亚",   "Arcasia" },
+            { "康塔纳",     "Contana" },
+            { "莱斯皮亚",   "Lespia" },
+            { "瓦尔戈斯兰", "Valgsland" },
+            { "韦伦",       "Wehlen" },
+            { "阿格诺利亚", "Agnolia" },
+            { "伦堡",       "Rumburg" },
+            { "大霍尔索德", "Greater Holsord" },
+        };
+
+        
+        private static readonly Dictionary<string, string> TradeTopicEn = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "煤炭",       "Coal Trade" },
+            { "鱼类",       "Fish Trade" },
+            { "钨",         "Tungsten Trade" },
+            { "小麦",       "Wheat Trade" },
+            { "石油出售",   "Sordish Petroleum Sale" },
+            { "自由贸易区", "Free Trade Zone" },
+            { "管道",       "Gas Pipeline" },
+            { "市场",       "Agriculture Market" },
+        };
+
+        
+
+
+
+        private static string L10nDisplay(string zh)
+        {
+            if (zh == null) return "";
+            if (L10n.Lang != "en") return zh;
+            string en;
+            if (DisplayEn.TryGetValue(zh, out en)) return en;
+            return zh;
+        }
+
+        
+        private static string PlaceOrSelf(string zh)
+        {
+            string en;
+            return PlaceEn.TryGetValue(zh, out en) ? en : zh;
+        }
+
+        
         private static readonly string[] TradeTopicNoSuffix = { "自由贸易区", "管道", "市场", "石油出售" };
 
         
         public static bool IsKnownGroup(string group)
         {
-            return !string.IsNullOrEmpty(group) && string.Equals(group, GroupExtraWelfare, StringComparison.Ordinal);
+            
+            return !string.IsNullOrEmpty(group)
+                && (string.Equals(group, GroupExtraWelfare, StringComparison.Ordinal)
+                    || string.Equals(group, GroupExtraWelfareEn, StringComparison.Ordinal));
         }
 
         
@@ -1114,7 +1304,7 @@ namespace Oikonomia
             
             
             if (perTurn.Count == 0 && oneTime.Count == 0 && total == 0)
-                return Tint(ZeroColor, NoChangeText);
+                return Tint(ZeroColor, L10n.T(NoChangeText, NoChangeTextEn));
 
             
             
@@ -1142,7 +1332,7 @@ namespace Oikonomia
                 
                 var rizia = EmitRiziaGroups(perTurn, oneTime, RiziaPalette.Of(positiveHex, negativeHex), title);
                 if (rizia != null) return rizia;
-                return Tint(ZeroColor, NoChangeText);
+                return Tint(ZeroColor, L10n.T(NoChangeText, NoChangeTextEn));
             }
 
             
@@ -1157,8 +1347,8 @@ namespace Oikonomia
             
             
             
-            AppendSection(lines, SectionLabelPerTurn, perTurn, false);
-            AppendSection(lines, SectionLabelOneTime, oneTime, perTurn.Count > 0);
+            AppendSection(lines, L10n.T(SectionLabelPerTurn, SectionLabelPerTurnEn), perTurn, false);
+            AppendSection(lines, L10n.T(SectionLabelOneTime, SectionLabelOneTimeEn), oneTime, perTurn.Count > 0);
 
             
             
@@ -1423,8 +1613,8 @@ namespace Oikonomia
                     
                     
                     val = Signed(0);
-                    plainTxt = r.Label + " " + NoChangeText;
-                    richTxt = Escape(r.Label) + " " + Escape(NoChangeText);
+                    plainTxt = r.Label + " " + L10n.T(NoChangeText, NoChangeTextEn);
+                    richTxt = Escape(r.Label) + " " + Escape(L10n.T(NoChangeText, NoChangeTextEn));
                     color = ZeroColor;
                 }
                 else
@@ -1455,8 +1645,8 @@ namespace Oikonomia
             for (int i = 0; i < rows.Count; i++) sub += rows[i].Delta;   
 
             lines.Add(MakeBodyRow(indent,
-                SubtotalLead + ParenValue(Signed(sub), SubtotalLabel),
-                SubtotalLead + ParenValue(Signed(sub), Underline(Escape(SubtotalLabel))),
+                SubtotalLead + ParenValue(Signed(sub), L10n.T(SubtotalLabel, SubtotalLabelEn)),
+                SubtotalLead + ParenValue(Signed(sub), Underline(Escape(L10n.T(SubtotalLabel, SubtotalLabelEn)))),
                 DeltaColor(sub)));
         }
 
@@ -1579,13 +1769,18 @@ namespace Oikonomia
         
 
         
+
+
+
+
+
         public static string Display(string text)
         {
             var label = StripKindSuffix(text);
             if (label.Length == 0) return "";
 
             string mapped;
-            if (LabelMap.TryGetValue(label, out mapped)) return mapped;
+            if (LabelMap.TryGetValue(label, out mapped)) return L10nDisplay(mapped);
 
             string region;
             if (TryRegion(label, out region)) return region;
@@ -1593,16 +1788,21 @@ namespace Oikonomia
             string trade;
             if (TryTrade(label, out trade)) return trade;
 
-            return label;
+            return L10nDisplay(label);
         }
 
         
+
+
+
         public static string StripKindSuffix(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
             var s = text.Trim();
             if (EndsWith(s, OneTimeSuffix)) s = s.Substring(0, s.Length - OneTimeSuffix.Length).Trim();
+            else if (EndsWith(s, OneTimeSuffixEn)) s = s.Substring(0, s.Length - OneTimeSuffixEn.Length).Trim();
             if (EndsWith(s, PerTurnSuffix)) s = s.Substring(0, s.Length - PerTurnSuffix.Length).Trim();
+            else if (EndsWith(s, PerTurnSuffixEn)) s = s.Substring(0, s.Length - PerTurnSuffixEn.Length).Trim();
             return s;
         }
 
@@ -1630,6 +1830,23 @@ namespace Oikonomia
             if (name.Length == 0) return false;
             if (!EndsWith(name, "地区")) name += "地区";      
 
+            
+            if (L10n.Lang == "en")
+            {
+                string baseName = name;
+                if (EndsWith(baseName, "地区")) baseName = baseName.Substring(0, baseName.Length - 2).Trim();
+                string place;
+                if (PlaceEn.TryGetValue(baseName, out place))
+                {
+                    display = up >= 0
+                        ? (steps >= 2 ? "Development accelerates sharply in " + place + " (" + steps + " tiers)"
+                                      : "Development accelerates in " + place)
+                        : (steps >= 2 ? "Development regresses sharply in " + place + " (" + steps + " tiers)"
+                                      : "Development regresses in " + place);
+                    return true;
+                }
+            }
+
             string core = up >= 0
                 ? (steps >= 2 ? "发展大幅提速（" + steps + " 档）" : "发展提速")
                 : (steps >= 2 ? "发展大幅倒退（" + steps + " 档）" : "发展倒退");
@@ -1652,7 +1869,17 @@ namespace Oikonomia
             if (string.IsNullOrEmpty(label)) return false;
 
             string sp;
-            if (TradeSpecialMap.TryGetValue(label, out sp)) { display = sp; return true; }
+            if (TradeSpecialMap.TryGetValue(label, out sp))
+            {
+                
+                if (L10n.Lang == "en")
+                {
+                    string spEn;
+                    if (TradeSpecialMapEn.TryGetValue(label, out spEn)) { display = spEn; return true; }
+                }
+                display = sp;
+                return true;
+            }
 
             
             const string ftz = "自由贸易区";
@@ -1663,6 +1890,11 @@ namespace Oikonomia
                 int d0 = who.IndexOf('·');
                 if (d0 > 0) who = who.Substring(0, d0).Trim();
                 if (who.Length == 0) return false;
+                if (L10n.Lang == "en")
+                {
+                    string place;
+                    if (PlaceEn.TryGetValue(who, out place)) { display = "Free Trade Zone with " + place; return true; }
+                }
                 display = "与" + who + "建立自由贸易区";
                 return true;
             }
@@ -1684,6 +1916,18 @@ namespace Oikonomia
             bool hasTopic = false;
             for (int i = 0; i < TradeTopicNoSuffix.Length; i++)
                 if (string.Equals(what, TradeTopicNoSuffix[i], StringComparison.Ordinal)) { hasTopic = true; break; }
+
+            
+            
+            if (L10n.Lang == "en")
+            {
+                string place, topicEn;
+                if (PlaceEn.TryGetValue(who2, out place) && TradeTopicEn.TryGetValue(what, out topicEn))
+                {
+                    display = topicEn + " with " + place;
+                    return true;
+                }
+            }
 
             display = "与" + who2 + "达成" + what + (hasTopic ? "" : "贸易");
             return true;
@@ -1910,6 +2154,84 @@ namespace Oikonomia
                 else sb.Append(c);
             }
             return sb.ToString();
+        }
+
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+        
+        public enum BudgetStatSource
+        {
+            
+            None = 0,
+            
+            Cached = 1,
+            
+            Panel = 2,
+            
+            Scene = 3,
+        }
+
+        
+
+
+
+
+        public static bool IsBudgetStatName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (name.IndexOf("Rizia", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            return name.IndexOf("GovernmentBudget", StringComparison.OrdinalIgnoreCase) >= 0
+                || name.IndexOf("HUDStat_Budget", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        
+        public static int PickBudgetStatIndex(IList<string> names)
+        {
+            if (names == null) return -1;
+            for (int i = 0; i < names.Count; i++)
+                if (IsBudgetStatName(names[i])) return i;
+            return -1;
+        }
+
+        
+
+
+
+
+
+
+
+        public static BudgetStatSource PickBudgetStat(bool cachedUsable, IList<string> panelNames,
+            IList<string> sceneNames, out int index)
+        {
+            index = -1;
+            if (cachedUsable) return BudgetStatSource.Cached;
+
+            int i = PickBudgetStatIndex(panelNames);
+            if (i >= 0) { index = i; return BudgetStatSource.Panel; }
+
+            
+            
+            
+            i = PickBudgetStatIndex(sceneNames);
+            if (i >= 0) { index = i; return BudgetStatSource.Scene; }
+
+            return BudgetStatSource.None;
         }
 
         private static bool EndsWith(string s, string suffix)

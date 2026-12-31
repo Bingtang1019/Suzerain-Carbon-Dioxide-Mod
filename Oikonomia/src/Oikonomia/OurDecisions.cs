@@ -62,17 +62,9 @@ namespace Oikonomia
         internal const string ConditionalRoot = "ConditionalInstructionDataJson";
 
         
-        internal const string AssignedToken = "Sordland_City_Holsord";
-
         
-
-
-
-
-
-
-
-        internal const string ConditionTurnGate = "BaseGameSetup.CurrentTurn >= 2";
+        
+        
 
         private static readonly DecisionBuildOptions BuildOptions = new DecisionBuildOptions
         {
@@ -92,42 +84,23 @@ namespace Oikonomia
         {
             var list = new List<DecisionSpec>();
 
-            list.Add(new DecisionSpec
-            {
-                
-                NameInDatabase = DecisionMarker + "ForeignAssetCustody",
-                Path = "Sordland/Decisions",
-                Title = "外国资产的临时管理",
-                Description =
-                    "临时管理令生效后，被冻结的外国产业需要有人代管。财政部与外交部分别递交了两份名单，"
-                    + "口径完全不同：一份按行业评级，一份按资产规模。总统必须今天就决定用哪一份，"
-                    + "否则第一批托管会在本周内停摆。",
-                HubTitle = "外国资产的临时管理",
-                HubDescription =
-                    "临时管理令生效后，被冻结的外国产业需要有人代管；两份名单口径不同，必须择一。",
-                
-                StoryFragmentCondition = "",
-                AssignedToken = AssignedToken,
-                
-                OnStoryFragmentBeginInstruction = "",
-                OnStoryFragmentEndInstruction = "",
-                Options = new List<DecisionOptionSpec>
-                {
-                    new DecisionOptionSpec
-                    {
-                        Text = "采用财政部的行业评级名单",
-                        Condition = "",
-                        
-                        Instruction = ""
-                    },
-                    new DecisionOptionSpec
-                    {
-                        Text = "采用外交部的资产规模名单",
-                        Condition = "",
-                        Instruction = ""
-                    }
-                }
-            });
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
 
             
             
@@ -141,27 +114,9 @@ namespace Oikonomia
         {
             var list = new List<ConditionalInstructionSpec>();
 
-            list.Add(new ConditionalInstructionSpec
-            {
-                NameInDatabase = ConditionalMarker + "ForeignAssetCustody",
-                Path = "Sordland/Conditional Instructions/Check Per Turn",
-                
-                Priority = 0,
-                
-                
-                
-                CheckPerTurn = true,
-                CheckPerStep = false,
-                
-                CheckPerStoryFragment = false,
-                CheckOnTurnNo = -1,
-                CheckOnStepNo = -1,
-                
-                IsOneTime = false,
-                Condition = ConditionTurnGate,
-                
-                Instruction = "EnableDecision(\"" + DecisionMarker + "ForeignAssetCustody\");"
-            });
+            
+            
+            
 
             
             list.AddRange(Regions214.BuildTierConditionals());
@@ -181,11 +136,34 @@ namespace Oikonomia
         internal static int ConditionalCount { get { return Conditionals().Count; } }
 
         
-        internal static List<string> InjectedNames()
+
+
+
+
+
+
+
+
+        internal static List<string> DecisionNames()
         {
             var names = new List<string>();
             foreach (var d in Decisions()) names.Add(d.NameInDatabase);
+            return names;
+        }
+
+        
+        internal static List<string> ConditionalNames()
+        {
+            var names = new List<string>();
             foreach (var c in Conditionals()) names.Add(c.NameInDatabase);
+            return names;
+        }
+
+        
+        internal static List<string> InjectedNames()
+        {
+            var names = DecisionNames();
+            names.AddRange(ConditionalNames());
             return names;
         }
 

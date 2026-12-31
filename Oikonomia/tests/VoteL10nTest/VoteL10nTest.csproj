@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VoteL10nTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CS0219</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" Link="Sut\L10n.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteArt2Plan.cs" Link="Sut\VoteArt2Plan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteArtPlan.cs" Link="Sut\VoteArtPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteAttitudeMods.cs" Link="Sut\VoteAttitudeMods.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteBarHoverPlan.cs" Link="Sut\VoteBarHoverPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteBlocArtPlan.cs" Link="Sut\VoteBlocArtPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteBribePlan.cs" Link="Sut\VoteBribePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteCourtPlan.cs" Link="Sut\VoteCourtPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteFactionPlan.cs" Link="Sut\VoteFactionPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteFlagPlan.cs" Link="Sut\VoteFlagPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteGateCorePlan.cs" Link="Sut\VoteGateCorePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteGatePlan.cs" Link="Sut\VoteGatePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteHoverPlan.cs" Link="Sut\VoteHoverPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteModelPlan.cs" Link="Sut\VoteModelPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VotePanelPlan.cs" Link="Sut\VotePanelPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VotePanelSelfPlan.cs" Link="Sut\VotePanelSelfPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VotePanelV2Plan.cs" Link="Sut\VotePanelV2Plan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VotePortraitPlan.cs" Link="Sut\VotePortraitPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteSceneBandPlan.cs" Link="Sut\VoteSceneBandPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteSeedPlan.cs" Link="Sut\VoteSeedPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteTierTextPlan.cs" Link="Sut\VoteTierTextPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteUiData.cs" Link="Sut\VoteUiData.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteVisualPolish.cs" Link="Sut\VoteVisualPolish.cs" />
+    
+    <Compile Include="..\..\..\shared\ArticyVarNames.cs" Link="Sut\ArticyVarNames.cs" />
+  </ItemGroup>
+</Project>

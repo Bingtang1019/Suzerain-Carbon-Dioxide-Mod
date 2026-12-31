@@ -162,7 +162,11 @@ namespace Oikonomia
                     + "min=" + C2Min + " max=" + C2Max + "｜确认项文案=[" + EconomyConfig.C2ConfirmTextValue + "]"
                     + "｜预算闸：下限=" + EconomyConfig.C2BudgetFloorValue + "（cfg [C2] BudgetFloor）"
                     + " 变量=" + C2BudgetRule.BudgetVar
-                    + "｜★ 判据行：[OI][c2][setup] / [OI][c2][idx] / [OI][c2][budget] / [OI][c2][pick] / [OI][c2][confirm]"
+                    + "｜★【2.17.4】再点已选项 = 取消：" + (EconomyConfig.C2DeselectOn
+                        ? "开 ✓（cfg [C2] Deselect=true）⇒ 再点已选项会**反向执行**它的指令把副作用撤回去"
+                        : "关（cfg [C2] Deselect=false）⇒ 回到 2.17.3 幂等语义（再点 = 什么都不做 + 告警）")
+                    + "｜★ 判据行：[OI][c2][setup] / [OI][c2][idx] / [OI][c2][budget] / [OI][c2][pick]"
+                    + " / [OI][c2][undo]（登记撤回指令）/ [OI][c2][unpick]（真的取消了） / [OI][c2][confirm]"
                     + "｜回退：cfg [C2] MultiSelect=false（关掉即完全无副作用 ✓）或 [C2] Engine=legacy");
             }
             catch (Exception e)
@@ -319,6 +323,20 @@ namespace Oikonomia
                 if (EconomyConfig.C2MultiSelect == null || !EconomyConfig.C2MultiSelectOn) return;
                 if (__instance == null || __0 == null) return;
 
+                
+                
+                
+                
+                
+                
+                
+                
+                _c2Active = false;
+                _c2Panel = null;
+                _c2ConfirmOption = null;
+                _c2ConfirmIndex = -1;
+                _c2ExclusiveIdx.Clear();
+
                 string name = IdentifyDecisionName(__0);
                 object props = Reflect.Prop(__0, "DecisionProperties");
                 object opts = props == null ? null : Reflect.Prop(props, "Options");
@@ -390,32 +408,35 @@ namespace Oikonomia
                 
                 bool sameDecision = !string.IsNullOrEmpty(name) && _c2PanelName == name;
                 var carry = new List<int>();
+                
+                
+                var carryUndo = new List<string>();
+                
+                
+                
+                
+                
+                
+                
+                var carryCost = new List<int>();
+                var carryCharged = new List<bool>();
+                var carryNum = new List<IDictionary<string, int>>();
                 if (sameDecision)
                 {
-                    for (int i = 0; i < _c2Sel.Picked.Count; i++) carry.Add(_c2Sel.Picked[i]);
+                    for (int i = 0; i < _c2Sel.Picked.Count; i++)
+                    {
+                        carry.Add(_c2Sel.Picked[i]);
+                        carryUndo.Add(_c2Sel.UndoOf(_c2Sel.Picked[i]));
+                        carryCost.Add(_c2Sel.CostOf(_c2Sel.Picked[i]));
+                        carryCharged.Add(_c2Sel.ChargedOf(_c2Sel.Picked[i]));
+                        carryNum.Add(_c2Sel.NumDeltasOf(_c2Sel.Picked[i]));
+                    }
                 }
 
                 _c2Panel = __instance;
                 _c2PanelName = name;
-                _c2Sel.Reset(legal, optCount, lim);
-                _c2Active = true;
-                _c2ConfirmOption = null;
-                _c2ConfirmIndex = -1;
-                _c2Families.Add(family);
 
-                if (sameDecision && carry.Count > 0)
-                {
-                    int dropped;
-                    int kept = _c2Sel.Restore(carry, out dropped);
-                    _log.LogWarning("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 保留已落账的 " + kept
-                        + " 项" + (dropped > 0 ? "、丢弃 " + dropped + " 项（不在本页合法下标内）" : "")
-                        + "｜★ 这些项再点只会命中 dup ⇒ **不会重跑 Instruction**（不二次扣款）");
-                }
-                else if (sameDecision)
-                {
-                    _log.LogInfo("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 已选账本为空，按新页重建");
-                }
-
+                
                 
                 _c2ExclusiveIdx.Clear();
                 for (int i = 0; i < optCount; i++)
@@ -430,6 +451,57 @@ namespace Oikonomia
                     _log.LogInfo("[OI][c2][mutex] 本页否决型选项下标=[" + sb + "]"
                         + "（判据：Instruction 既不扣预算也不改地区经济）⇒ 与其它选项互斥");
                 }
+                _c2Sel.Reset(legal, optCount, lim);
+                
+                
+                
+                
+                {
+                    var ex = new List<int>(_c2ExclusiveIdx.Count);
+                    foreach (var x in _c2ExclusiveIdx) ex.Add(x);
+                    _c2Sel.SetExclusive(ex);
+                }
+                _c2Active = true;
+                _c2ConfirmOption = null;
+                _c2ConfirmIndex = -1;
+                _c2Families.Add(family);
+
+                if (sameDecision && carry.Count > 0)
+                {
+                    int dropped;
+                    int kept = _c2Sel.Restore(carry, out dropped);
+                    int undoKept = 0, ledgerBack = 0, numBack = 0;
+                    for (int i = 0; i < carry.Count; i++)
+                    {
+                        if (!_c2Sel.Contains(carry[i])) continue;
+                        
+                        _c2Sel.NoteCost(carry[i], carryCost[i]);
+                        ledgerBack++;
+                        
+                        
+                        if (!carryCharged[i]) _c2Sel.NoteCharged(carry[i], false);
+                        if (carryNum[i] != null && carryNum[i].Count > 0)
+                        {
+                            _c2Sel.NoteNumDeltas(carry[i], carryNum[i]);
+                            numBack++;
+                        }
+                        if (carryUndo[i].Length == 0) continue;
+                        _c2Sel.NoteUndo(carry[i], carryUndo[i]);
+                        undoKept++;
+                    }
+                    _log.LogWarning("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 保留已落账的 " + kept
+                        + " 项" + (dropped > 0 ? "、丢弃 " + dropped + " 项（不在本页合法下标内）" : "")
+                        + "｜撤回指令带过来 " + undoKept + " 条（可取消）"
+                        + "｜★【CTP.8】代价账带回来 " + ledgerBack + " 条 · 实测数值账带回来 " + numBack + " 条"
+                        + "（重进后「代价未落地不许确认」与「撤回按实测」都不失效）"
+                        + "｜★ 这些项再点 = **取消**（2.17.4 起；配置 [C2] Deselect=false 则回到幂等 dup）"
+                        + "，**不会重跑 Instruction**（不二次扣款）");
+                }
+                else if (sameDecision)
+                {
+                    _log.LogInfo("[OI][c2][sync] 同一决策重进（name=" + Short(name) + "）⇒ 已选账本为空，按新页重建");
+                }
+
 
                 
                 
@@ -573,12 +645,234 @@ namespace Oikonomia
 
 
 
+        private static bool RunUndoInstruction(int idx, string inverse, string forward)
+        {
+            var plan = C2UndoRule.Plan(inverse);
+
+            
+            
+            
+            
+            
+            
+            var numNames = new List<string>();
+            var numExpect = new List<int>();
+            var numBefore = new List<int?>();
+            for (int i = 0; i < plan.Stmts.Count; i++)
+            {
+                var s0 = plan.Stmts[i];
+                if (s0.Op != '+' && s0.Op != '-') continue;
+                if (string.Equals(s0.Name, C2BudgetRule.BudgetVar, StringComparison.OrdinalIgnoreCase)) continue;
+                int v0;
+                if (!int.TryParse(s0.Value, out v0)) continue;
+                int declaredInv = s0.Op == '+' ? v0 : -v0;      
+                
+                
+                int wantInv = _c2Sel.ExpectedInverseDelta(idx, s0.Name, declaredInv);
+                numNames.Add(s0.Name);
+                numExpect.Add(wantInv);
+                numBefore.Add(C2ReadIntScalar(s0.Name));
+                if (wantInv != declaredInv)
+                    _log.LogInfo("[OI][c2][unpick][num] " + s0.Name + "：声明反向 " + declaredInv
+                        + " ⇒ 按**选中时实测**改判为 " + wantInv + "（选中时实测 "
+                        + (_c2Sel.MeasuredDeltaOf(idx, s0.Name) ?? 0) + "）");
+            }
+
+            
+            bool ranOk = true;
+            if (!string.IsNullOrEmpty(inverse))
+            {
+                ranOk = RunWholeInstruction(inverse);
+                if (!ranOk)
+                    _log.LogError("[OI][c2][unpick] ✘✘ 第 " + idx + " 项的撤回指令**执行未生效**"
+                        + "（回读不符；明细看同一行的 [OI][c2][verify]）：" + Short(inverse));
+            }
+
+            
+            int numKnown = 0, numMiss = 0;
+            {
+                var sbNum = new StringBuilder();
+                for (int i = 0; i < numNames.Count; i++)
+                {
+                    int? before = numBefore[i];
+                    int? after = C2ReadIntScalar(numNames[i]);
+                    if (before == null || after == null) continue;      
+                    numKnown++;
+                    int actual = after.Value - before.Value;
+                    bool ok = actual == numExpect[i];
+                    if (!ok) numMiss++;
+                    sbNum.Append(' ').Append(numNames[i]).Append(' ').Append(before.Value)
+                         .Append("→").Append(after.Value).Append("（实测 ")
+                         .Append(actual >= 0 ? "+" : "").Append(actual)
+                         .Append("，期望 ").Append(numExpect[i] >= 0 ? "+" : "").Append(numExpect[i])
+                         .Append("）").Append(ok ? " ✓" : " ✘");
+                }
+                if (numKnown > 0)
+                {
+                    string line = "[OI][c2][unpick][verify] 数值回读：" + (numKnown - numMiss) + "/" + numKnown
+                        + " 符合反向净变化" + sbNum;
+                    if (numMiss == 0) _log.LogInfo(line);
+                    else _log.LogError(line + " ⇒ 撤回没按预期落地（可能被钳制，或有别处改了同一个变量）");
+                }
+            }
+
+            
+            int known = 0, hit = 0, miss = 0;
+            var sb = new StringBuilder();
+            for (int i = 0; i < plan.Stmts.Count; i++)
+            {
+                var st = plan.Stmts[i];
+                if (st.Op != '=' || string.IsNullOrEmpty(st.Value)) continue;   
+                bool want = string.Equals(st.Value, "true", StringComparison.OrdinalIgnoreCase);
+                bool? got = C2VarIsTrue(st.Name);
+                if (got == null) continue;                                     
+                known++;
+                bool ok = got.Value == want;
+                if (ok) hit++; else miss++;
+                sb.Append(" Variable[\"").Append(st.Name).Append("\"]=")
+                  .Append(got.Value ? "True" : "False").Append(ok ? " ✓" : " ✘");
+            }
+            if (known > 0)
+            {
+                string line = "[OI][c2][unpick][verify] 撤回后旗标回读：" + hit + "/" + known + " 回到期望值" + sb;
+                if (miss == 0) _log.LogInfo(line);
+                else _log.LogError(line + " ⇒ 撤回没落地（旗标还是旧值）");
+            }
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            bool undoTe = C2UndoCore.Effective(ranOk, known, miss, numKnown, numMiss);
+            if (undoTe) return true;
+
+            bool compensated = false;
+            if (C2UndoCore.MustCompensate(ranOk, known, miss, numKnown, numMiss)
+                && !string.IsNullOrEmpty(forward))
+            {
+                int bBefore = C2ReadBudgetVar();
+                bool rf = RunWholeInstruction(forward);
+                int bAfter = C2ReadBudgetVar();
+                
+                
+                
+                
+                
+                
+                C2BudgetCost fcost = C2BudgetRule.Parse(forward);
+                bool budgetApplies = fcost.Found && fcost.Delta != 0;
+                bool budgetOk = !budgetApplies
+                    || bBefore == int.MinValue || bAfter == int.MinValue || bAfter < bBefore;
+                compensated = rf && budgetOk;
+                _log.LogError("[OI][c2][unpick][comp] 撤回未确证落地 ⇒ 已**重放正向指令**把「选中态」恢复回去"
+                    + "（补偿=" + (compensated ? "成功 ✓" : "**未确证** ✘") + "）｜"
+                    + (budgetApplies ? "" : "本选项不动预算 ⇒ **预算判据不适用**（只看旗标回读）｜")
+                    + C2BudgetRule.BudgetVar + " " + BudgetText(bBefore) + " → " + BudgetText(bAfter)
+                    + "｜正向指令=\"" + Short(forward) + "\"｜预期结果：取消作废 = 旗标/预算/数值/账本**全都没变**");
+            }
+            else
+            {
+                _log.LogError("[OI][c2][unpick][comp] ⚠ 撤回未确证落地，但**没有可重放的正向指令**"
+                    + "（forward 为空）⇒ 无法补偿 ⇒ 账实可能不符，请回报！｜撤回=\"" + Short(inverse) + "\"");
+            }
+            return false;
+        }
+
+        
+
+
+
+
+        private static int? C2ReadIntScalar(string name)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(name)) return null;
+
+                
+                
+                
+                
+                int lua = int.MinValue;
+                try { lua = ReadIntVar(name, C2NumScanLo, C2NumScanHi); } catch { }
+
+                
+                int? tbl = null;
+                try
+                {
+                    string raw, kind, how;
+                    if (ArticyVars.TryReadScalar(name, out raw, out kind, out how))
+                    {
+                        int v;
+                        if (int.TryParse(raw, out v)) tbl = v;
+                    }
+                }
+                catch { }
+
+                if (lua != int.MinValue)
+                {
+                    if (tbl.HasValue && tbl.Value != lua)
+                        _log.LogWarning("[OI][c2][num] ⚠ 两个读口**不一致** " + name
+                            + "：Lua==" + lua + " · 活值表=" + tbl.Value
+                            + " ⇒ **以 Lua 为准**（撤回/回读判据都用它）｜这就是 2.17.56 真机"
+                            + "「0→0 期望 −1」那种假失败的形态");
+                    return lua;
+                }
+                return tbl;
+            }
+            catch { return null; }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+        private const int C2NumScanLo = -40;
+        private const int C2NumScanHi = 120;
+
+        
+
+
+
+
+
+
+
         private static bool Pre_C2OptionClick(object __instance)
         {
             try
             {
                 if (EconomyConfig.C2MultiSelect == null || !EconomyConfig.C2MultiSelectOn) return true;
                 if (!_c2Active || _c2Panel == null || __instance == null) return true;
+
+                
+                
+                
+                
+                
+                {
+                    object btnData = null;
+                    try { btnData = Reflect.Prop(__instance, "currentDecisionData"); } catch { btnData = null; }
+                    if (btnData != null && !string.IsNullOrEmpty(_c2PanelName))
+                    {
+                        string btnName = IdentifyDecisionName(btnData);
+                        if (!string.IsNullOrEmpty(btnName)
+                            && !string.Equals(btnName, _c2PanelName, StringComparison.Ordinal))
+                            return true;   
+                    }
+                }
 
                 
                 object opt = Reflect.Prop(__instance, "currentDecisionOption");
@@ -620,7 +914,7 @@ namespace Oikonomia
                 
                 
                 bool isConfirm = (_c2ConfirmOption != null && ReferenceEquals(opt, _c2ConfirmOption))
-                    || (_c2ConfirmIndex >= 0 && btnIndex == _c2ConfirmIndex);
+                    || (_c2ConfirmOption != null && _c2ConfirmIndex >= 0 && btnIndex == _c2ConfirmIndex);
                 if (isConfirm)
                 {
                     string whyOk;
@@ -631,10 +925,21 @@ namespace Oikonomia
                         return false;
                     }
                     _log.LogInfo("[OI][c2][confirm] ★ 确认（" + whyOk + "）⇒ 放行游戏自己的落账流程 ✓"
-                        + "｜本页已选 [" + Join(_c2Sel.Picked) + "]");
+                        + "｜本页已选 [" + Join(_c2Sel.Picked) + "]"
+                        + "｜★【2.17.59】对账：已扣 " + _c2Sel.ChargedCostTotal + "/" + _c2Sel.DeclaredCostTotal
+                        + " 点（账实" + (_c2Sel.ChargedCostTotal == _c2Sel.DeclaredCostTotal ? "相符 ✓" : "不符 ✘")
+                        + "）｜否决型并存=" + (_c2Sel.HasIllegalExclusiveMix ? "有 ✘" : "无 ✓")
+                        + "｜★ 确认项自己的 Instruction 是空串 ⇒ 扣款全在上面的点击里，所以这里必须对账");
                     _c2Active = false;
                     _c2ConfirmOption = null;
                     _c2Panel = null;
+                    
+                    
+                    
+                    
+                    
+                    _c2PanelName = "";
+                    _c2Sel.Reset(0, new C2Limits { Min = 0, Max = 0 });
                     return true;
                 }
 
@@ -648,11 +953,105 @@ namespace Oikonomia
                 }
 
                 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                if (_c2Sel.Contains(idx))
+                {
+                    if (!EconomyConfig.C2DeselectOn)
+                    {
+                        _log.LogWarning("[OI][c2][pick] ⚠ 第 " + idx + " 项未选中：该项已选过（cfg [C2] Deselect=false ⇒"
+                            + " 取消功能已关，回到 2.17.3 的幂等语义：不再执行它的指令）"
+                            + " ⇒ 面板不关，已选不变（" + _c2Sel.Describe() + "）");
+                        return false;
+                    }
+
+                    string whyU, inverse;
+                    string can = _c2Sel.CanUnpick(idx, out whyU, out inverse);
+                    if (can != "ok")
+                    {
+                        _log.LogWarning("[OI][c2][unpick] ⚠ 第 " + idx + " 项**不能取消**：" + whyU
+                            + " ⇒ 面板不关，已选不变（" + _c2Sel.Describe() + "）");
+                        return false;
+                    }
+
+                    
+                    
+                    
+                    
+                    if (!_c2Sel.ChargedOf(idx))
+                    {
+                        string whyRb2;
+                        string rb2 = _c2Sel.TryRollback(idx, out whyRb2);
+                        _log.LogWarning("[OI][c2][unpick] ⚠ 第 " + idx + " 项的代价从未落地 ⇒ **不跑撤回指令**"
+                            + "（撤回会白送钱），只回滚账本（" + rb2 + "：" + whyRb2 + "）⇒ " + _c2Sel.Describe());
+                        SyncButtonTexts(_c2Panel, _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue));
+                        return false;
+                    }
+
+                    
+                    string fwdInstr = ReadOptionInstruction(opt);
+                    bool undoOk = RunUndoInstruction(idx, inverse, fwdInstr);
+
+                    
+                    if (!undoOk)
+                    {
+                        _log.LogError("[OI][c2][unpick] ✘✘ 第 " + idx + " 项的撤回**未生效** ⇒ 取消作废，"
+                            + "已选保持不变（" + _c2Sel.Describe() + "）｜撤回指令=\"" + Short(inverse) + "\""
+                            + "｜★ CTP.7：撤回失败已重放正向指令补偿（见上一行 [comp]）⇒ 世界态 = 取消前的选中态"
+                            + "｜★ 这是「少扣钱/多退钱」那道门的兜底：宁可取消不了，也不许账实不符");
+                        SyncButtonTexts(_c2Panel, _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue));
+                        return false;
+                    }
+
+                    
+                    string whyU2, inv2;
+                    string ru = _c2Sel.TryUnpick(idx, out whyU2, out inv2);
+                    if (ru != "ok")
+                    {
+                        _log.LogError("[OI][c2][unpick] ✘✘ 撤回已执行但改账本失败（" + ru + "：" + whyU2
+                            + "）⇒ **账实不符，请回报**（副作用已撤回、勾还在）");
+                        return false;
+                    }
+
+                    
+                    string cancelText = _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue);
+                    if (_c2ConfirmOption != null)
+                    {
+                        Reflect.SetPropOrField(_c2ConfirmOption, "Text", cancelText);
+                        string rb = Convert.ToString(Reflect.Prop(_c2ConfirmOption, "Text"));
+                        if (rb != cancelText)
+                            _log.LogWarning("[OI][c2][unpick] ⚠ 确认项文案改写未生效（回读=\"" + Short(rb) + "\"）");
+                    }
+                    SyncButtonTexts(_c2Panel, cancelText);
+
+                    _log.LogInfo("[OI][c2][unpick] ★ 已取消第 " + idx + " 项（" + _c2Sel.Describe() + "）"
+                        + "｜撤回指令=\"" + Short(inverse) + "\"｜撤回执行+回读=生效=True ✓"
+                        + "｜确认项=\"" + Short(cancelText) + "\"｜面板**不关**（可继续选）");
+                    _c2Lines++;
+                    return false;
+                }
+
+                
                 bool pickExclusive = _c2ExclusiveIdx.Contains(idx);
                 if (pickExclusive && _c2Sel.Picked.Count > 0)
                 {
                     _log.LogWarning("[OI][c2][mutex] ⚠ 第 " + idx + " 项是「否决型」，与已选项 ["
                         + Join(_c2Sel.Picked) + "] 互斥 ⇒ 本次不选、面板不关");
+                    
+                    
+                    
+                    SyncButtonTexts(_c2Panel, L10n.T("⚠ 「不投资」与已选 ", "⚠ \"Don't invest\" conflicts with ")
+                        + _c2Sel.Picked.Count
+                        + L10n.T(" 项互斥：要改成不投资，请先**再点一次那些已选项**把它们取消",
+                                 " selected option(s): to switch to Don't invest, click those selected options again to deselect them"));
                     return false;
                 }
                 if (!pickExclusive)
@@ -661,7 +1060,11 @@ namespace Oikonomia
                     {
                         if (!_c2ExclusiveIdx.Contains(_c2Sel.Picked[i])) continue;
                         _log.LogWarning("[OI][c2][mutex] ⚠ 已选了「否决型」第 " + _c2Sel.Picked[i]
-                            + " 项 ⇒ 不能再选第 " + idx + " 项（请先取消或改选）⇒ 本次不选、面板不关");
+                            + " 项 ⇒ 不能再选第 " + idx + " 项（★ 再点一次那个已选项即可取消它）⇒ 本次不选、面板不关");
+                        SyncButtonTexts(_c2Panel, L10n.T("⚠ 已选了「不投资」⇒ 不能再选这一项；",
+                                                           "⚠ \"Don't invest\" is already selected ⇒ you cannot pick this option; ")
+                            + L10n.T("要改选，请先**再点一次「不投资」**把它取消",
+                                     "to change your choice, click \"Don't invest\" again to deselect it"));
                         return false;
                     }
                 }
@@ -672,12 +1075,16 @@ namespace Oikonomia
                 
                 
                 
-                if (!_c2Sel.Contains(idx)
-                    && (_c2Sel.Max <= 0 || _c2Sel.Count < _c2Sel.Max)
+                
+                if ((_c2Sel.Max <= 0 || _c2Sel.Count < _c2Sel.Max)
                     && !BudgetAllowsPick(idx, opt)) return false;
 
-                string r = _c2Sel.TryPick(idx, out why);
-                if (r != "ok")
+                
+                
+                string invFromToggle;
+                bool nowPicked;
+                string r = _c2Sel.TryToggle(idx, out why, out invFromToggle, out nowPicked);
+                if (r != "pick" || !nowPicked)
                 {
                     _log.LogWarning("[OI][c2][pick] ⚠ 第 " + idx + " 项未选中：" + why + " ⇒ 面板不关，已选不变（"
                         + _c2Sel.Describe() + "）");
@@ -689,9 +1096,16 @@ namespace Oikonomia
                 
                 string instr = ReadOptionInstruction(opt);
                 bool ranOk = false;
+                
+                var pickNumDeltas = new Dictionary<string, int>(StringComparer.Ordinal);
                 if (!string.IsNullOrEmpty(instr))
                 {
-                    ranOk = RunWholeInstruction(instr);
+                    ranOk = RunWholeInstruction(instr, pickNumDeltas);
+                    
+                    
+                    
+                    
+                    _c2Sel.NoteNumDeltas(idx, pickNumDeltas);
                     if (!ranOk)
                         _log.LogError("[OI][c2][pick] ✘✘ 第 " + idx + " 项的 Instruction **执行未生效**（回读不符或通道失败；"
                             + "明细看同一行的 [OI][c2][verify]）：" + Short(instr));
@@ -699,6 +1113,70 @@ namespace Oikonomia
                 else
                 {
                     _log.LogWarning("[OI][c2][pick] ⚠ 第 " + idx + " 项的 Instruction 为空（没有要落账的东西）");
+                }
+
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var pickCost = C2BudgetRule.Parse(instr);
+                _c2Sel.NoteCost(idx, pickCost.Found ? -pickCost.Delta : 0);
+                bool chargeOk = string.IsNullOrEmpty(instr) || ranOk;
+                _c2Sel.NoteCharged(idx, chargeOk);
+                if (!chargeOk)
+                {
+                    string whyRb;
+                    string rb = _c2Sel.TryRollback(idx, out whyRb);
+                    string flagOnly = C2UndoRule.FlagOnlyInverse(instr);
+                    bool flagCleaned = false;
+                    if (flagOnly.Length > 0) flagCleaned = RunWholeInstruction(flagOnly);
+                    _log.LogError("[OI][c2][rollback] ✘✘ 第 " + idx + " 项的代价**没有落地** ⇒ 回滚账本（" + rb
+                        + "：" + whyRb + "）｜已清旗标=" + (flagOnly.Length == 0 ? "无需（该指令没有布尔语句）"
+                            : (flagCleaned ? "true ✓" : "false ✘")) + "｜清旗指令=\"" + Short(flagOnly) + "\""
+                        + "｜★ 现在已选=" + _c2Sel.Describe()
+                        + "｜★ 这一下**不算你选了**（不扣钱就不许开工）；再点一次会重新尝试");
+                    string rbText = L10n.T("⚠ 本项代价未落地，已自动撤销（", "⚠ This option's cost did not land; automatically reverted (")
+                        + _c2Sel.ConfirmText(EconomyConfig.C2ConfirmTextValue) + L10n.T("）", ")");
+                    SyncButtonTexts(_c2Panel, rbText);
+                    _c2Lines++;
+                    return false;      
+                }
+
+                
+                
+                
+                
+                
+                
+                
+                
+                var undoPlan = C2UndoRule.Plan(instr);
+                if (undoPlan.Reversible)
+                {
+                    _c2Sel.NoteUndo(idx, undoPlan.InverseInstruction);
+                    _log.LogInfo("[OI][c2][undo] 第 " + idx + " 项已登记撤回指令（" + undoPlan.Describe() + "）");
+                }
+                else
+                {
+                    _c2Sel.NoteUndo(idx, "");
+                    _log.LogWarning("[OI][c2][undo] ⚠ 第 " + idx + " 项**不可取消**：" + undoPlan.Why
+                        + " ⇒ 再点它不会取消（面板不关、已选不变）｜语句数=" + undoPlan.Count
+                        + "｜原文=\"" + Short(instr) + "\"");
                 }
 
                 
@@ -717,7 +1195,10 @@ namespace Oikonomia
 
                 _log.LogInfo("[OI][c2][pick] ★ 已选第 " + idx + " 项（" + _c2Sel.Describe() + "）"
                     + " ｜ 指令执行+回读=" + (string.IsNullOrEmpty(instr) ? "空" : (ranOk ? "生效=True ✓" : "生效=False ✘"))
-                    + " ｜ 面板**不关**（多选模式）｜ 确认项=\"" + Short(newText) + "\"");
+                    + " ｜ 面板**不关**（多选模式）｜ 确认项=\"" + Short(newText) + "\""
+                    + " ｜ 可取消=" + (undoPlan.Reversible
+                        ? "true ✓（再点一次 = 撤回到点之前）"
+                        : "false ✘（再点不会取消：撤回不了）"));
                 _c2Lines++;
                 return false;   
             }
@@ -846,7 +1327,18 @@ namespace Oikonomia
         
         private static string CfgPrefixes()
         {
-            try { return EconomyConfig.C2Prefixes == null ? "" : (EconomyConfig.C2Prefixes.Value ?? ""); }
+            try
+            {
+                string s = EconomyConfig.C2Prefixes == null ? "" : (EconomyConfig.C2Prefixes.Value ?? "");
+                
+                
+                
+                
+                const string need = "Turn06_Decision_RegionalInvestment";
+                if (s.IndexOf(need, StringComparison.Ordinal) < 0)
+                    s = s.Length == 0 ? need : (s + "|" + need);
+                return s;
+            }
             catch { return ""; }
         }
 
@@ -972,11 +1464,14 @@ namespace Oikonomia
                 {
                     
                     _log.LogWarning(line + " ⇒ **本次不选、面板不关**（预算不够再投一个；"
-                        + "可以先确认已选的，或改选成本更低的 —— 本页没有「取消已选」，所以已选的那几项仍然生效）");
+                        + "可以先确认已选的，或改选成本更低的 —— ★【2.17.4】也可以**再点一次已选项把它取消**"
+                        + "（会把它扣的预算退回来））");
                     
                     
-                    SyncButtonTexts(_c2Panel, "⚠ 预算不足：本项需 " + v.Cost + "，当前 " + v.Budget
-                        + "（选后 " + v.After + " < 下限 " + v.Floor + "）");
+                    SyncButtonTexts(_c2Panel, L10n.T("⚠ 预算不足：本项需 ", "⚠ Insufficient budget: this option costs ") + v.Cost
+                        + L10n.T("，当前 ", ", current ") + v.Budget
+                        + L10n.T("（选后 ", " (after pick ") + v.After
+                        + L10n.T(" < 下限 ", " < floor ") + v.Floor + L10n.T("）", ")"));
                     return false;
                 }
                 if (_c2BudgetLines < C2BudgetLineCap)
@@ -1048,6 +1543,12 @@ namespace Oikonomia
 
         private static bool RunWholeInstruction(string instruction)
         {
+            return RunWholeInstruction(instruction, null);
+        }
+
+        
+        private static bool RunWholeInstruction(string instruction, Dictionary<string, int> numDeltas)
+        {
             if (string.IsNullOrEmpty(instruction)) return true;
 
             
@@ -1064,14 +1565,18 @@ namespace Oikonomia
             
             
             int need = 0, declared = 0, patched = 0;
-            PillarInvestment.EnsureDeclaredForRun(out need, out declared, out patched);
+            
+            
+            PillarInvestment.EnsureDeclaredForRun(instruction, out need, out declared, out patched);
 
             
             
             
             var ownFlags = OwnFlagTargets(instruction);
-            _log.LogInfo("[OI][c2][prep] 声明表：本策略需要的自有旗标=" + need + " 已声明=" + declared
-                + "/" + need + " 本次补登记=" + patched + "｜本条指令涉及自有旗标=" + ownFlags.Count);
+            _log.LogInfo("[OI][c2][prep] 声明表（**只认活表** _variableNames）：本条指令+自有旗标共需名字=" + need
+                + " 引擎侧在表=" + declared + "/" + need + " 本次补登记=" + patched
+                + "｜本条指令涉及自有旗标=" + ownFlags.Count
+                + "（★ 2026-12-15：读档会把 `LuaEngine` 的两张表**换成新对象**，所以这里每次都重新问、缺了就补）");
 
             
             
@@ -1151,6 +1656,31 @@ namespace Oikonomia
             
             
             
+            
+            
+            
+            
+            var numNames = new List<string>();
+            var numDeclared = new List<int>();
+            var numBefore = new List<int?>();
+            {
+                var fwdPlan = C2UndoRule.Plan(instruction);
+                for (int i = 0; i < fwdPlan.Stmts.Count; i++)
+                {
+                    var s0 = fwdPlan.Stmts[i];
+                    if (s0.Op != '+' && s0.Op != '-') continue;
+                    if (string.Equals(s0.Name, C2BudgetRule.BudgetVar, StringComparison.OrdinalIgnoreCase)) continue;
+                    int v0;
+                    if (!int.TryParse(s0.Value, out v0)) continue;
+                    numNames.Add(s0.Name);
+                    numDeclared.Add(s0.Op == '+' ? v0 : -v0);
+                    numBefore.Add(C2ReadIntScalar(s0.Name));
+                }
+            }
+
+            
+            
+            
             bool invoked = false;
             var m = LuaRunMethod();
             if (m != null)
@@ -1198,6 +1728,67 @@ namespace Oikonomia
             
             
             
+            
+            
+            
+            {
+                var sbNum = new StringBuilder();
+                int known = 0, miss = 0;
+                for (int i = 0; i < numNames.Count; i++)
+                {
+                    int? b0 = numBefore[i];
+                    int? a0 = C2ReadIntScalar(numNames[i]);
+                    if (b0 == null || a0 == null) continue;      
+                    known++;
+                    int numAct = a0.Value - b0.Value;
+                    bool okDecl = numAct == numDeclared[i];
+                    if (!okDecl) miss++;
+                    if (numDeltas != null) numDeltas[numNames[i]] = numAct;
+                    sbNum.Append(' ').Append(numNames[i]).Append(' ').Append(b0.Value)
+                         .Append("→").Append(a0.Value).Append("（实测 ")
+                         .Append(numAct >= 0 ? "+" : "").Append(numAct)
+                         .Append("，声明 ").Append(numDeclared[i] >= 0 ? "+" : "").Append(numDeclared[i])
+                         .Append("）").Append(okDecl ? " ✓" : " ⚠");
+                }
+                if (known > 0)
+                {
+                    string pickNumLine = "[OI][c2][pick][num] 数值回读：" + (known - miss) + "/" + known
+                        + " 与声明一致" + sbNum;
+                    if (miss == 0) _log.LogInfo(pickNumLine);
+                    else
+                    {
+                        _log.LogWarning(pickNumLine + " ⇒ 有数值语句**没按声明落地**（选中时它就没生效）"
+                            + "｜不判失败：撤回的期望按**实测**算（C2UndoCore.ExpectedInverseDelta）"
+                            + "｜本条是 2.17.56 真机「0→0 期望 −1」那类形态的判据行");
+                    }
+                }
+            }
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            int repaired = 0;
+            for (int i = 0; i < ownFlags.Count; i++)
+            {
+                if (C2VarIsTrue(ownFlags[i]) != false) continue;      
+                if (WriteOwnFlagFullTable(ownFlags[i])) repaired++;
+            }
+            if (repaired > 0)
+                _log.LogWarning("[OI][c2][verify] ⚠ 指令里的旗标行没落地 ⇒ 已用**全表形式**补写 " + repaired
+                    + " 个：[" + string.Join(", ", ownFlags.ToArray()) + "]"
+                    + "｜这是兜底不是正常路径：正常路径是 [OI][c2][prep] 把名字放进 LuaEngine 的声明表，"
+                    + "裸名被 ConvertStatement 换算成 Variable[\"名\"]（4.0.0 IL 0x33EE77A/0x33EE792）。"
+                    + "**看到这行请把同次的 [OI][vars] 那几行一起报上来**");
+
             int flagTrue = 0, flagKnown = 0;
             for (int i = 0; i < ownFlags.Count; i++)
             {
@@ -1255,6 +1846,38 @@ namespace Oikonomia
         }
 
         
+
+
+
+
+
+
+
+
+        private static bool WriteOwnFlagFullTable(string name)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(name)) return false;
+                if (!OiLua.RunInstant("Variable[\"" + name + "\"] = true; "))
+                {
+                    _log.LogWarning("[OI][c2][verify] ⚠ 兜底补写的 RunInstant 通道失败：" + name);
+                    return false;
+                }
+                bool? now = C2VarIsTrue(name);
+                if (now == true) return true;
+                _log.LogWarning("[OI][c2][verify] ⚠ 兜底补写已调用但回读仍是 "
+                    + (now == null ? "未知" : now.Value.ToString()) + "：变量名=" + name
+                    + "（⇒ 这个名字在游戏变量库里根本不存在，先看 [OI][vars] 的登记行）");
+                return false;
+            }
+            catch (Exception e)
+            {
+                _log.LogWarning("[OI][c2][verify] ⚠ 兜底补写异常 " + e.GetType().Name + "：" + name);
+                return false;
+            }
+        }
+
         private static List<string> OwnFlagTargets(string instruction)
         {
             var back = new List<string>();
@@ -1286,6 +1909,17 @@ namespace Oikonomia
         {
             try
             {
+                
+                
+                
+                
+                
+                
+                
+                bool askedLive;
+                string live = ArticyVars.ConvertExpressionFor(expression, out askedLive);
+                if (askedLive) return live;
+
                 if (_c2ConvertExpr == null)
                 {
                     var t = ArticyVars.ResolveType("LuaConverter");
@@ -1318,7 +1952,11 @@ namespace Oikonomia
             {
                 if (string.IsNullOrEmpty(name)) return null;
                 if (_isTrue == null) return null;
-                var r = _isTrue.Invoke(null, new object[] { name });
+                
+                
+                
+                object r; string why;
+                if (!ArticyVars.TryInvokeLua("IsTrue", new object[] { name }, out r, out why)) return null;
                 if (r is bool b) return b;
                 return null;
             }

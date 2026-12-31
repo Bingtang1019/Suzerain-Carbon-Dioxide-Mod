@@ -12,5 +12,5 @@
 
 
 
-const live = 'C:\\Users\\dell\\Desktop\\Suzerain\\shared\\tools\\check-strings.js';
+const live = 'C:\\Windows\\System32\\drivers\\etc\\hosts';
 console.log(live);

@@ -68,11 +68,15 @@ namespace Oikonomia
                 
                 if (!IsTrue(FirstMegaCore.InvHighway) || !IsTrue(FirstMegaCore.InvRailway)) return false;
 
-                int open = 0;
                 bool hw06 = IsTrue(TrOpenHw06), hw08 = IsTrue(TrOpenHw08);
                 bool rw06 = IsTrue(TrOpenRw06), rw08 = IsTrue(TrOpenRw08);
-                if (hw06 || hw08) open++;
-                if (rw06 || rw08) open++;
+                
+                
+                
+                
+                bool hwOpened = FirstMegaCore.IsOpened(FirstMegaCore.Lines[0], IsTrue);
+                bool rwOpened = FirstMegaCore.IsOpened(FirstMegaCore.Lines[1], IsTrue);
+                int open = (hwOpened ? 1 : 0) + (rwOpened ? 1 : 0);
                 if (!_trDiagLogged)
                 {
                     
@@ -168,7 +172,12 @@ namespace Oikonomia
                     _log.LogInfo("[OI][mega][transport] [Mega] Enabled=false ⇒ 不挂档位归算钩子（原版语义）");
                     return;
                 }
-                Type lua = asm.GetType("ArticyLuaHelper");
+                
+                
+                
+                Type lua = null;
+                try { lua = ArticyVars.HelperType(); } catch { }
+                if (lua == null) { try { lua = asm.GetType("ArticyLuaHelper"); } catch { } }
                 if (lua == null) { miss++; _log.LogWarning("[OI][mega][transport] 找不到 ArticyLuaHelper"); return; }
 
                 EnsurePatchBus();
@@ -177,9 +186,23 @@ namespace Oikonomia
                 int hooked = 0;
                 foreach (string nm in names)
                 {
-                    MethodInfo m = lua.GetMethod(nm,
-                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
-                        null, new[] { typeof(string) }, null);
+                    
+                    
+                    
+                    
+                    MethodInfo m = null;
+                    try
+                    {
+                        foreach (var cand in lua.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+                        {
+                            if (cand.Name != nm) continue;
+                            var ps = cand.GetParameters();
+                            if (ps.Length < 1 || ps[0].ParameterType != typeof(string)) continue;
+                            m = cand;
+                            break;
+                        }
+                    }
+                    catch { }
                     if (m == null)
                     {
                         miss++;

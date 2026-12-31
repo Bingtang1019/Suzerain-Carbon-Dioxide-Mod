@@ -19,11 +19,17 @@ namespace Oikonomia
     {
         private const string NameInDb = "Organisations_InterGovernmental_MTFC";
         private const string NameInDb2 = "History_Misc_MTFCBF1951S7";
-        private const string Title = "金融互信委员会";
+        
+        
+        
+        
+        private static string Title => L10n.T("金融互信委员会",
+            "Alliance of Nations Mutual Trust Finance Commission");
 
-        private const string Description = CodexData.Desc1;
+        
+        private static string Description => CodexData.Desc1;
 
-        private const string Description2 = CodexData.Desc2;
+        private static string Description2 => CodexData.Desc2;
 
         private static ManualLogSource _log;
         private static bool _logged;
@@ -89,7 +95,18 @@ namespace Oikonomia
             var t = Reflect.FindType(asm, "EntityDataManager");
             if (t == null) { miss++; _log.LogWarning("[OI][codex] EntityDataManager not found"); return; }
             var m = Reflect.FindMethod(t, "LoadDataFromTextAssets");
-            if (m == null) { miss++; _log.LogWarning("[OI][codex] LoadDataFromTextAssets not found"); return; }
+            if (m == null)
+            {
+                
+                
+                
+                
+                miss++;
+                VeinsInject.Register(BusOwner, "CodexEntryData", NameInDb, BuildAllEntries);
+                _log.LogWarning("[OI][codex] LoadDataFromTextAssets 不存在（4.0.0）⇒ 改注册 VeinsInject 载荷 table=CodexEntryData（Route B）");
+                _log.LogInfo("[OI][codex] 4.0.0 载荷自述：entries=2 names=" + NameInDb + "," + NameInDb2);
+                return;
+            }
 
             try
             {
@@ -127,6 +144,11 @@ namespace Oikonomia
 
                 var trimmed = json.TrimEnd();
                 int close = trimmed.LastIndexOf(']');           
+                
+                
+                
+                
+                
                 if (close < 0) return;
                 int open = trimmed.LastIndexOf('[', close);
                 if (open < 0) return;
@@ -152,6 +174,12 @@ namespace Oikonomia
             }
         }
 
+        
+        private static string BuildAllEntries()
+        {
+            return BuildEntryJson() + "," + BuildEntryJson2();
+        }
+
         private static string BuildEntryJson()
         {
             var sb = new StringBuilder();
@@ -161,13 +189,15 @@ namespace Oikonomia
             sb.Append("\"IsWIP\":false,");
             sb.Append("\"Notes\":\"\",");
             sb.Append("\"NameInDatabase\":\"" + NameInDb + "\",");
-            sb.Append("\"TagsProperties\":{\"Tags\":\"\"},");
-            sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]},");
-            sb.Append("\"CodexEntryProperties\":{");
+            sb.Append("\"TagsProperties\":{\"Tags\":\"\"}");
+            
+            sb.Append(VeinsInject.StoryPackFragment("StoryPack_Main"));
+            sb.Append(",\"CodexEntryProperties\":{");
             sb.Append("\"Title\":\"" + Esc(Title) + "\",");
             sb.Append("\"Topic\":\"CodexTopic_Organisations_InterGovernmental\",");
             sb.Append("\"Category\":\"CodexCategory_Organisations\",");
-            sb.Append("\"Keywords\":[\"金融互信委员会\",\"MTFC\"],");
+            sb.Append("\"Keywords\":[\"" + L10n.T("金融互信委员会",
+                "Alliance of Nations Mutual Trust Finance Commission") + "\",\"MTFC\"],");
             sb.Append("\"ImagePath\":\"Codex Entries/c_mtfc\",");
             sb.Append("\"Description\":\"" + Esc(Description) + "\",");
             sb.Append("\"IsNotificationActive\":false");
@@ -184,10 +214,11 @@ namespace Oikonomia
             sb.Append("\"IsWIP\":false,");
             sb.Append("\"Notes\":\"\",");
             sb.Append("\"NameInDatabase\":\"" + NameInDb2 + "\",");
-            sb.Append("\"TagsProperties\":{\"Tags\":\"\"},");
-            sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]},");
-            sb.Append("\"CodexEntryProperties\":{");
-            sb.Append("\"Title\":\"MTFC-BF-1951-S-7决议\",");
+            sb.Append("\"TagsProperties\":{\"Tags\":\"\"}");
+            
+            sb.Append(VeinsInject.StoryPackFragment("StoryPack_Main"));
+            sb.Append(",\"CodexEntryProperties\":{");
+            sb.Append("\"Title\":\"" + L10n.T("MTFC-BF-1951-S-7决议", "Resolution MTFC-BF-1951-S-7") + "\",");
             sb.Append("\"Topic\":\"CodexTopic_History_MiscHistory\",");
             sb.Append("\"Category\":\"CodexCategory_History\",");
             sb.Append("\"Keywords\":[\"MTFC-BF-1951-S-7\"],");

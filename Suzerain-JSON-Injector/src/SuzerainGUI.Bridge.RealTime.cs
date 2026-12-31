@@ -6,7 +6,6 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
-using System.Windows.Forms;
 
 namespace SuzerainTrainer
 {
@@ -34,7 +33,13 @@ namespace SuzerainTrainer
 
 
 
-    internal static class RealTimeBridge
+
+
+
+
+
+
+    public static class RealTimeBridge
     {
         
         internal const string OiPipeName = "OikonomiaBridge";
@@ -212,7 +217,7 @@ namespace SuzerainTrainer
         
         internal static bool Available() { return Available(OiPipeName); }
 
-        internal static bool Available(string pipeName)
+        public static bool Available(string pipeName)
         {
             lock (gate) { if (InCooldown(StateOf(pipeName))) return false; }
             try

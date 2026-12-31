@@ -4,6 +4,25 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,10 +34,24 @@ internal static class Program
 {
     private const string TypeName = "OneTimeDecreesPanelProperties";
     private const string MemberName = "MaxNumberOfEnactedDecrees";
-    private const string ExpectedInteropSha =
+
+    
+
+
+
+
+    private static readonly string[] KnownInteropSha = new[]
+    {
         
+        "8273f0183937054c2d9ad498e2efa163c1b50587a547bfdf78738660aa31378a",
         
-        "8273f0183937054c2d9ad498e2efa163c1b50587a547bfdf78738660aa31378a";
+        "b7ca1000d2557f0b611ef38ff0f3e501707a9fd05bc6815e76cc86d8d744a59d",
+        
+        "b110b5c722666c60a41311a65d0a9eb1242db4c35dfd7d1685270dcffe672606",
+        
+        "03e76be5a1e8bf82fee7e81560b67fa96260921dd79a28993470e4066521a687",
+    };
+
     private const int ExpectedChecks = 11;
     private static int _fails;
     private static int _total;
@@ -43,13 +76,48 @@ internal static class Program
         Console.WriteLine("═══ task-19：PC 运行时 interop 代理成员面 ═══");
         Console.WriteLine("interop = " + interop);
 
+        
         string sha = Sha256Of(interop);
-        Check("interop DLL sha256 已锁定", string.Equals(sha, ExpectedInteropSha, StringComparison.OrdinalIgnoreCase),
-            "actual=" + sha);
+        bool shaKnown = KnownInteropSha.Any(k => string.Equals(k, sha, StringComparison.OrdinalIgnoreCase));
+        Check("interop DLL sha256 已锁定", shaKnown,
+            "actual=" + sha + "（未在白名单；核过 8 条形状断言后把该值加进 KnownInteropSha）");
+        if (shaKnown)
+        {
+            int idx = Array.FindIndex(KnownInteropSha,
+                k => string.Equals(k, sha, StringComparison.OrdinalIgnoreCase));
+            Console.WriteLine("  info  interop 版本 = " + (idx == 0 ? "3.x" : "4.0.0") + "（白名单第 " + (idx + 1) + " 项）");
+        }
 
-        var asm = AssemblyDefinition.ReadAssembly(interop);
-        TypeDefinition type = asm.MainModule.Types.FirstOrDefault(t => t.FullName == TypeName);
-        Check("PC interop 类型存在：" + TypeName, type != null);
+        
+        TypeDefinition type = null;
+        string typeHome = null;
+        AssemblyDefinition keepAlive = null;      
+        foreach (var asmPath in InteropAssemblyCandidates(interop))
+        {
+            if (!File.Exists(asmPath)) continue;
+            try
+            {
+                var a = AssemblyDefinition.ReadAssembly(asmPath);
+                var t = a.MainModule.Types.FirstOrDefault(x => x.FullName == TypeName);
+                if (t != null)
+                {
+                    type = t; typeHome = Path.GetFileNameWithoutExtension(asmPath); keepAlive = a;
+                    break;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("  info  读 " + Path.GetFileName(asmPath) + " 失败：" + e.GetType().Name);
+            }
+        }
+        GC.KeepAlive(keepAlive);
+
+        Check("PC interop 类型存在：" + TypeName + (typeHome == null ? "" : " @" + typeHome), type != null,
+            "6 个 interop 程序集都查过（Assembly-CSharp / Suzerain.Data / Suzerain.Runtime / VeinsRuntime "
+            + "/ Assembly-CSharp-firstpass / __Generated）");
+        if (type != null && typeHome != "Assembly-CSharp")
+            Console.WriteLine("  info  ★ 该类型在 4.0.0 已搬离 Assembly-CSharp ⇒ 实际在 " + typeHome);
+
         if (type != null)
         {
             PropertyDefinition prop = type.Properties.FirstOrDefault(p => p.Name == MemberName);
@@ -89,8 +157,23 @@ internal static class Program
         {
             Console.WriteLine("结论：PC 运行时 interop 代理暴露可写属性；");
             Console.WriteLine("      “原生成元数据是字段 ⇒ PC 上 AccessTools.Property 必为 null”不成立。");
+            Console.WriteLine("      （4.0.0：该类型已搬到 " + (typeHome ?? "?") + "，形状结论不变。）");
         }
         return _fails == 0 ? 0 : 1;
+    }
+
+    
+    private static IEnumerable<string> InteropAssemblyCandidates(string primaryInterop)
+    {
+        string dir = Path.GetDirectoryName(primaryInterop);
+        
+        yield return primaryInterop;
+        
+        yield return Path.Combine(dir, "Suzerain.Data.dll");
+        yield return Path.Combine(dir, "Suzerain.Runtime.dll");
+        yield return Path.Combine(dir, "VeinsRuntime.dll");
+        yield return Path.Combine(dir, "Assembly-CSharp-firstpass.dll");
+        yield return Path.Combine(dir, "__Generated.dll");
     }
 
     private static string Sha256Of(string path)

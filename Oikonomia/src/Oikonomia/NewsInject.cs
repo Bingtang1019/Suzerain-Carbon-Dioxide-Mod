@@ -19,6 +19,22 @@ namespace Oikonomia
     internal static class NewsInject
     {
         private const string Marker = "OI_News_Mtfc1953";
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+        internal const string IdPrefix = "0x010000CA0000E1";
+
         private static ManualLogSource _log;
         private static bool _logged;
 
@@ -98,7 +114,19 @@ namespace Oikonomia
             var t = Reflect.FindType(asm, "EntityDataManager");
             if (t == null) { miss++; _log.LogWarning("[OI][news] EntityDataManager not found"); return; }
             var m = Reflect.FindMethod(t, "LoadDataFromTextAssets");
-            if (m == null) { miss++; _log.LogWarning("[OI][news] LoadDataFromTextAssets not found"); return; }
+            if (m == null)
+            {
+                
+                
+                
+                
+                miss++;
+                VeinsInject.Register(BusOwner, "NewsData", Marker, BuildAllEntries);
+                _log.LogWarning("[OI][news] LoadDataFromTextAssets 不存在（4.0.0）⇒ 改注册 VeinsInject 载荷 table=NewsData（Route B）");
+                _log.LogInfo("[OI][news] 4.0.0 载荷自述：articles=" + NewsData.Titles.Length + " turn=" + NewsData.TurnNo
+                             + " marker=" + Marker + "（应用时机 = VeinsDatabaseManager.IsLoaded 之后的钩点）");
+                return;
+            }
             try
             {
                 EnsureBus();
@@ -135,6 +163,14 @@ namespace Oikonomia
 
                 var trimmed = json.TrimEnd();
                 int close = trimmed.LastIndexOf(']');
+                
+                
+                
+                
+                
+                
+                
+                
                 if (close < 0) return;
                 int open = trimmed.LastIndexOf('[', close);
                 if (open < 0) return;
@@ -160,11 +196,34 @@ namespace Oikonomia
             }
         }
 
+        
+
+
+
+
+
+        private static string BuildAllEntries()
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < NewsData.Titles.Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                sb.Append(BuildEntry(i));
+            }
+            return sb.ToString();
+        }
+
+        
+        internal static string NewsInjectIdOf(int i)
+        {
+            return IdPrefix + (i + 1).ToString("X2");
+        }
+
         private static string BuildEntry(int i)
         {
             var sb = new StringBuilder();
             sb.Append("{");
-            sb.Append("\"Id\":\"0x010000CA0000B1" + (i + 1).ToString("X2") + "\",");
+            sb.Append("\"Id\":\"" + NewsInjectIdOf(i) + "\",");
             sb.Append("\"Path\":\"Sordland/News/Turn 1\",");
             sb.Append("\"IsWIP\":false,");
             sb.Append("\"Notes\":\"\",");
@@ -178,8 +237,12 @@ namespace Oikonomia
             sb.Append("\"Description\":\"" + Esc(NewsData.Bodies[i]) + "\",");
             sb.Append("\"IsNotificationActive\":false");
             sb.Append("},");
-            sb.Append("\"TagsProperties\":{\"Tags\":\"\"},");
-            sb.Append("\"AppBundleProperties\":{\"StoryPacks\":[\"StoryPack_Main\"]}");
+            sb.Append("\"TagsProperties\":{\"Tags\":\"\"}");
+            
+            
+            
+            
+            sb.Append(VeinsInject.StoryPackFragment("StoryPack_Main"));
             sb.Append("}");
             return sb.ToString();
         }

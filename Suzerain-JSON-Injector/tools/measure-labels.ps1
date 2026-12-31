@@ -1,6 +1,6 @@
 ﻿
 
-param([string]$Exe = 'SuzerainGUI.exe')
+param([string]$Exe = (Join-Path $PSScriptRoot '..\SuzerainGUI.exe'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 

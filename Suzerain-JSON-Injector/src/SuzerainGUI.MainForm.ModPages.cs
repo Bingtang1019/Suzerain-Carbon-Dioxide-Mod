@@ -21,6 +21,9 @@ namespace SuzerainTrainer
             
             void RegisterModPages()
             {
+                
+                
+                ModPageRegistry.Register(new ModsPage(this));
                 ModPageRegistry.Register(new HbModPage(this));
                 ModPageRegistry.Register(new OiModPage(this));
                 ModPageRegistry.Register(new TpModPage(this));   
@@ -615,8 +618,9 @@ namespace SuzerainTrainer
             {
                 if (cmbEvPrefix == null) return;
                 cmbEvPrefix.Items.Clear();
-                bool showBase = core.storyMode == 1 || core.storyMode == 3;
-                bool showDlc = core.storyMode == 2 || core.storyMode == 3;
+                
+                bool showBase = core.storyMode == 1 || core.storyMode == 4;
+                bool showDlc = core.storyMode == 2 || core.storyMode == 4;
                 if (showBase)
                 {
                     cmbEvPrefix.Items.Add("GameCondition.(本体剧情)");

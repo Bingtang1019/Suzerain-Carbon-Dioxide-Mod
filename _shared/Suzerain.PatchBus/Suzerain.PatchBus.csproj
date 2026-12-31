@@ -12,7 +12,8 @@
 
     <GameDir Condition="'$(GameDir)' == ''">D:\Program Files (x86)\Steam\steamapps\common\Suzerain</GameDir>
     <BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
-    <DeployDir>$(GameDir)\BepInEx\plugins</DeployDir>
+    
+    <DeployDir Condition="'$(DeployDir)' == ''">$(GameDir)\BepInEx\plugins</DeployDir>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,16 +1,11 @@
 using System;
-using System.Collections.Generic;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 
 namespace SuzerainTrainer
 {
-
-    
     
 
 
@@ -20,15 +15,26 @@ namespace SuzerainTrainer
 
 
 
-    static class HbBridge
+
+
+
+
+
+    public static class HbBridge
     {
         public const string StateName = "HorrifyingBombardment.state.json";
         public const string OverrideName = "HorrifyingBombardment.override.json";
         public static string LastError = "";
 
         
+        public const int SupportedApiVersion = 1;
+
+        
         public static string Dir()
         {
+            
+            string testDir = Environment.GetEnvironmentVariable("SUZERAIN_BRIDGE_DIR");
+            if (!string.IsNullOrWhiteSpace(testDir)) return testDir;
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "HorrifyingBombardment");
         }
@@ -63,6 +69,10 @@ namespace SuzerainTrainer
         }
 
         
+
+
+
+
         public static bool Running()
         {
             DateTime t = UpdatedAt();
@@ -150,7 +160,7 @@ namespace SuzerainTrainer
                 sb.AppendLine("  \"airSupportActions\": " + supportActions + ",");
                 sb.AppendLine("  \"airBombardmentActions\": " + strikeActions + ",");
                 sb.AppendLine("  \"updatedAt\": \"" + DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture) + "\",");
-                sb.AppendLine("  \"source\": \"Suzerain 修改器 v" + BuildInfo.AssemblyVersion3() + "\""); 
+                sb.AppendLine("  \"source\": \"" + ModBridgeHost.TrainerSourceText() + "\"");
                 sb.AppendLine("}");
 
                 string json = sb.ToString();

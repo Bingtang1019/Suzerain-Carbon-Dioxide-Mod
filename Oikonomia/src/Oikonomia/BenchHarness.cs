@@ -36,7 +36,11 @@ namespace Oikonomia
         private static int _benchStep;
         private static int _benchLines;
         private static bool _benchDone;
-        private static DateTime _benchMenuAt = DateTime.MinValue;
+        
+
+
+
+        private static DateTime _benchStepStartedAt = DateTime.MinValue;
         private static DateTime _benchClickAt = DateTime.MinValue;
         private static object _benchPending;         
         private static object _benchHandler;         
@@ -78,6 +82,12 @@ namespace Oikonomia
         private const int BusPrioBench = 600;
 
         
+        internal const string BusOwnerBenchPump = "Oikonomia.BenchHarness.Pump";
+
+        
+        private const int BusPrioBenchPump = 100;
+
+        
         internal static void InstallBench(Harmony harmony, Assembly asm, ref int ok, ref int miss)
         {
             try
@@ -96,6 +106,41 @@ namespace Oikonomia
                 var t = Reflect.FindType(asm, "ConversationHandler");
                 if (t == null) { miss++; _log.LogWarning("[OI][bench] 找不到 ConversationHandler ⇒ 未挂 ✗"); return; }
                 EnsurePatchBus();
+                _benchStepStartedAt = DateTime.UtcNow;   
+
+                
+                
+                
+                
+                
+                
+                
+                
+                try
+                {
+                    Type pumpType; MethodInfo pumpM; string pumpName, pumpWhy;
+                    if (MainThreadPump.TryFind(out pumpType, out pumpM, out pumpName, out pumpWhy))
+                    {
+                        BusPost(harmony, BusOwnerBenchPump, pumpM, BusPrioBenchPump, ctx => BenchTick());
+                        _log.LogInfo("[OI][bench] 待点执行（BenchTick）已挂主线程泵 " + pumpName + ".Update"
+                            + "（★ 与 [Company] Probe 无关 ✓）");
+                        ok++;
+                    }
+                    else
+                    {
+                        
+                        _log.LogWarning("[OI][bench] ✘ 找不到可用的主线程泵 ⇒ 待点执行只能靠 "
+                            + "[Company] Probe=true 的 Lua.IsTrue 读口驱动（= 原行为）"
+                            + " ⇒ 现在只开 [Bench] Enabled 时**点击不会发生**（请同时开 [Company] Probe，"
+                            + "或查泵候选为何都没解析到）。试过：" + pumpWhy);
+                    }
+                }
+                catch (Exception e)
+                {
+                    _log.LogWarning("[OI][bench] 主线程泵挂载失败（点击链退化成只靠 Lua.IsTrue 读口）："
+                        + e.GetType().Name + " — " + Short(e.Message));
+                }
+
                 int n = 0;
                 foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                 {
@@ -153,7 +198,8 @@ namespace Oikonomia
                 if (!BenchOn || _benchDone) return;
                 _benchHandler = __instance;
                 string texts = BenchOptionsText(responses);
-                _benchMenuAt = DateTime.UtcNow;
+                
+                if (_benchStepStartedAt == DateTime.MinValue) _benchStepStartedAt = DateTime.UtcNow;
                 if (_benchLines < 200)
                 {
                     _benchLines++;
@@ -172,18 +218,18 @@ namespace Oikonomia
                         _benchDone = true;
                         BenchVerdict("★ 到达停止点（stop）⇒ 不点，供定点查看 ✓");
                     }
+                    
+                    if (BenchStepExpired()) BenchStepTimeoutVerdict("stop");
                     return;   
                 }
-                if (st.Kind != "pick") { _benchStep++; return; }
+                if (st.Kind != "pick") { _benchStep++; _benchStepStartedAt = DateTime.UtcNow; return; }
 
                 object hit = BenchFindResponse(responses, st.Needle);
                 if (hit == null)
                 {
-                    if ((DateTime.UtcNow - _benchMenuAt).TotalSeconds > BenchTimeoutSec)
-                    {
-                        _benchDone = true;
-                        BenchVerdict("★ 本步超时：屏里找不到「" + st.Needle + "」✗");
-                    }
+                    
+                    
+                    if (BenchStepExpired()) BenchStepTimeoutVerdict("pick");
                     return;
                 }
                 if (_benchStep >= BenchMaxSteps)
@@ -195,6 +241,7 @@ namespace Oikonomia
                 _benchPending = hit;                       
                 _benchClickAt = DateTime.UtcNow.AddMilliseconds(400);
                 _benchStep++;
+                _benchStepStartedAt = DateTime.UtcNow;     
                 if (_benchLines < 200)
                 {
                     _benchLines++;
@@ -205,11 +252,26 @@ namespace Oikonomia
         }
 
         
+
+
+
+
+
+
+
         private static void BenchTick()
         {
             try
             {
-                if (!BenchOn || _benchDone || _benchPending == null) return;
+                if (!BenchOn || _benchDone) return;
+
+                if (_benchPending == null)
+                {
+                    
+                    if (_benchStep < _bench.Count && BenchStepExpired()) BenchStepTimeoutVerdict("pump");
+                    return;
+                }
+
                 if (DateTime.UtcNow < _benchClickAt) return;
                 object resp = _benchPending; _benchPending = null;
                 if (_benchHandler == null) { _log.LogWarning("[OI][bench] 没有 handler 实例 ⇒ 点不了 ✗"); return; }
@@ -222,18 +284,43 @@ namespace Oikonomia
             catch (Exception e) { try { _log.LogWarning("[OI][bench] 点击异常：" + e.GetType().Name); } catch { } }
         }
 
+        
+
+
+
+        private static bool BenchStepExpired()
+        {
+            if (_benchDone) return false;
+            if (_benchStepStartedAt == DateTime.MinValue) return false;
+            double sec;
+            try { sec = (DateTime.UtcNow - _benchStepStartedAt).TotalSeconds; }
+            catch { return false; }
+            return sec > BenchTimeoutSec;
+        }
+
+        
+        private static void BenchStepTimeoutVerdict(string where)
+        {
+            if (_benchDone) return;
+            _benchDone = true;
+            string needle = (_benchStep >= 0 && _benchStep < _bench.Count) ? _bench[_benchStep].Needle : "(脚本已走完)";
+            BenchVerdict("★ 本步超时（" + BenchTimeoutSec + "s 内没等到「" + needle + "」· 判点=" + where + "）✗");
+        }
+
         private static string BenchOptionsText(object responses)
         {
             var sb = new StringBuilder();
             try
             {
-                var en = responses as IEnumerable;
-                if (en == null) return "(取不到选项 ✗)";
-                int i = 0;
-                foreach (var r in en)
+                
+                
+                
+                var items = Il2CppListScan.Items(responses);
+                if (items == null) return "(取不到选项 ✗)";
+                for (int i = 0; i < items.Count; i++)
                 {
-                    if (i++ > 0) sb.Append(" | ");
-                    sb.Append(BenchResponseText(r));
+                    if (i > 0) sb.Append(" | ");
+                    sb.Append(BenchResponseText(items[i]));
                 }
             }
             catch { }
@@ -261,10 +348,13 @@ namespace Oikonomia
         {
             try
             {
-                var en = responses as IEnumerable;
-                if (en == null) return null;
-                foreach (var r in en)
+                
+                
+                var items = Il2CppListScan.Items(responses);
+                if (items == null) return null;
+                for (int i = 0; i < items.Count; i++)
                 {
+                    object r = items[i];
                     string t = BenchResponseText(r);
                     if (!string.IsNullOrEmpty(t) && t.IndexOf(needle, StringComparison.Ordinal) >= 0) return r;
                 }

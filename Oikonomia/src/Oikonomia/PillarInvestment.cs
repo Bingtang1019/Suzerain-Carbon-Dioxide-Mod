@@ -96,6 +96,10 @@ namespace Oikonomia
 
 
 
+
+
+
+
     internal static class PillarInvestment
     {
         
@@ -109,10 +113,16 @@ namespace Oikonomia
 
 
 
-        internal const string DecisionName = "Turn04_Decision_RegionalInvestment_Pillar";
+
+
+
+        internal const string DecisionName = "Turn06_Decision_RegionalInvestment_Pillar";
 
         
-        internal const string C2RequiredPrefix = "Turn04_Decision_RegionalInvestment";
+
+
+
+        internal const string C2RequiredPrefix = "Turn06_Decision_RegionalInvestment";
 
         
         internal const string ConditionalName = "OI_Conditional_EnableRegionalInvestmentPillar";
@@ -136,7 +146,7 @@ namespace Oikonomia
         
 
         
-        internal const int TargetTurnNo = 4;
+        internal const int TargetTurnNo = 6;
 
         
 
@@ -146,7 +156,13 @@ namespace Oikonomia
 
 
 
-        internal const int TargetStepNo = 2;
+
+
+
+
+
+
+        internal const int TargetStepNo = 3;
 
         
 
@@ -161,16 +177,18 @@ namespace Oikonomia
         
         
 
-        internal const string TitleV = "区域投资决定";
-
-        
-        internal const string HubTitleV = "区域投资决定";
-
-        
-        internal const string HubDescriptionV = "一项面向三大经济支柱地区的协议区域投资。";
-
         
 
+        internal static string TitleV => L10n.T("区域投资决定", "Regional Investment Decision");
+
+        
+        internal static string HubTitleV => L10n.T("区域投资决定", "Regional Investment Decision");
+
+        
+        internal static string HubDescriptionV => L10n.T("一项面向三大经济支柱地区的协议区域投资。",
+            "A negotiated regional investment covering the three economic pillar regions.");
+
+        
 
 
 
@@ -183,8 +201,10 @@ namespace Oikonomia
 
 
 
-        internal const string DescriptionV =
-            "格斯·曼格 和 西蒙·霍尔 制定了一项广泛的地区投资计划，通过增加市政预算、针对特定行业进行补助和向有流动性问题的公司提供无息贷款，来振兴三大经济支柱地区的其中之一或更多，以便使其得以将增益辐射至全国，并通过其建立的产业优势来协同其他经济脆弱地区的发展，从而更快结束经济衰退。该提案可以在以下地区实施：大霍尔索德地区，纳尔吉斯地区和盖尔斯兰地区[-2 政府预算]";
+
+        internal static string DescriptionV => L10n.T(
+            "格斯·曼格 和 西蒙·霍尔 制定了一项广泛的地区投资计划，通过增加市政预算、针对特定行业进行补助和向有流动性问题的公司提供无息贷款，来振兴三大经济支柱地区的其中之一或更多，以便使其得以将增益辐射至全国，并通过其建立的产业优势来协同其他经济脆弱地区的发展，从而更快结束经济衰退。该提案可以在以下地区实施：大霍尔索德地区，纳尔吉斯地区和盖尔斯兰地区[-2 政府预算]",
+            "Gus Manger and Symon Holl have prepared an extensive regional investment package to revitalize one or more of the three economic pillar regions by boosting municipal budgets, providing grants to specific industries and giving interest-free loans to companies with liquidity problems, so that the gains spread across the country and its established industrial strengths work with other economically fragile regions, ending the recession sooner. The proposal can be implemented in one of the following regions: Greater Holsord Region, Nargis Region and Gelsland Region[-2 Government Budget]");
 
         
         
@@ -194,8 +214,17 @@ namespace Oikonomia
         internal sealed class RegionRow
         {
             public string Label;       
+            public string LabelEn;     
             public string RegionKey;   
             public int Opinion;        
+        }
+
+        
+
+        internal static string DisplayLabel(RegionRow row)
+        {
+            if (row == null) return "";
+            return L10n.T(row.Label, row.LabelEn);
         }
 
         
@@ -205,15 +234,19 @@ namespace Oikonomia
         internal static readonly RegionRow[] Rows =
         {
             
-            new RegionRow { Label = "大霍尔索德地区", RegionKey = "GreaterHolsord", Opinion = 2 },
+            new RegionRow { Label = "大霍尔索德地区", LabelEn = "Greater Holsord Region", RegionKey = "GreaterHolsord", Opinion = 2 },
             
-            new RegionRow { Label = "纳尔吉斯地区",   RegionKey = "Nargis",         Opinion = 1 },
+            new RegionRow { Label = "纳尔吉斯地区",   LabelEn = "Nargis Region",          RegionKey = "Nargis",         Opinion = 1 },
             
-            new RegionRow { Label = "盖尔斯兰地区",   RegionKey = "Gelsland",       Opinion = 1 },
+            new RegionRow { Label = "盖尔斯兰地区",   LabelEn = "Gelsland Region",        RegionKey = "Gelsland",       Opinion = 1 },
         };
 
         
-        internal const string DontInvestText = "不投资";
+
+        internal static string DontInvestText => L10n.T("不投资", "Don't invest");
+
+        
+        internal const string DontInvestTextZh = "不投资";
 
         
         internal const int BudgetPerRegion = 2;
@@ -353,10 +386,10 @@ namespace Oikonomia
             get { return EmitNow == FlagEmit.DecisionOnly || EmitNow == FlagEmit.AllFour; }
         }
 
-        internal static string DecisionFlag(string regionKey) { return "BaseGame.Decision_Turn04_RegionalInvestment_Pillar_" + regionKey; }
+        internal static string DecisionFlag(string regionKey) { return "BaseGame.Decision_Turn06_RegionalInvestment_Pillar_" + regionKey; }
         internal static string PolicyFlag(string regionKey) { return "BaseGame.Policy_Economy_RegionalInvestment_Pillar_" + regionKey; }
-        internal static string JournalFlag(string regionKey) { return "BaseGameSupport.Journal_Turn04_RegionalInvestmentPillar_" + regionKey; }
-        internal static string NewsFlag(string regionKey) { return "BaseGameSupport.News_Turn04_RegionalInvestmentPillar_" + regionKey; }
+        internal static string JournalFlag(string regionKey) { return "BaseGameSupport.Journal_Turn06_RegionalInvestmentPillar_" + regionKey; }
+        internal static string NewsFlag(string regionKey) { return "BaseGameSupport.News_Turn06_RegionalInvestmentPillar_" + regionKey; }
 
         
 
@@ -394,9 +427,19 @@ namespace Oikonomia
         private static bool IsDeclared(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
+            
+            
+            
+            
+            
+            
+            
+            bool asked;
+            if (ArticyVars.InEngineNameTable(name, out asked)) return true;   
+            if (asked) return false;                                          
             bool live;
-            if (ArticyVars.TryIsDeclared(name, out live)) return live;
-            return _declaredFlags.Contains(name);
+            if (ArticyVars.TryIsDeclared(name, out live)) return live;        
+            return _declaredFlags.Contains(name);                             
         }
 
         
@@ -652,7 +695,7 @@ namespace Oikonomia
             {
                 opts.Add(new DecisionOptionSpec
                 {
-                    Text = Rows[i].Label,
+                    Text = DisplayLabel(Rows[i]),
                     Condition = "",                    
                     Instruction = InstructionFor(Rows[i])
                 });
@@ -875,22 +918,37 @@ namespace Oikonomia
 
 
 
-        internal static void EnsureDeclaredForRun(out int need, out int declared, out int patched)
+
+
+
+
+
+
+        internal static void EnsureDeclaredForRun(string instruction, out int need, out int declared, out int patched)
         {
             need = declared = patched = 0;
             try
             {
-                var want = EmittedFlagNames();
+                var want = NamesNeededAtRun(instruction);
                 need = want.Count;
                 for (int i = 0; i < want.Count; i++)
                 {
-                    if (IsDeclared(want[i])) { declared++; continue; }
-                    if (ArticyVars.DeclareBool(want[i]))
+                    string n = want[i];
+                    bool asked;
+                    if (ArticyVars.InEngineNameTable(n, out asked)) { declared++; continue; }   
+
+                    
+                    
+                    
+                    if (ArticyVars.DeclareBool(n))
                     {
-                        _declaredFlags.Add(want[i]);
+                        _declaredFlags.Add(n);
                         patched++;
-                        
-                        if (IsDeclared(want[i])) declared++;
+                        if (asked)
+                        {
+                            bool asked2;
+                            if (ArticyVars.InEngineNameTable(n, out asked2) || !asked2) declared++;
+                        }
                     }
                 }
             }
@@ -898,6 +956,43 @@ namespace Oikonomia
             {
                 W("[OI][pillar][decl] 执行前声明异常：" + e.GetType().Name + " — " + e.Message);
             }
+        }
+
+        
+
+
+
+
+
+
+
+        private static List<string> NamesNeededAtRun(string instruction)
+        {
+            var names = new List<string>();
+            var own = EmittedFlagNames();
+            for (int i = 0; i < own.Count; i++)
+                if (names.IndexOf(own[i]) < 0) names.Add(own[i]);
+            var targets = NeededVars(instruction);
+            for (int i = 0; i < targets.Count; i++)
+                if (names.IndexOf(targets[i]) < 0) names.Add(targets[i]);
+            return names;
+        }
+
+        
+
+
+
+
+
+
+        internal static void EnsureDeclaredOnly()
+        {
+            var want = EmittedFlagNames();
+            int ok = 0;
+            for (int i = 0; i < want.Count; i++)
+                if (ArticyVars.DeclareBool(want[i])) { _declaredFlags.Add(want[i]); ok++; }
+            L("[OI][pillar][decl] 自愈：只声明、**不写 Lua**（不会把已置 true 的旗标打回 false）｜需要="
+              + want.Count + " 声明成功=" + ok);
         }
 
         
@@ -915,7 +1010,7 @@ namespace Oikonomia
             const string tag = "pillar[" + DecisionName + "]";
 
             
-            var expect = new[] { "大霍尔索德地区", "纳尔吉斯地区", "盖尔斯兰地区", DontInvestText };
+            var expect = new[] { "大霍尔索德地区", "纳尔吉斯地区", "盖尔斯兰地区", DontInvestTextZh };
             if (Rows.Length != 3)
                 errs.Add(tag + " S1 地区选项数=" + Rows.Length + "（期望 3）");
             for (int i = 0; i < Rows.Length && i < 3; i++)
@@ -928,7 +1023,9 @@ namespace Oikonomia
             {
                 var row = Rows[i];
                 var eco = Regions214.EconomyVarFor(row.RegionKey);   
-                var lab = Regions214.LabelFor(row.RegionKey);
+                
+                
+                var lab = Regions214.LabelZhFor(row.RegionKey);
 
                 
                 if (!string.Equals(row.Label, lab + "地区", StringComparison.Ordinal))
@@ -1138,6 +1235,12 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
+        
 
         internal const string BusOwner = "Oikonomia.Pillar.InvestmentProbe";
         private const int BusPrio = 1200;
@@ -1170,6 +1273,16 @@ namespace Oikonomia
         private static int _ownState = StUnknown;
         private static string _ownStateWhy = "(未探测)";
 
+        
+        
+        
+        
+        
+        
+        private static int _rosterLogged;                 
+        private static readonly ProbeCriteria.RepeatGuard _probeGuard = new ProbeCriteria.RepeatGuard();
+        private static readonly ProbeCriteria.RepeatGuard _probeFailGuard = new ProbeCriteria.RepeatGuard();
+
         internal static void Init(ManualLogSource log) { _log = log; }
 
         private static void L(string s) { try { _log?.LogInfo(s); } catch { } }
@@ -1192,7 +1305,11 @@ namespace Oikonomia
                     if (!IsDeclared(want[i])) allOk = false;
             }
             if (allOk) return;
-            RegisterFlags();
+            
+            
+            
+            
+            EnsureDeclaredOnly();
         }
 
         
@@ -1276,6 +1393,13 @@ namespace Oikonomia
                   + " ②C# 兜底 EnsureEnabled（挂在 EvaluateCurrentStep **Prefix**，装载/读档后也会补一次；"
                   + "两条都幂等，靠 EnableDecision 自己的 Contains 闸）"
                   + " ｜ EnableDecision 可反射=" + (_miEnableDecision != null));
+                
+                L("[OI][pillar][判据] 『已在』= 游戏自己的名字表里有没有它"
+                  + "（GameFlowManager.enabledNotDoneStoryFragmentsNames / enabledStoryFragmentsNames / "
+                  + "doneStoryFragmentsNames / disabledStoryFragmentsNames，4.0.0 interop 实测均为 public List<string>）"
+                  + " ｜**不再**用决策的 StoryFragmentCondition 判武装（4.0.0 真机：调完 EnableDecision 它仍是 ''，"
+                  + "而同一次运行里卡片确实出现了 ⇒ 拿它判必然误报 False）"
+                  + " ｜四态=是/否/已完成/读不到：只有『否』才打 ✘，『读不到』不许当失败；同状态重复只打一次");
                 L(ProbeHint());
                 LogMapping();
                 LogInstructionAudit();      
@@ -1296,14 +1420,18 @@ namespace Oikonomia
         }
 
         
+
+
+
         internal static string ProbeHint()
         {
-            return "[OI][pillar][判据] ①并排 = 在 turn=" + TargetTurnNo + " step=" + TargetStepNo
-                 + " 的 'evaluated' 行看到 已在=True，且该行紧跟同 step 的 'enter' 行"
-                 + "（说明 EnableDecision 在本步处理 fragments 之前跑）；"
-                 + "②sequential = 只有下一步的 'enter' 行才变 True（卡片会晚一屏，可接受）；"
-                 + "③完全不出现 = turn=4 的每一行都是 已在=False ⇒ TargetStepNo 基数错（改成 1 再试）"
-                 + "或 CI 未被求值（把本行日志发回）。";
+            return "[OI][pillar][判据] 读法（『已在』= 游戏名字表里的四态，不是 bool）："
+                 + "①已在=是 ⇒ 本步之前就武装好了（两条通道之一成功）⇒ 卡片该出现；"
+                 + "②已在=已完成 ⇒ 玩家做过这条决策 ⇒ 它从待办名单里消失是**正常**的，不是失败；"
+                 + "③已在=否 ⇒ 判据可用且游戏说『没启用』⇒ **这才是真失败**（会另打一行 ✘ 说明是 CI 还是 C# 兜底的问题）；"
+                 + "④已在=读不到 ⇒ 判据本身不可用（名字表读不到/全空）⇒ **不算失败**，看同一行末尾括号里的原因"
+                 + "，并看 [OI][pillar][判据] 名单口径自证那一行的四个数字（全 0 = 判据没就绪）。"
+                 + "期望 step=" + TargetStepNo + "（1 基）／期望 turn=" + TargetTurnNo;
         }
 
         private static void LogMapping()
@@ -1473,6 +1601,8 @@ namespace Oikonomia
 
 
 
+
+
         private static void EnsureEnabled(PatchContext ctx, string phase)
         {
             try
@@ -1504,7 +1634,10 @@ namespace Oikonomia
                     if (!_lookupFailLogged)
                     {
                         _lookupFailLogged = true;
-                        W("[OI][pillar][enable] ✘ 读不到我们那条决策的状态 —— 这是**反射失败**，不是「没进表」：" + _ownStateWhy);
+                        
+                        
+                        W("[OI][pillar][enable] ⚠ 读不到我们那条决策的**表内状态** —— 这是**仪器问题**（反射失败），"
+                          + "不是「决策没进表」：" + _ownStateWhy + "（武装判据另有其道，见 [OI][pillar][判据] 行）");
                     }
                     return;
                 }
@@ -1529,6 +1662,11 @@ namespace Oikonomia
                 }
                 if (OwnDecisionDone()) return;                      
 
+                
+                
+                string whyBefore;
+                ProbeCriteria.ArmVerdict before = ReadArmProbe(flow, out whyBefore);
+
                 try { _miEnableDecision.Invoke(flow, new object[] { DecisionName }); }
                 catch (Exception e)
                 {
@@ -1540,29 +1678,48 @@ namespace Oikonomia
                     return;
                 }
 
-                int after = ReadOwnDecisionState(true);
-                if (after == StFoundOn)
+                string whyAfter;
+                ProbeCriteria.ArmVerdict after = ReadArmProbe(flow, out whyAfter);
+                if (ProbeCriteria.IsNormal(after))
                 {
-                    _enabledByUs = true;
+                    bool ours = (before != ProbeCriteria.ArmVerdict.Armed);
+                    _enabledByUs = ours;
                     if (!_fireLogged)
                     {
                         _fireLogged = true;
                         _firstFireStep = step;
-                        L("[OI][pillar][fire] ★ EnableDecision 已执行 via=csharp(" + phase + ")"
+                        L("[OI][pillar][fire] ★ 我们的决策已武装 via="
+                          + (ours ? "csharp(本文件第 2 条通道)" : "ci(条件指令先武装的，C# 兜底这一调是幂等空转)")
                           + " —— 落点 turn=" + turn + " step=" + step
                           + "（" + StepNameOf(flow, turn, step) + "），"
                           + (step == TargetStepNo ? "正好是原版决策那一步 ⇒ 预期并排" : "不是原版决策那一步（期望 " + TargetStepNo + "）⇒ 会错屏")
-                          + "；执行痕迹 " + _ownStateWhy);
+                          + "；判据=" + whyAfter);
                         L("[OI][pillar][fire] 面板当前展示的 step = " + step
                           + "（面板按 step 重建）；玩家点霍尔索德 token 时 CreateStoryFragmentButtons(0x0081A820) 会重新遍历本 step 的 Fragments ⇒ 我们的卡在里面");
                         CheckC2Scope();
                     }
                 }
-                else if (!_enableFailLogged)
+                else if (ProbeCriteria.IsFailure(after))
                 {
-                    _enableFailLogged = true;
-                    W("[OI][pillar][enable] ✘ 调了 EnableDecision 但决策状态仍不满足常理（" + _ownStateWhy
-                      + "）⇒ 最可能是 currentStep 为空，EnableDecision 在 IL 0x931B8B 静默 return");
+                    if (!_enableFailLogged)
+                    {
+                        _enableFailLogged = true;
+                        W("[OI][pillar][enable] ✘ 调了 EnableDecision，但游戏自己的名字表里仍然没有它（" + whyAfter + "）"
+                          + " ⇒ **这一次调用确实没生效**：另一条通道（条件指令）也没留下痕迹"
+                          + "（enabledNotDone / enabled / done / disabled 四张名单都没有它）"
+                          + "｜★若游戏里**确实出现了**这张卡 ⇒ 说明本判据在该版本上不成立（不是功能坏了），请把这一行发回；"
+                          + "判据口径见 [OI][pillar][判据] 名单口径自证行");
+                    }
+                }
+                else
+                {
+                    
+                    if (!_enableFailLogged)
+                    {
+                        _enableFailLogged = true;
+                        L("[OI][pillar][enable] EnableDecision 已调用；但此刻**没有可用的判据**（" + whyAfter + "）"
+                          + " ⇒ 当场不作判定（既不算成功也不算失败）。以随后的『已在=…』行与游戏里是否出卡为准");
+                    }
                 }
             }
             catch (Exception e)
@@ -1596,37 +1753,50 @@ namespace Oikonomia
                 if (string.Equals(phase, "evaluated", StringComparison.Ordinal))
                     EnsureEnabled(ctx, "postfix");
 
+                
+                
+                string armWhy;
+                ProbeCriteria.ArmVerdict arm = ReadArmProbe(flow, out armWhy);
                 int st = ReadOwnDecisionState(true);
-                bool loaded = (st == StFoundOn);
                 string stepName = StepNameOf(flow, turn, step);
 
-                L("[OI][pillar][probe] " + phase
-                  + " turn=" + turn + " step=" + step
-                  + " stepName=" + stepName
-                  + " 已在=" + loaded
-                  + " 期望step=" + TargetStepNo + "(1基)"
-                  + (loaded ? " 首次落点=" + _firstFireStep : "")
-                  + (st == StFoundOn || st == StFoundOff ? "" : " 状态=" + StateText(st) + "(" + _ownStateWhy + ")"));
-
-                if (!loaded && string.Equals(phase, "evaluated", StringComparison.Ordinal) && step == TargetStepNo)
+                
+                
+                
+                
+                int loadId = 0;
+                try { loadId = CampaignGate.LoadId; } catch { loadId = 0; }
+                string probeKey = phase + "|" + turn + "|" + step + "|" + arm + "|L" + loadId;
+                int folded;
+                if (_probeGuard.Should(probeKey, out folded))
                 {
-                    if (st == StUnknown)
-                        W("[OI][pillar][probe] ✘ turn=" + turn + " step=" + step + "：**读不到决策状态**（反射失败，不是数据问题）：" + _ownStateWhy);
-                    else if (st == StNotFound)
-                        W("[OI][pillar][probe] ✘ turn=" + turn + " step=" + step + "：DecisionsData 里按名找不到 " + DecisionName + "（" + _ownStateWhy + "）");
-                    else
-                        W("[OI][pillar][probe] ✘ turn=" + turn + " step=" + step + " 已处理完 fragments，但我们的决策仍未武装"
-                          + "（两条通道都没成功：CI 未求值 ∧ C# 兜底未生效）⇒ 看同轮的 [OI][pillar][enable] 行");
+                    L(ProbeCriteria.ProbeLine(phase, turn, step, stepName,
+                        arm, armWhy, "表=" + StateText(st) + "｜" + _ownStateWhy,
+                        TargetStepNo, _firstFireStep, folded));
                 }
 
-                if (loaded && !_fireLogged)
+                
+                if (ProbeCriteria.IsFailure(arm)
+                    && string.Equals(phase, "evaluated", StringComparison.Ordinal)
+                    && step == TargetStepNo)
+                {
+                    int folded2;
+                    if (_probeFailGuard.Should("warn|" + turn + "|" + step + "|" + armWhy, out folded2))
+                        W("[OI][pillar][probe] ✘ turn=" + turn + " step=" + step
+                          + " 处理完 fragments 后，游戏的名字表说它**没启用**（" + armWhy + "）"
+                          + " ⇒ 两条通道都没成功（CI 未求值 ∧ C# 兜底未生效）⇒ 看同轮的 [OI][pillar][enable] 行"
+                          + "｜★若游戏里**确实出现了**这张卡 ⇒ 本判据在该版本上不成立（不是功能坏了），把这行发回"
+                          + ProbeCriteria.FoldedSuffix(folded2));
+                }
+
+                if (arm == ProbeCriteria.ArmVerdict.Armed && !_fireLogged)
                 {
                     _fireLogged = true;
                     _firstFireStep = step;
-                    L("[OI][pillar][fire] ★ EnableDecision 已执行 via=" + (_enabledByUs ? "csharp(C# 兜底)" : "ci(条件指令)")
+                    L("[OI][pillar][fire] ★ 我们的决策已武装 via=" + (_enabledByUs ? "csharp(C# 兜底)" : "ci(条件指令)")
                       + " —— 落点 turn=" + turn + " step=" + step + "（" + stepName + "），"
                       + (step == TargetStepNo ? "正好是原版决策那一步 ⇒ 预期并排" : "不是原版决策那一步（期望 " + TargetStepNo + "）⇒ 会 sequential 或错屏")
-                      + "；执行痕迹 " + _ownStateWhy);
+                      + "；判据=" + armWhy);
                     L("[OI][pillar][fire] 面板当前展示的 step = " + step
                       + "（面板按 step 重建）；下一步是玩家点霍尔索德 token 时重建列表（CreateStoryFragmentButtons 0x0081A820）");
                     CheckC2Scope();
@@ -1638,15 +1808,112 @@ namespace Oikonomia
             }
         }
 
+        
+
         private static string StateText(int st)
         {
             if (st == StUnknown) return "读不到";
             if (st == StNotFound) return "表里没有";
-            if (st == StFoundOff) return "在表里但未武装";
-            return "已武装";
+            if (st == StFoundOff) return "在表里（StoryFragmentCondition 为空；★ 4.0.0 上不代表未武装）";
+            return "StoryFragmentCondition 非空";
         }
 
         
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        private static ProbeCriteria.ArmVerdict ReadArmProbe(object flow, out string why)
+        {
+            why = "";
+            try
+            {
+                if (!Reflect.Usable(flow))
+                {
+                    why = "GameFlowManager 实例不可用";
+                    return ProbeCriteria.ArmVerdict.Unreadable;
+                }
+
+                object nd = Reflect.Prop(flow, "enabledNotDoneStoryFragmentsNames");
+                object en = Reflect.Prop(flow, "enabledStoryFragmentsNames");
+                object dn = Reflect.Prop(flow, "doneStoryFragmentsNames");
+                object ds = Reflect.Prop(flow, "disabledStoryFragmentsNames");
+                object al = Reflect.Prop(flow, "allStoryFragmentsNames");
+
+                int ndN = Reflect.ListCount(nd);
+                int enN = Reflect.ListCount(en);
+                int dnN = Reflect.ListCount(dn);
+                int dsN = Reflect.ListCount(ds);
+                int alN = Reflect.ListCount(al);
+
+                
+                
+                if (_rosterLogged == 0 && (ndN >= 0 || enN >= 0))
+                {
+                    _rosterLogged = 1;
+                    L("[OI][pillar][判据] " + ProbeCriteria.RosterLine(alN, enN, dsN, dnN, ndN));
+                }
+
+                if (ndN < 0 || enN < 0)
+                {
+                    why = ProbeCriteria.WhyNoCount;
+                    return ProbeCriteria.ArmVerdict.Unreadable;
+                }
+
+                bool inNd = ContainsName(nd, DecisionName);
+                bool inEn = ContainsName(en, DecisionName);
+                bool inDn = ContainsName(dn, DecisionName);
+                bool inDs = ContainsName(ds, DecisionName);
+
+                bool readable = ProbeCriteria.ListsReadable(ndN, enN, dnN, dsN);
+                if (!readable) why = ProbeCriteria.WhyEmptyAll;
+                else if (inDs) why = "游戏把它列进了 disabledStoryFragmentsNames（被显式禁用）";
+                else if (inNd) why = "在 enabledNotDoneStoryFragmentsNames 里（启用且未完成）";
+                else if (inEn || inDn) why = "在 enabled/done 名单里但不在待办名单里（做过或已启用过）";
+                else why = "四张名字表都没有它（enabledNotDone=" + ndN + " enabled=" + enN
+                          + " done=" + dnN + " disabled=" + dsN + "）";
+
+                return ProbeCriteria.Verdict(readable, inNd, inEn, inDn, inDs);
+            }
+            catch (Exception e)
+            {
+                why = ProbeCriteria.WhyThrew + " " + e.GetType().Name + " — " + e.Message;
+                return ProbeCriteria.ArmVerdict.Unreadable;
+            }
+        }
+
+        
+        private static bool ContainsName(object list, string name)
+        {
+            int n = Reflect.ListCount(list);
+            if (n <= 0) return false;
+            for (int i = 0; i < n; i++)
+            {
+                object x = ListItem(list, i);
+                string s = Reflect.Str(x);
+                if (!string.IsNullOrEmpty(s) && string.Equals(s, name, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
+        
+
+
+
+
 
 
 
@@ -1794,7 +2061,7 @@ namespace Oikonomia
             _inspectLogged = true;
             try
             {
-                if (_tEntityDataManager == null) { W("[OI][pillar][probe][Q1] ✘ EntityDataManager 类型没取到 ⇒ 无法直扫"); return; }
+                if (_tEntityDataManager == null) { W("[OI][pillar][probe][Q1] ⚠ EntityDataManager 类型没取到 ⇒ 无法直扫（仪器问题，不是数据问题）"); return; }
 
                 object decF = Reflect.Static(_tEntityDataManager, "DecisionsData");
                 object decA = Reflect.Static(_tEntityDataManager, "AllDecisionsData");

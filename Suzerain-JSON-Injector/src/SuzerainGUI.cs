@@ -37,6 +37,11 @@ namespace SuzerainTrainer
             try { SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            
+            
+            
+            
+            try { ModBridgeHost.SourceVersion = BuildInfo.Version.TrimStart('v'); } catch { }
             AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e)
             {
                 try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "suzerain_gui_err.txt"), (e.ExceptionObject ?? new Exception("null")).ToString()); } catch { }

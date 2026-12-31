@@ -502,7 +502,9 @@ namespace SuzerainTrainer
                 {
                     case 1: lblStory.Text = "本体"; lblStory.ForeColor = Color.DodgerBlue; break;
                     case 2: lblStory.Text = "DLC"; lblStory.ForeColor = Color.DarkOrange; break;
-                    case 3: lblStory.Text = "本体+DLC"; lblStory.ForeColor = Color.ForestGreen; break;
+                    
+                    case 3: lblStory.Text = "中立视角(基鲁特)"; lblStory.ForeColor = Color.MediumPurple; break;
+                    case 4: lblStory.Text = "本体+DLC"; lblStory.ForeColor = Color.ForestGreen; break;
                     default: lblStory.Text = "未知"; lblStory.ForeColor = Color.Gray; break;
                 }
                 PopulateNav();

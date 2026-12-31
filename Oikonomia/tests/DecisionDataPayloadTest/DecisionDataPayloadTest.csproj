@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DecisionDataPayloadTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CA1416;NETSDK1138</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="..\VeinsInjectWiringTest\Stubs.cs" />
+    <Compile Include="..\..\src\Oikonomia\ItemsMerge.cs" />
+    <Compile Include="..\..\src\Oikonomia\VeinsInject.cs" />
+    <Compile Include="..\..\..\shared\DecisionModel.cs" />
+    <Compile Include="..\..\..\shared\EntityIds.cs" />
+    <Compile Include="..\..\..\shared\DecisionContract.cs" />
+    <Compile Include="..\..\..\shared\StoryPackPolicy.cs" />
+    <Compile Include="..\..\..\shared\IdRegistry.cs" />
+  </ItemGroup>
+</Project>

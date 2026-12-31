@@ -164,7 +164,7 @@ namespace Oikonomia.PagedDecision
                 IsWIP = false,                       
                 Notes = "",
                 NameInDatabase = name,
-                AppBundleProperties = new { StoryPacks = packs.ToArray() },
+                StoryPacks = packs.ToArray(),                       
                 PagedDecisionPanelProperties = new
                 {
                     
@@ -251,7 +251,7 @@ namespace Oikonomia.PagedDecision
                 IsWIP = false,
                 Notes = "",
                 NameInDatabase = name,
-                AppBundleProperties = new { StoryPacks = packs.ToArray() },
+                StoryPacks = packs.ToArray(),                       
                 CarouselChoiceOptionProperties = new
                 {
                     Title = s.Title ?? "",
@@ -307,7 +307,7 @@ namespace Oikonomia.PagedDecision
                 IsWIP = false,
                 Notes = "",
                 NameInDatabase = name,
-                AppBundleProperties = new { StoryPacks = packs.ToArray() },
+                StoryPacks = packs.ToArray(),                       
                 CarouselChoicePageProperties = new
                 {
                     Title = s.Title ?? "",

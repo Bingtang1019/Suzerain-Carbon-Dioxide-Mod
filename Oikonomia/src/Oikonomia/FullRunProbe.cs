@@ -272,7 +272,8 @@ namespace Oikonomia
 
             try
             {
-                var lua = Reflect.FindType(_asm, "ArticyLuaHelper");
+                var lua = ArticyVars.HelperType();   
+                if (lua == null) lua = Reflect.FindType(_asm, "ArticyLuaHelper");
                 _mIsTrue = FindExact(lua, "IsTrue", typeof(string));
                 if (_mIsTrue == null) WarnOnce("mIsTrue", "[OI][fullrun] ⚠ ArticyLuaHelper.IsTrue(string) 未解析 ⇒ 预算/旗/进度读数会标 UNVERIFIED");
             }
@@ -363,7 +364,8 @@ namespace Oikonomia
 
             
             
-            var lua = Reflect.FindType(_asm, "ArticyLuaHelper");
+            var lua = ArticyVars.HelperType();   
+                if (lua == null) lua = Reflect.FindType(_asm, "ArticyLuaHelper");
             int runHooked = PatchTarget(harmony, FindExact(lua, "Run", typeof(string)), "lua.run",
                 "ArticyLuaHelper.Run(string)", ctx => Pre_LuaRun(BStr(ctx, 0)), ctx => Post_LuaT1Check(BStr(ctx, 0)), (int)Priority.First, (int)Priority.Last);
             n += runHooked;
@@ -395,8 +397,23 @@ namespace Oikonomia
                 (int)Priority.First, (int)Priority.Last);
 
             
-            n += PatchTarget(harmony, FindByArity(pm, "AddEntityUpdate", 3), "save.event",
-                "PersistenceManager.AddEntityUpdate(string,string,string) [计数]", null, ctx => Post_AddEntityUpdate(),
+            
+            
+            
+            
+            
+            var vrmT = Reflect.FindType(_asm, "VeinsRuntimeManager");
+            var addM = FindByArity(pm, "AddEntityUpdate", 3);                     
+            var trackM = FindByArity(vrmT, "TrackEntityUpdate", 3);               
+            const string addLabel = "PersistenceManager.AddEntityUpdate(string,string,string) [计数]";
+            const string trackLabel = "VeinsRuntimeManager.TrackEntityUpdate(string,string,string) [计数]";
+            int rbCount = EntityUpdateBridge.ReadBackCount();
+            SafeLogInfo("[OI][probe][记账] AddEntityUpdate=" + (addM == null ? "missing" : "found")
+                + " → " + EntityUpdateBridge.DescribeChannel()
+                + " → 挂载目标=" + (addM != null ? addLabel : (trackM != null ? trackLabel : "none"))
+                + " → 回读通道=" + (rbCount < 0 ? "读不回来" : "可用（此刻 " + rbCount + " 条）"));
+            n += PatchTarget(harmony, addM != null ? addM : trackM, "save.event",
+                addM != null ? addLabel : trackLabel, null, ctx => Post_AddEntityUpdate(),
                 0, (int)Priority.Last);
 
             
@@ -1170,7 +1187,20 @@ namespace Oikonomia
 
         private static void Post_AddEntityUpdate()
         {
-            try { _addEntityUpdateCalls++; } catch { }
+            try
+            {
+                _addEntityUpdateCalls++;
+                
+                
+                
+                if (_addEntityUpdateCalls <= 3 || (_addEntityUpdateCalls % 25) == 0)
+                {
+                    int n = EntityUpdateBridge.ReadBackCount();
+                    SafeLogInfo("[OI][probe][记账] 第 " + _addEntityUpdateCalls + " 次记账调用 ⇒ 回读="
+                        + (n < 0 ? "读不回来" : n + " 条"));
+                }
+            }
+            catch { }
         }
 
         private static int? ReadEntityUpdateCount(object pm)
@@ -1471,8 +1501,7 @@ namespace Oikonomia
                     .P("c2MultiSelect", EconomyConfig.C2MultiSelectOn)
                     .P("c2Engine", EconomyConfig.C2EngineValue)
                     .P("mega2", EconomyConfig.Mega2On)
-                    .P("t1Both", EconomyConfig.T1BothOn)
-                    .P("t1Engine", EconomyConfig.T1EngineValue);
+                    .P("t1Both", EconomyConfig.T1BothOn);
                 var f = new J()
                     .P("plugin", Plugin.PluginVersion)
                     .P("assembly", _asm == null ? "" : _asm.GetName().Name)
@@ -2153,6 +2182,56 @@ namespace Oikonomia
                     }
                     sb.Append(']');
                     return;
+                }
+                
+                
+                
+                
+                
+                
+                if (v != null)
+                {
+                    var listItems = Il2CppListScan.Items(v);
+                    
+                    
+                    if (listItems == null)
+                    {
+                        try
+                        {
+                            var gm = v.GetType().GetMethod("get_Count",
+                                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                                null, Type.EmptyTypes, null);
+                            if (gm != null)
+                            {
+                                int n = Convert.ToInt32(gm.Invoke(v, null));
+                                var idx = n >= 0 ? Il2CppListScan.IntIndexer(v) : null;
+                                if (idx != null)
+                                {
+                                    listItems = new List<object>(n);
+                                    for (int i = 0; i < n; i++)
+                                    {
+                                        object e = null;
+                                        try { e = idx.Invoke(v, new object[] { i }); } catch { }
+                                        listItems.Add(e);
+                                    }
+                                }
+                            }
+                        }
+                        catch { listItems = null; }
+                    }
+                    if (listItems != null)
+                    {
+                        sb.Append('[');
+                        bool first2 = true;
+                        for (int i = 0; i < listItems.Count; i++)
+                        {
+                            if (!first2) sb.Append(',');
+                            first2 = false;
+                            Write(sb, listItems[i]);
+                        }
+                        sb.Append(']');
+                        return;
+                    }
                 }
                 Str(sb, Convert.ToString(v, CultureInfo.InvariantCulture));
             }

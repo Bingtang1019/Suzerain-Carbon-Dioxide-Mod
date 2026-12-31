@@ -677,8 +677,22 @@ namespace Oikonomia
                 if (pc != null && pc.CanRead && pc.PropertyType == typeof(int)) return (int)pc.GetValue(v);
                 var pl = t.GetProperty("Length", BindingFlags.Public | BindingFlags.Instance);  
                 if (pl != null && pl.CanRead && pl.PropertyType == typeof(int)) return (int)pl.GetValue(v);
-                var en = v as IEnumerable;                      
-                if (en != null) { int k = 0; foreach (var _ in en) k++; return k; }
+                
+                
+                
+                try
+                {
+                    var gm = t.GetMethod("get_Count", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                                         null, Type.EmptyTypes, null);
+                    if (gm != null) return Convert.ToInt32(gm.Invoke(v, null));
+                }
+                catch { }
+                int n = Il2CppListScan.Count(v);                 
+                if (n >= 0) return n;
+                
+                
+                var items = Il2CppListScan.Items(v);
+                if (items != null) return items.Count;
                 return null;
             }
             catch { return null; }

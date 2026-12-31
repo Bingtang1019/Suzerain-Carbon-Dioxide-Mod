@@ -111,8 +111,19 @@ namespace Oikonomia
         private static bool _needsRebase;             
         private static bool _inSettle;                
         private static int _lastSettledTurn = -1;
+
+        
+
+
+
+
+
+
+
+
+
+        internal const string VarBudgetSettledTurn = "BaseGame.OI_BudgetSettledTurn";
         private static int _lastScandalTurn = -1;
-        private static int _maxCapAppliedTurn = -1;   
 
         private static bool _hasSnapshot;
         private static int _snapTurn = -1;
@@ -127,6 +138,18 @@ namespace Oikonomia
         private static bool _edgeShort;                            
 
         
+
+        
+
+
+
+
+
+
+
+
+
+        private static int _maxTurnSeen = -1;
 
         private static int CurrentTurnNo()
         {
@@ -156,11 +179,57 @@ namespace Oikonomia
                         try { _log.LogInfo("[OI][turn] 回合号改走 TokenManager.GameFlowManager（_flowInstance 为空）"); } catch { }
                     }
                 }
-                if (flow == null) return -1;
+                if (flow == null)
+                {
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                    try
+                    {
+                        object pm = _pmInstance;
+                        if (pm != null)
+                        {
+                            int tn = Reflect.ToInt(Reflect.Call0(pm, "GetTurnNo"));
+                            
+                            if (tn >= 1 && tn >= _maxTurnSeen)
+                            {
+                                if (!_turnSrcLogged)
+                                {
+                                    _turnSrcLogged = true;
+                                    try
+                                    {
+                                        _log.LogInfo("[OI][turn] 回合号改走 PersistenceManager.GetTurnNo()"
+                                            + "（GameFlowManager 未就绪 / TokenManager 无该成员）⇒ turn=" + tn);
+                                    }
+                                    catch { }
+                                }
+                                _maxTurnSeen = tn;
+                                return tn;
+                            }
+                            if (_maxTurnSeen >= 1) return _maxTurnSeen;   
+                        }
+                    }
+                    catch { }
+                    return -1;
+                }
                 
                 var v = Reflect.Prop(flow, "CurrentTurnNo");
                 if (v == null) v = Reflect.Prop(flow, "currentTurnNo");
-                return v == null ? -1 : Reflect.ToInt(v);
+                int live = v == null ? -1 : Reflect.ToInt(v);
+                if (live >= 1 && live > _maxTurnSeen) _maxTurnSeen = live;   
+                return live;
             }
             catch { return -1; }
         }

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VoteCourtTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CS0219</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="PreCourtPlan.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\VoteCourtPlan.cs" Link="Sut\VoteCourtPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteModelPlan.cs" Link="Sut\VoteModelPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteUiData.cs" Link="Sut\VoteUiData.cs" />
+    <Compile Include="..\..\src\Oikonomia\VotePanelPlan.cs" Link="Sut\VotePanelPlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteBribePlan.cs" Link="Sut\VoteBribePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteGatePlan.cs" Link="Sut\VoteGatePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteGateCorePlan.cs" Link="Sut\VoteGateCorePlan.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteSeedPlan.cs" Link="Sut\VoteSeedPlan.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\VoteAttitudeMods.cs" Link="Sut\VoteAttitudeMods.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\ThreeMoreDecreeCore.cs" Link="Sut\ThreeMoreDecreeCore.cs" />
+    
+    <Compile Include="..\..\..\shared\ArticyVarNames.cs" Link="Sut\ArticyVarNames.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" Link="Sut\L10n.cs" />
+  </ItemGroup>
+</Project>

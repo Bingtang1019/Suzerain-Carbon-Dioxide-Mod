@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>TaxBillsMoveTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0162;CS0414;CS0649;CS0219</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="LegacyNoSuppress.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\TaxBillsMoveCore.cs" Link="Sut\TaxBillsMoveCore.cs" />
+    <Compile Include="..\..\src\Oikonomia\VoteUiData.cs" Link="Sut\VoteUiData.cs" />
+    
+    <Compile Include="..\..\src\Oikonomia\L10n.cs" Link="Sut\L10n.cs" />
+  </ItemGroup>
+</Project>

@@ -9,9 +9,15 @@ namespace Oikonomia
         internal string Text;
         internal string Author;
         internal string Source;
+        
+        internal string TextEn;
+        internal string AuthorEn;
+        internal string SourceEn;
     }
 
     
+
+
 
 
 
@@ -46,6 +52,7 @@ namespace Oikonomia
         internal static string CellId(string x, string y) { return x + "_" + y; }
 
         
+
         internal static int XIndex(string x)
         {
             int i = Array.IndexOf(XStates, x);
@@ -125,17 +132,21 @@ namespace Oikonomia
         }
 
         
+
+
         internal static string Compose(BudgetQuote q, bool attributed)
         {
             if (q == null || string.IsNullOrEmpty(q.Text)) return "";
-            string text = Sanitize(q.Text);
+            string text = Sanitize(L10n.T(q.Text, q.TextEn));
             if (!attributed) return text;
-            string author = Sanitize(q.Author);
-            string source = Sanitize(q.Source);
+            bool en = L10n.Lang == "en";
+            string author = Sanitize(L10n.T(q.Author, q.AuthorEn));
+            string source = Sanitize(L10n.T(q.Source, q.SourceEn));
             string line = "";
             if (!string.IsNullOrEmpty(author)) line = "—— " + author;
             if (!string.IsNullOrEmpty(source))
-                line += (line.Length > 0 ? "，" : "—— ") + (source.StartsWith("《", StringComparison.Ordinal) ? source : "《" + source + "》");
+                line += (line.Length > 0 ? (en ? ", " : "，") : "—— ")
+                     + ((en || source.StartsWith("《", StringComparison.Ordinal)) ? source : "《" + source + "》");
             return line.Length > 0 ? text + "\n" + line : text;
         }
 
