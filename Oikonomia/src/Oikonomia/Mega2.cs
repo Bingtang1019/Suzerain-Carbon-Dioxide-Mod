@@ -209,6 +209,8 @@ namespace Oikonomia
 
 
         internal static bool ForceBuilt { get { return Oikonomia.EconomyConfig.Mega2ForceBuiltOn; } }
+        
+        internal static bool SyncBuilt { get { return Oikonomia.EconomyConfig.Mega2SyncBuiltOn; } }
 
         
 
@@ -730,7 +732,7 @@ namespace Oikonomia
                 
                 
                 int preDone = 0;
-                if (ForceBuilt)
+                if (ForceBuilt || SyncBuilt)
                 {
                     for (int pi = 0; pi < Buildings.Length; pi++)
                     {
@@ -743,7 +745,7 @@ namespace Oikonomia
                         if (preEff != null && Reflect.ToInt(Reflect.Prop(preEff, "ProgressPercentage")) > 0) preDone++;
                     }
                     if (preDone > 0)
-                        Info("[OI][mega2][heal] 强制完工模式：本档已有 " + preDone + " 个建筑建成 ⇒ 被 Hub 落下的同批建筑将直接收尾成已建成");
+                        Info("[OI][mega2][heal] [mega2] 同步完工（SyncBuilt=" + SyncBuilt + " / ForceBuilt=" + ForceBuilt + "）：本档已有 " + preDone + " 个建筑建成 ⇒ 被 Hub 落下的同批建筑将直接收尾成已建成");
                 }
                 bool siblingDone = preDone > 0;
 
@@ -780,7 +782,7 @@ namespace Oikonomia
                         if (eff != null) pct = Reflect.ToInt(Reflect.Prop(eff, "ProgressPercentage"));
                     }
 
-                    var act = Mega2Core.Decide(on[i], haveList, has, pct, ForceBuilt, siblingDone);
+                    var act = Mega2Core.Decide(on[i], haveList, has, pct, ForceBuilt || SyncBuilt, siblingDone);
                     switch (act)
                     {
                         case Mega2Core.Act.SkipUnknown:

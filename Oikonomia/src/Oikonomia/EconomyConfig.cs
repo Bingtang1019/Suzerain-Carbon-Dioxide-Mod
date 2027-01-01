@@ -149,6 +149,7 @@ namespace Oikonomia
         public static ConfigEntry<bool> Mega2Enabled;
         
         public static ConfigEntry<bool> Mega2ForceBuilt;
+        public static ConfigEntry<bool> Mega2SyncBuilt;
         
         public static ConfigEntry<string> C2Engine;
         
@@ -430,6 +431,8 @@ namespace Oikonomia
         public static bool Mega2On { get { return On(Mega2Enabled); } }
         
         public static bool Mega2ForceBuiltOn { get { return On(Mega2ForceBuilt); } }
+        
+        public static bool Mega2SyncBuiltOn { get { return On(Mega2SyncBuilt); } }
         
         public static bool T1BothOn { get { return On(T1Both); } }
         
@@ -787,7 +790,13 @@ namespace Oikonomia
                 + "★ 只在该存档里**已经存在至少一个已建成建筑**时才动手（N≥2 且已有完工者），"
                 + "单建筑存档与新开局不会受影响；幂等。");
 
-            IsRadioProbe = cfg.Bind("Probe", "IsRadioProbe", false,
+                        Mega2SyncBuilt = cfg.Bind("Mega2", "SyncBuilt", true,
+                "★【CTP.35】第二巨构「同步完工」（缺省 **true**）：同批（Turn06 多选）里已有**一个**建筑建成"
+                + "（通常是游戏自己走的那条流程，例：本菲机场）⇒ 其余仍挂着施工效果的立刻收尾成已建成，"
+                + "与它同一时刻完工。这样下一次经济结算（地区三档）能同时看见全部，不会因「晚一回合」漏掉。"
+                + "★ 只在同批已有建成者时才动手（单建筑存档/新开局零影响）；幂等。false = 退回旧行为（各按 4 回合排程）。");
+
+IsRadioProbe = cfg.Bind("Probe", "IsRadioProbe", false,
                 "只读探针（2.9.3）：在日志里打印决策页的 radio / 多选形状与选项集合，用于判断"
                 + "「Turn 1/4/6/8 的决策页到底是单选还是多选」。**只写日志，不改变任何游戏行为**；"
                 + "false = 一个钩子都不挂（探针完全停用）");

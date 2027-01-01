@@ -427,6 +427,20 @@ namespace Mega2SequenceTest
                   Mega2Core.Decide(Mega2Core.Tri.False, true, true, 0, false, false).ToString());
             Check("6.5 恒等式：有读不到 ⇒ 不成立",
                   !Mega2Core.Identity(1, 1, 0, 3), "Identity(1,1,0,unknown=3)");
+
+            
+            Check("6.6 forceOn=false + 同批已有建成 ⇒ 仍按排程修（旧行为）",
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, false, true) == Mega2Core.Act.RepairSchedule,
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, false, true).ToString());
+            Check("6.7 forceOn=true + 同批已有建成 + 还挂着 ⇒ 立刻收尾（同步完工）",
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, true, true) == Mega2Core.Act.CompleteAttached,
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, true, true).ToString());
+            Check("6.8 forceOn=true + 同批已有建成 + 从未开工 ⇒ 直接建成",
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, false, 0, true, true) == Mega2Core.Act.CompleteAbsent,
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, false, 0, true, true).ToString());
+            Check("6.9 forceOn=true 但同批没有已建成者 ⇒ 不强制（单建筑/新开局零影响）",
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, true, false) == Mega2Core.Act.RepairSchedule,
+                  Mega2Core.Decide(Mega2Core.Tri.True, true, true, 25, true, false).ToString());
             Console.WriteLine("");
 
             

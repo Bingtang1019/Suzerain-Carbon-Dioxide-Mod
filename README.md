@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.34** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.35** — **2027-01-01**
 
 ---
 
@@ -126,6 +126,11 @@ tier-specific strings.
   conversation).
 - **First megaproject / second megaproject** — completion rewards, contractor
   mapping and a self-healing multi-select core.
+- **Second-megaproject sync completion** — `[Mega2] SyncBuilt` (default
+  **true**): once one building of the second megaproject batch is built in
+  this run, the rest of that batch is closed out immediately instead of each
+  one waiting for its own completion. Set `SyncBuilt = false` to go back to
+  the one-by-one behaviour.
 - **Contractor attribution** — which company won the H-3 highway and which won
   the L-1 railway is written into the save itself as six boolean variables
   (declared to the game before they are set). Loading a mid-run save — or
@@ -447,6 +452,9 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 - **第一回合双选** —— 增加第三项，让 H-3 公路和 L-1 高铁**同时开工**，并自带一条
   对话链，两条分支真的都会跑（两条开工旗 + 两条日志旗，再汇合回原版对话）。
 - **第一巨构 / 第二巨构** —— 完工奖励、承建公司映射、自愈式多选核。
+- **第二巨构同步完工** —— `[Mega2] SyncBuilt`（缺省 **true**）：本档里第二巨构那一批
+  只要已有一个建筑建成，同批其余建筑就立刻同步收尾，不必各自等到完工；
+  设 `SyncBuilt = false` 则回到逐个等完工。
 - **承建公司归属** —— H-3 公路给了谁、L-1 高铁给了谁，会写进存档本身：
   6 枚布尔变量，先向游戏声明再写。因此中途读档（或重开游戏）仍然知道归属，
   不必从第 1 回合的双选重走一遍。
