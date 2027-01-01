@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.35** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.36** — **2027-01-01**
 
 ---
 
@@ -175,6 +175,16 @@ Language = zh        # zh | en — default zh
   `Localize` call as well (see §7), which is what keeps a translated option
   string on screen.
 
+#### 10. One extra turn
+
+`[ExtraTurn] Enabled = true` (the default) inserts one **empty turn** into
+the game flow at runtime — it goes in just before the turn that carries the
+endings, rather than at a hard-coded index — so the **ending moves from turn
+11 to turn 12** and the election speech lands on T12. Being an extra turn it
+is also an extra end-of-turn settlement. The inserted turn is re-installed
+after every save load and scene change, and the step is idempotent. Set
+`Enabled = false` to leave the game flow untouched.
+
 ### Suzerain-JSON Injector — external save editor
 
 This is **not an in-game mod**. It is a Windows GUI/CLI trainer that edits a
@@ -248,6 +258,9 @@ InGameDetail = true
 
 [T1]
 Enabled = true            # Turn 1 "build both projects"
+
+[ExtraTurn]
+Enabled = true            # one extra turn before the ending (11 -> 12)
 ```
 
 The release bundles ship an `install.bat` / `install.ps1` pair (the
@@ -487,6 +500,13 @@ Language = zh        # zh | en —— 默认 zh
 - 模组自建的 C2 多选按钮同样走游戏自己的 `Localize` 取词（见 §7），
   汉化过的选项文字因此能留在屏幕上。
 
+#### 10. 延长一个回合
+
+`[ExtraTurn] Enabled = true`（缺省）会在运行期往游戏流程里**插入一个空回合** ——
+插在「带结局的那个回合」之前（不写死第 10 回合）—— 于是**结局从第 11 回合顺延到第 12 回合**、
+选举演说落在 T12。多出来的回合也就多一次回合末结算。每次读档 / 切场景后会重新插入，
+操作幂等。设 `Enabled = false` 则完全不碰游戏流程。
+
 ### Suzerain-JSON Injector —— 外部存档修改器
 
 它不是游戏内模组，而是一个 Windows 的 GUI / 命令行修改器：读取 Suzerain 存档、修改、
@@ -559,6 +579,9 @@ InGameDetail = true
 
 [T1]
 Enabled = true            # 第 1 回合“两个项目同时开工”
+
+[ExtraTurn]
+Enabled = true            # 结局前多插一个空回合（11 → 12）
 ```
 
 发布整合包里带 `install.bat` / `install.ps1` 一对安装脚本（源码在

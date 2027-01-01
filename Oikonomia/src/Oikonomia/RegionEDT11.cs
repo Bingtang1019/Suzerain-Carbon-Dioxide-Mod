@@ -176,7 +176,8 @@ namespace Oikonomia
 
                 int turn = ReadFlowInt("CurrentTurnNo", "currentTurnNo");
                 int stepNo = ReadFlowInt("CurrentStepNo", "currentStepNo");
-                if (turn != Turn) return;
+                
+                
 
                 
                 bool isTarget;
@@ -186,14 +187,14 @@ namespace Oikonomia
                 else if (howStep == null)
                 {
                     
-                    isTarget = stepNo == FallbackStepNo;
+                    
+                    isTarget = false;
                     if (!_loggedStepByNumber)
                     {
                         _loggedStepByNumber = true;
-                        W(RegionED.LogTag + "[t11] ⚠ 读不到 currentStep.Fragments ⇒ 退回**步号判据** step=="
-                          + FallbackStepNo + "（硬编码，跨版本脆）｜turn=" + turn + " step=" + stepNo);
+                        W(RegionED.LogTag + "[t11] ⚠ 读不到 currentStep.Fragments ⇒ 不塞（无步号退路）｜turn=" + turn + " step=" + stepNo);
                     }
-                    howStep = "步号=" + stepNo;
+                    howStep = "fragments 读不到";
                 }
                 else { isTarget = false; howStep = "fragments 不含 " + ElectionSpeechFragment; }
 

@@ -150,6 +150,7 @@ namespace Oikonomia
         
         public static ConfigEntry<bool> Mega2ForceBuilt;
         public static ConfigEntry<bool> Mega2SyncBuilt;
+        public static ConfigEntry<bool> ExtraTurnEnabled;
         
         public static ConfigEntry<string> C2Engine;
         
@@ -433,6 +434,8 @@ namespace Oikonomia
         public static bool Mega2ForceBuiltOn { get { return On(Mega2ForceBuilt); } }
         
         public static bool Mega2SyncBuiltOn { get { return On(Mega2SyncBuilt); } }
+        
+        public static bool ExtraTurnOn { get { return On(ExtraTurnEnabled); } }
         
         public static bool T1BothOn { get { return On(T1Both); } }
         
@@ -795,6 +798,12 @@ namespace Oikonomia
                 + "（通常是游戏自己走的那条流程，例：本菲机场）⇒ 其余仍挂着施工效果的立刻收尾成已建成，"
                 + "与它同一时刻完工。这样下一次经济结算（地区三档）能同时看见全部，不会因「晚一回合」漏掉。"
                 + "★ 只在同批已有建成者时才动手（单建筑存档/新开局零影响）；幂等。false = 退回旧行为（各按 4 回合排程）。");
+
+            ExtraTurnEnabled = cfg.Bind("ExtraTurn", "Enabled", true,
+                "★【CTP.36】延长一个回合（方案 A：运行期 in-memory 把一个新 TurnEntry 插进 GameFlowData.Turns）。"
+                + "插入位置 = 含 Turn_Endings_* 的那个 turn 之前（不写死 10）⇒ 原结局 turn 11→12，选举演说随之到 T12。"
+                + "每次读档/进场景后重插（LoadRuntimeData Postfix + InitializeTurnData Prefix）；幂等。"
+                + "false = 不插 turn、不挂钩子（完全无副作用）。");
 
 IsRadioProbe = cfg.Bind("Probe", "IsRadioProbe", false,
                 "只读探针（2.9.3）：在日志里打印决策页的 radio / 多选形状与选项集合，用于判断"

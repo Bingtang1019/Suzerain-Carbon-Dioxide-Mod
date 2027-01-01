@@ -82,6 +82,8 @@ namespace Oikonomia
                     }
                     return;
                 }
+                
+                RegionEDCore.JournalTurnNo = EconomyConfig.ExtraTurnOn ? 12 : 11;
                 var errs = RegionEDCore.JournalSelfCheck();
                 if (errs.Count > 0)
                 {

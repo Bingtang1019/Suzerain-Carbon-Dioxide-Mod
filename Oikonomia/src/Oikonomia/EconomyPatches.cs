@@ -317,6 +317,9 @@ namespace Oikonomia
             Mega2.InstallMega2(harmony, asm, ref ok, ref miss);
 
             
+            ExtraTurn.InstallExtraTurn(harmony, asm, ref ok, ref miss);
+
+            
             
             
             InstallTransportTier(harmony, asm, ref ok, ref miss);

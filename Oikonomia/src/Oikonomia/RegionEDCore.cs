@@ -685,7 +685,8 @@ namespace Oikonomia
         
         internal const string JournalIdPrefix = "0x010000CA0000C3";
         internal const string JournalEntityPath = "Sordland/Journal Entries";
-        internal const int JournalTurnNo = 11;
+        
+        internal static int JournalTurnNo = 11;
         internal const int JournalIndex = -1;
 
         internal static string JournalIdFor(int i) { return JournalIdPrefix + (i + 1).ToString("X2"); }
@@ -784,7 +785,7 @@ namespace Oikonomia
                 else if (RootJson.ItemCount(root) != 2) errs.Add(tag + " J5 载荷条目数≠2");
                 if (entries.IndexOf("AppBundleProperties", StringComparison.Ordinal) >= 0)
                     errs.Add(tag + " J5 出现 AppBundleProperties（4.0.0 已删该类型）");
-                if (entries.IndexOf("\"TurnNo\":11", StringComparison.Ordinal) < 0) errs.Add(tag + " J5 缺 TurnNo=11");
+                if (entries.IndexOf("\"TurnNo\":" + JournalTurnNo, StringComparison.Ordinal) < 0) errs.Add(tag + " J5 缺 TurnNo=" + JournalTurnNo);
                 if (entries.IndexOf("\"Index\":-1", StringComparison.Ordinal) < 0) errs.Add(tag + " J5 缺 Index=-1");
                 if (entries.IndexOf("\"StoryPacks\":[\"" + StoryPack + "\"]", StringComparison.Ordinal) < 0)
                     errs.Add(tag + " J5 缺顶层 StoryPacks");
