@@ -100,7 +100,7 @@ namespace Oikonomia
 
                 ok++;
                 L("[OI][xturn][install] ✓ 钩子 " + hooked + "/2（InitializeTurnData=Prefix · LoadRuntimeData=Postfix）"
-                  + "｜marker=" + ExtraTurnCore.Marker + "｜找含 " + ExtraTurnCore.EndingPrefix + "* 的 turn 下标");
+                  + "｜speech=" + ExtraTurnCore.SpeechFragment + "｜找含 " + ExtraTurnCore.EndingPrefix + "* 的 turn 下标");
                 Ensure("Install");
             }
             catch (Exception e)
@@ -198,53 +198,74 @@ namespace Oikonomia
                 int verdict = ExtraTurnCore.Decide(frags, out idx);
                 if (verdict == 1)
                 {
-                    _lastInsertedIndex = idx;
-                    LOnce("already" + idx, "[OI][xturn] where=" + where + " 已插过（marker@Turns[" + idx + "]）｜Count=" + tc
-                          + "｜结局 turn 现在是 " + (idx + 2));
+                    _lastInsertedIndex = idx + 1;
+                    LOnce("already" + idx, "[OI][xturn] where=" + where + " 已拆过：结局 T" + (idx + 1)
+                          + " · 演说 T" + (idx + 2) + "（Turns[" + (idx + 1) + "]）｜Count=" + tc);
                     return;
                 }
                 if (verdict < 0)
                 {
-                    LOnce("noend", "[OI][xturn] ⚠ where=" + where + " Turns（Count=" + tc + "）里找不到含 "
-                          + ExtraTurnCore.EndingPrefix + "* 的 turn ⇒ 不插");
+                    LOnce("noend", "[OI][xturn] ⚠ where=" + where + " Turns（Count=" + tc
+                          + "）里找不到 结局/演说 的 turn ⇒ 不拆");
                     return;
                 }
 
+                
                 object endingTurn = GetItem(turns, idx);
-                if (endingTurn == null) { W("[OI][xturn] ✘ ending turn 是 null ⇒ 不插"); return; }
-                object newTurn = Activator.CreateInstance(endingTurn.GetType());
-                if (newTurn == null) { W("[OI][xturn] ✘ TurnEntry 造不出来 ⇒ 不插"); return; }
+                if (endingTurn == null) { W("[OI][xturn] ✘ ending turn 是 null ⇒ 不拆"); return; }
+                object endingSteps = Reflect.Prop(endingTurn, "Steps");
+                int sc = Reflect.ListCount(endingSteps);
+                int speechStepIdx = -1;
+                for (int s = 0; s < sc; s++)
+                {
+                    object st = GetItem(endingSteps, s);
+                    object fr = st != null ? Reflect.Prop(st, "Fragments") : null;
+                    var items = fr != null ? Il2CppListScan.Items(fr) : null;
+                    if (items == null) continue;
+                    for (int k = 0; k < items.Count; k++)
+                    {
+                        if (string.Equals(Reflect.Str(items[k]), ExtraTurnCore.SpeechFragment, StringComparison.Ordinal))
+                        { speechStepIdx = s; break; }
+                    }
+                    if (speechStepIdx >= 0) break;
+                }
+                if (speechStepIdx < 0)
+                {
+                    W("[OI][xturn] ✘ 结局 turn 的 Steps 里找不到含 " + ExtraTurnCore.SpeechFragment + " 的步 ⇒ 不拆");
+                    return;
+                }
+                object speechStep = GetItem(endingSteps, speechStepIdx);
 
+                object newStep = Activator.CreateInstance(speechStep.GetType());
+                object srcFrags = Reflect.Prop(speechStep, "Fragments");
+                object newFrags = Activator.CreateInstance(srcFrags.GetType());
+                var frItems = Il2CppListScan.Items(srcFrags);
+                if (frItems != null)
+                    for (int k = 0; k < frItems.Count; k++) Reflect.ListAdd(newFrags, Reflect.Str(frItems[k]));
+                Reflect.SetPropOrField(newStep, "OnStepStartInstruction", Reflect.Str(Reflect.Prop(speechStep, "OnStepStartInstruction")));
+                Reflect.SetPropOrField(newStep, "Fragments", newFrags);
+
+                object newTurn = Activator.CreateInstance(endingTurn.GetType());
                 Reflect.SetPropOrField(newTurn, "TransitionTitle", Reflect.Str(Reflect.Prop(endingTurn, "TransitionTitle")));
                 Reflect.SetPropOrField(newTurn, "TransitionImage", Reflect.Str(Reflect.Prop(endingTurn, "TransitionImage")));
                 Reflect.SetPropOrField(newTurn, "Condition", "");
                 Reflect.SetPropOrField(newTurn, "OnTurnStartInstruction", "");
-
-                object srcStep = GetItem(Reflect.Prop(endingTurn, "Steps"), 0);
-                if (srcStep == null)
-                {
-                    object t0 = GetItem(turns, 0);
-                    object s0 = t0 != null ? Reflect.Prop(t0, "Steps") : null;
-                    srcStep = s0 != null ? GetItem(s0, 0) : null;
-                }
-                if (srcStep == null) { W("[OI][xturn] ✘ 找不到可当模板的 StepEntry ⇒ 不插"); return; }
-
-                object newStep = Activator.CreateInstance(srcStep.GetType());
-                object srcFrags = Reflect.Prop(srcStep, "Fragments");
-                object newFrags = Activator.CreateInstance(srcFrags.GetType());
-                string addErr = Reflect.ListAdd(newFrags, ExtraTurnCore.Marker);
-                if (addErr != null) W("[OI][xturn] ⚠ ListAdd(Fragments)：" + addErr);
-                Reflect.SetPropOrField(newStep, "OnStepStartInstruction", "");
-                Reflect.SetPropOrField(newStep, "Fragments", newFrags);
-
-                object newSteps = Activator.CreateInstance(Reflect.Prop(endingTurn, "Steps").GetType());
-                string addErr2 = Reflect.ListAdd(newSteps, newStep);
-                if (addErr2 != null) W("[OI][xturn] ⚠ ListAdd(Steps)：" + addErr2);
+                object newSteps = Activator.CreateInstance(endingSteps.GetType());
+                string addErr = Reflect.ListAdd(newSteps, newStep);
+                if (addErr != null) W("[OI][xturn] ⚠ ListAdd(Steps)：" + addErr);
                 Reflect.SetPropOrField(newTurn, "Steps", newSteps);
 
-                MethodInfo miInsert = null;
+                MethodInfo miRemoveAt = null, miInsert = null;
                 try
                 {
+                    foreach (var m in endingSteps.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                    {
+                        if (m.Name == "RemoveAt")
+                        {
+                            var ps = m.GetParameters();
+                            if (ps.Length == 1 && ps[0].ParameterType == typeof(int)) miRemoveAt = m;
+                        }
+                    }
                     foreach (var m in turns.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance))
                     {
                         if (m.Name != "Insert") continue;
@@ -253,26 +274,30 @@ namespace Oikonomia
                     }
                 }
                 catch { }
-                if (miInsert == null) { W("[OI][xturn] ✘ Turns 上没有 Insert(int,T) ⇒ 不插"); return; }
-                miInsert.Invoke(turns, new object[] { idx, newTurn });
+                if (miRemoveAt == null) { W("[OI][xturn] ✘ Steps 上没有 RemoveAt(int) ⇒ 不拆"); return; }
+                if (miInsert == null) { W("[OI][xturn] ✘ Turns 上没有 Insert(int,T) ⇒ 不拆"); return; }
+
+                miRemoveAt.Invoke(endingSteps, new object[] { speechStepIdx });
+                miInsert.Invoke(turns, new object[] { idx + 1, newTurn });
 
                 int tc2 = Reflect.ListCount(turns);
                 string[][] frags2 = ReadTurnFragments(turns);
-                int m2 = frags2 != null ? ExtraTurnCore.FindMarkerTurn(frags2) : -1;
-                if (m2 != idx || tc2 != tc + 1)
+                int sp2 = frags2 != null ? ExtraTurnCore.FindSpeechTurn(frags2) : -1;
+                int e2 = frags2 != null ? ExtraTurnCore.FindEndingTurn(frags2) : -1;
+                if (sp2 != idx + 1 || e2 != idx || tc2 != tc + 1)
                 {
-                    E("[OI][xturn] ✘ 插入回读不一致（期望 idx=" + idx + " Count=" + (tc + 1)
-                      + "，实际 marker@" + m2 + " Count=" + tc2 + "）");
+                    E("[OI][xturn] ✘ 拆分回读不一致（期望 ending=" + idx + " speech=" + (idx + 1)
+                      + " Count=" + (tc + 1) + "，实际 ending=" + e2 + " speech=" + sp2 + " Count=" + tc2 + "）");
                     return;
                 }
 
-                _lastInsertedIndex = idx;
-                L("[OI][xturn] ★ 插入成功：where=" + where + " 下标=" + idx
-                  + "｜Turns.Count " + tc + "→" + tc2
-                  + "｜原结局 turn " + (idx + 1) + " → " + (idx + 2) + "（选举演说随之到 T" + (idx + 2) + "）"
-                  + "｜新 step 的 Fragments=[" + ExtraTurnCore.Marker + "]");
+                _lastInsertedIndex = idx + 1;
+                L("[OI][xturn] ★ 拆分成功：where=" + where + " ｜Turns.Count " + tc + "→" + tc2
+                  + "｜结局 turn T" + (idx + 1) + " 保留原 step1（7 个 Turn_Endings_*）"
+                  + "｜原 step" + (speechStepIdx + 1) + "（含 " + ExtraTurnCore.SpeechFragment + "）→ 新的 T" + (idx + 2)
+                  + "（Turns[" + (idx + 1) + "]）");
 
-                try { RegionEDCore.JournalTurnNo = ExtraTurnCore.EndingTurnNoAfterInsert(idx); } catch { }
+                try { RegionEDCore.JournalTurnNo = ExtraTurnCore.SpeechTurnNoAfterSplit(idx); } catch { }
             }
             catch (Exception e)
             {
@@ -284,7 +309,7 @@ namespace Oikonomia
         {
             return "ExtraTurn=" + (EconomyConfig.ExtraTurnOn ? "on" : "off")
                  + "｜lastIndex=" + _lastInsertedIndex
-                 + "｜marker=" + ExtraTurnCore.Marker;
+                 + "｜speech=" + ExtraTurnCore.SpeechFragment;
         }
     }
 }

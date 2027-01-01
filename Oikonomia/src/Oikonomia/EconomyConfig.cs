@@ -800,10 +800,11 @@ namespace Oikonomia
                 + "★ 只在同批已有建成者时才动手（单建筑存档/新开局零影响）；幂等。false = 退回旧行为（各按 4 回合排程）。");
 
             ExtraTurnEnabled = cfg.Bind("ExtraTurn", "Enabled", true,
-                "★【CTP.36】延长一个回合（方案 A：运行期 in-memory 把一个新 TurnEntry 插进 GameFlowData.Turns）。"
-                + "插入位置 = 含 Turn_Endings_* 的那个 turn 之前（不写死 10）⇒ 原结局 turn 11→12，选举演说随之到 T12。"
-                + "每次读档/进场景后重插（LoadRuntimeData Postfix + InitializeTurnData Prefix）；幂等。"
-                + "false = 不插 turn、不挂钩子（完全无副作用）。");
+                "★【CTP.37】延长一个回合（方案 A：运行期 in-memory 拆回合）。原版 T11 有两步："
+                + "step1 = 7 个 Turn_Endings_*（结局对话）· step2 = ElectionSpeech（选举演说）。"
+                + "本开关把 **step2 那一整步克隆到新的下一回合（T12）**，原 T11 只保留 step1 ⇒ Turns.Count 11→12，"
+                + "结局对话仍在 T11、选举演说到 T12。每次读档/进场景后重拆（LoadRuntimeData Postfix + "
+                + "InitializeTurnData Prefix）；幂等（演说 turn == 结局 turn+1 即已拆）。false = 不拆（零副作用）。");
 
 IsRadioProbe = cfg.Bind("Probe", "IsRadioProbe", false,
                 "只读探针（2.9.3）：在日志里打印决策页的 radio / 多选形状与选项集合，用于判断"

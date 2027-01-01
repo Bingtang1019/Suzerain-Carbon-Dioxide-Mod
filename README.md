@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.36** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.37** — **2027-01-02**
 
 ---
 
@@ -177,13 +177,15 @@ Language = zh        # zh | en — default zh
 
 #### 10. One extra turn
 
-`[ExtraTurn] Enabled = true` (the default) inserts one **empty turn** into
-the game flow at runtime — it goes in just before the turn that carries the
-endings, rather than at a hard-coded index — so the **ending moves from turn
-11 to turn 12** and the election speech lands on T12. Being an extra turn it
-is also an extra end-of-turn settlement. The inserted turn is re-installed
-after every save load and scene change, and the step is idempotent. Set
-`Enabled = false` to leave the game flow untouched.
+`[ExtraTurn] Enabled = true` (the default) splits the ending over **two turns**
+at runtime. The ending turn keeps its first step — the ending dialogue — and
+the `Turn_Endings_A_ElectionSpeech` step is cloned into a new turn inserted
+right after it (cloned first, then dropped from the original). The ending
+turn therefore stays on turn **11** while the election speech moves to turn
+**12**, and `Turns` grows from 11 entries to 12. The split is re-applied after
+every save load and scene change and is idempotent — the speech turn is always
+the ending turn plus one. Being an extra turn it is also an extra end-of-turn
+settlement. Set `Enabled = false` to leave the game flow untouched.
 
 ### Suzerain-JSON Injector — external save editor
 
@@ -260,7 +262,7 @@ InGameDetail = true
 Enabled = true            # Turn 1 "build both projects"
 
 [ExtraTurn]
-Enabled = true            # one extra turn before the ending (11 -> 12)
+Enabled = true            # split the election speech into a new turn (11 -> 12)
 ```
 
 The release bundles ship an `install.bat` / `install.ps1` pair (the
@@ -502,10 +504,11 @@ Language = zh        # zh | en —— 默认 zh
 
 #### 10. 延长一个回合
 
-`[ExtraTurn] Enabled = true`（缺省）会在运行期往游戏流程里**插入一个空回合** ——
-插在「带结局的那个回合」之前（不写死第 10 回合）—— 于是**结局从第 11 回合顺延到第 12 回合**、
-选举演说落在 T12。多出来的回合也就多一次回合末结算。每次读档 / 切场景后会重新插入，
-操作幂等。设 `Enabled = false` 则完全不碰游戏流程。
+`[ExtraTurn] Enabled = true`（缺省）在运行期把结局**拆成两个回合**：带结局的那个回合保留它的
+第一步（结局对话），把其中 `Turn_Endings_A_ElectionSpeech` 那一步**克隆**到紧接其后的新回合
+（先克隆、再从原 turn 里删掉）。于是**结局回合仍是第 11 回合，选举演说被挪到第 12 回合**，
+`Turns` 从 11 个变成 12 个。拆分在每次读档 / 切场景后重新施加，且幂等 —— 演说回合恒为
+「结局回合 + 1」。多出来的回合也就多一次回合末结算。设 `Enabled = false` 则完全不碰游戏流程。
 
 ### Suzerain-JSON Injector —— 外部存档修改器
 
@@ -581,7 +584,7 @@ InGameDetail = true
 Enabled = true            # 第 1 回合“两个项目同时开工”
 
 [ExtraTurn]
-Enabled = true            # 结局前多插一个空回合（11 → 12）
+Enabled = true            # 把选举演说拆到新的 T12（Turns 11 → 12）
 ```
 
 发布整合包里带 `install.bat` / `install.ps1` 一对安装脚本（源码在
