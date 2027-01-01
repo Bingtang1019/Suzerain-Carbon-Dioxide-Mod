@@ -18,6 +18,11 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 function Say($m) { Write-Host $m }
 function Find-GameDir {
     param([string]$hint)
+    
+    if ($hint) {
+        $h = $hint.Trim().Trim('"')
+        if (Test-Path (Join-Path $h 'Suzerain.exe')) { return $h }
+    }
     $cands = @()
     if ($hint) { $cands += $hint }
     
@@ -38,9 +43,16 @@ function Find-GameDir {
             }
         }
     } catch { }
+    
+    
+    
     foreach ($c in $cands) {
         if (-not $c) { continue }
         if (Test-Path (Join-Path $c 'BepInEx\plugins')) { return $c }
+    }
+    foreach ($c in $cands) {
+        if (-not $c) { continue }
+        if (Test-Path (Join-Path $c 'Suzerain.exe')) { return $c }
     }
     return $null
 }
@@ -53,6 +65,9 @@ if (-not $game) {
     exit 2
 }
 Say ("游戏目录：" + $game)
+if (-not (Test-Path (Join-Path $game 'BepInEx'))) {
+    Say '⚠ 这个目录里没有 BepInEx 文件夹 —— 模组没装上（这本身就是关键线索，继续收集）'
+}
 
 if (-not $OutDir) {
     $OutDir = [Environment]::GetFolderPath('Desktop')

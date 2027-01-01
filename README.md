@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.32** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.33** — **2027-01-01**
 
 ---
 
@@ -253,13 +253,23 @@ write access and, when it is not writable, re-launches itself elevated
 through a UAC prompt. If it still reports **access denied**, right-click
 `install.bat` and choose **Run as administrator**.
 
+It also verifies the BepInEx payload it laid down: a half-finished install
+— a missing `winhttp.dll`, `doorstop_config.ini` or `.doorstop_version`, a
+missing `dotnet` folder or `BepInEx\unity-libs`, or a `BepInEx\core` that
+does not hold all 37 files — is no longer taken for "already installed". It
+is re-laid, and the log names the pieces that were missing. Pass
+`-ForcePrereq` to force that step regardless.
+
 The bundles also carry a log collector (in the bundle; the source is
 `Oikonomia/tools/collect-report.ps1`). The `env.txt` it writes now records
 the BepInEx start-up pieces as well — `winhttp.dll`, `doorstop_config.ini`,
 `.doorstop_version`, the dotnet file count, the two BepInEx core assemblies,
 and the size plus SHA-256 of the unity-libs zip — and it collects `Player.log`
 from the game's `LocalLow` folder, so a single archive is enough to tell why
-no log line showed up.
+no log line showed up. The game folder is located in two steps
+(`BepInEx\plugins`, then `Suzerain.exe`), an explicit `-GameDir` takes
+precedence, and the archive is produced even when no BepInEx is installed
+at all.
 
 ### JSON Injector
 
@@ -535,11 +545,18 @@ Enabled = true            # 第 1 回合“两个项目同时开工”
 写不进去就通过 UAC 自提权重跑一遍。若仍然提示 **access denied**，
 请右键 `install.bat` → **以管理员身份运行**。
 
+它还会验收自己铺下的 BepInEx 前置件：装了一半的残缺状态 —— 缺 `winhttp.dll` /
+`doorstop_config.ini` / `.doorstop_version`、缺 `dotnet` 目录、缺 `BepInEx\unity-libs`，
+或 `BepInEx\core` 不齐 37 个文件 —— 不再被当成「已装好」，会自动重铺一遍，
+并在日志里写明缺了哪几样。要让这一步无条件重跑，加 `-ForcePrereq`。
+
 同一批整合包里还有收集脚本（源码是 `Oikonomia/tools/collect-report.ps1`）。
 它写出的 `env.txt` 现在还会记下 BepInEx 的启动件 —— `winhttp.dll`、
 `doorstop_config.ini`、`.doorstop_version`、dotnet 文件数、BepInEx core 的两个 dll，
 以及 unity-libs zip 的大小 + SHA-256 —— 并会一并收走游戏 `LocalLow` 目录里的
 `Player.log`，所以一份压缩包就足以判断「为什么一条日志都没有」。
+游戏目录走两段式识别（先 `BepInEx\plugins`，再 `Suzerain.exe`），显式的
+`-GameDir` 优先；即使一个 BepInEx 都还没装，也照样出 zip。
 
 ### JSON Injector
 

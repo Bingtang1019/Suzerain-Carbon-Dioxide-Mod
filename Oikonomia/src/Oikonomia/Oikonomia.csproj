@@ -10,7 +10,7 @@
     <RootNamespace>Oikonomia</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>2.18.0-CommunityTechnologyPreview.32</Version>
+    <Version>2.18.0-CommunityTechnologyPreview.33</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <RestorePackagesPath>$(MSBuildProjectDirectory)\obj\packages</RestorePackagesPath>

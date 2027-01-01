@@ -21,6 +21,7 @@ param(
     [switch]$Uninstall,
     [switch]$Quiet,                       
     [switch]$SelfTest,                    
+    [switch]$ForcePrereq,                 
     [string]$SearchRoots = '',            
     [Parameter(ValueFromRemainingArguments = $true)]$Rest
 )
@@ -512,8 +513,23 @@ if ($isBundle) {
             $hp = (Get-FileHash $pkgCore -Algorithm SHA256).Hash
             $hd = (Get-FileHash $dstCore -Algorithm SHA256).Hash
             if ($hp -eq $hd) {
-                $skipPrereq = $true
-                Info "BepInEx 前置：已装与本包**同一构建**（core 哈希一致）⇒ **跳过前置铺设**，只装插件"
+                
+                $pkgCoreCount = (Get-ChildItem (Join-Path $scriptDir 'BepInEx\core') -File -ErrorAction SilentlyContinue).Count
+                $dstCoreCount = (Get-ChildItem (Join-Path $game 'BepInEx\core') -File -ErrorAction SilentlyContinue).Count
+                $missing = @()
+                foreach ($need in @('dotnet', 'BepInEx\unity-libs', 'winhttp.dll', 'doorstop_config.ini', '.doorstop_version')) {
+                    if (-not (Test-Path (Join-Path $game $need))) { $missing += $need }
+                }
+                if ($ForcePrereq) {
+                    Info "BepInEx 前置：-ForcePrereq ⇒ 强制重铺（不看同构建）"
+                } elseif ($dstCoreCount -lt $pkgCoreCount -or $missing.Count -gt 0) {
+                    $missTxt = '无'
+                    if ($missing.Count -gt 0) { $missTxt = $missing -join ', ' }
+                    Warn ("BepInEx 前置：同构建但残缺 ⇒ 强制重铺（core 文件 " + $dstCoreCount + "/" + $pkgCoreCount + "；缺：" + $missTxt + "）")
+                } else {
+                    $skipPrereq = $true
+                    Info "BepInEx 前置：已装与本包**同一构建**（core 哈希一致 + core 文件数一致 + 关键件齐全）⇒ **跳过前置铺设**，只装插件"
+                }
             } else {
                 Info "BepInEx 前置：已装与本包**不同**（core 哈希不一致）⇒ **覆盖铺设**（已有 config 保留）"
             }
@@ -563,7 +579,11 @@ if ($isBundle) {
             catch { Warn ($item.Name + "\" + $rel + " 复制失败：" + $_.Exception.Message) }
         }
     }
-    Info ("前置已铺设：$copied 个文件（含 dotnet / BepInEx 全部目录；已有 config 保留）")
+    if ($skipPrereq) {
+        Info ("前置铺设：跳过（同构建）；本次只铺模组侧文件 $copied 个")
+    } else {
+        Info ("前置已铺设：$copied 个文件（含 dotnet / BepInEx 全部目录；已有 config 保留）")
+    }
 }
 
     
