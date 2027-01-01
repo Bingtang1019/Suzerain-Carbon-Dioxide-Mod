@@ -399,6 +399,48 @@ $game = (Resolve-Path $best.Dir).Path
 Info ("游戏目录：" + $game + "    [来源：" + $best.Source + "，签名评分 " + $best.Score + "]")
 if ($best.Score -lt 4) { Warn "该目录缺少 GameAssembly.dll / UnityPlayer.dll 等特征文件，可能不是完整安装（仍继续尝试）" }
 
+
+
+
+
+
+
+function Test-DirWritable([string]$dir) {
+    try {
+        $probe = Join-Path $dir (".__oi_write_probe_" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        [System.IO.File]::WriteAllText($probe, "x")
+        Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+        return $true
+    } catch { return $false }
+}
+if (-not (Test-DirWritable $game)) {
+    $isAdmin = $false
+    try {
+        $wi = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $wp = New-Object Security.Principal.WindowsPrincipal($wi)
+        $isAdmin = $wp.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch { }
+    if ($isAdmin) {
+        Fail ("目标目录不可写（即使已是管理员）：$game`n  可能是：游戏正在运行、文件被安全软件锁住、或目录被设为只读。")
+    }
+    Warn ("目标目录不可写（需要管理员权限）：$game")
+    if ($Quiet) {
+        Fail ("目标目录不可写（需要管理员权限）：$game`n  请用管理员身份的终端重跑，或右键 install.bat →「以管理员身份运行」。")
+    }
+    Warn "  ⇒ 正在请求管理员权限（会弹 UAC，请点「是」）…"
+    $argl = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"'))
+    if ($Uninstall) { $argl += '-Uninstall' }
+    if ($SearchRoots) { $argl += @('-SearchRoots', ('"' + $SearchRoots + '"')) }
+    $argl += @('-GameDir', ('"' + $game + '"'))
+    try {
+        $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList ($argl -join ' ') -Verb RunAs -Wait -PassThru
+        exit $proc.ExitCode
+    } catch {
+        Fail ("无法请求管理员权限：" + $_.Exception.Message + "`n  请右键 install.bat →「以管理员身份运行」。")
+    }
+}
+
+
 $pluginDir = Join-Path $game 'BepInEx\plugins'
 $cfgDir    = Join-Path $game 'BepInEx\config'
 

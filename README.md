@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.30** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.31** — **2027-01-01**
 
 ---
 
@@ -244,6 +244,14 @@ InGameDetail = true
 [T1]
 Enabled = true            # Turn 1 "build both projects"
 ```
+
+The release bundles ship an `install.bat` / `install.ps1` pair (the
+installer sources are in `Oikonomia/tools/installer-src/`). Installing into
+the default Steam directory — `C:\Program Files (x86)\...` — needs
+administrator rights: the installer first probes the target directory for
+write access and, when it is not writable, re-launches itself elevated
+through a UAC prompt. If it still reports **access denied**, right-click
+`install.bat` and choose **Run as administrator**.
 
 ### JSON Injector
 
@@ -512,6 +520,12 @@ InGameDetail = true
 [T1]
 Enabled = true            # 第 1 回合“两个项目同时开工”
 ```
+
+发布整合包里带 `install.bat` / `install.ps1` 一对安装脚本（源码在
+`Oikonomia/tools/installer-src/`）。装进默认的 Steam 目录 ——
+`C:\Program Files (x86)\...` —— 需要管理员权限：安装器会先探测目标目录是否可写，
+写不进去就通过 UAC 自提权重跑一遍。若仍然提示 **access denied**，
+请右键 `install.bat` → **以管理员身份运行**。
 
 ### JSON Injector
 
