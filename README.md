@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.33** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.34** — **2027-01-01**
 
 ---
 
@@ -343,6 +343,20 @@ Excluded:
   release channel.
 - No game files are redistributed here.
 
+## License
+
+This project (**Oikonomia**, including its source code, its translations and
+the documentation shipped with it) is licensed under the **GNU General
+Public License v3.0** — see [`LICENSE`](LICENSE) at the repository root. You
+may use, modify and redistribute it freely, including translating it and
+publishing the translation. The conditions are the ones GPLv3 sets: keep the
+licence and the copyright notices, provide the corresponding source, state
+your changes, and do not add further restrictions.
+
+Third-party components shipped alongside keep their own licences (BepInEx 6 =
+LGPL-2.1; Il2CppInterop = LGPL-3.0-only). Game text and story data remain the
+property of Torpor Games and are not covered by this licence.
+
 ---
 
 ## 中文
@@ -621,3 +635,13 @@ D:\Program Files (x86)\Steam\steamapps\common\Suzerain
 - 部分独立测试工程指向只存在于原作者机器上的游戏数据表；产品代码与插件构建不依赖它们。
 - 本仓库是参考用快照，不是官方发布渠道。
 - 这里不重新分发任何游戏文件。
+
+## 许可证
+
+本项目（**Oikonomia**，含源代码、翻译文本与随包文档）以 **GNU General Public
+License v3.0** 授权 —— 见仓库根目录的 [`LICENSE`](LICENSE)。你可以自由使用、修改、
+再分发（包括翻译成其它语言并发布翻译版），条件是遵守 GPLv3 的要求：保留许可证与版权声明、
+提供对应源码、说明改动、不得附加额外限制。
+
+随包发布的第三方件各自保留原许可（BepInEx 6 = LGPL-2.1；Il2CppInterop =
+LGPL-3.0-only）。游戏文本与剧情数据的版权归 Torpor Games 所有，不在本许可证范围内。

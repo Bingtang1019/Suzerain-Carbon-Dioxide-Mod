@@ -229,6 +229,9 @@ foreach ($md in $modes) {
 
     Copy-Item (Join-Path $projRoot 'README.md') $stage -Force
     Copy-Item (Join-Path $projRoot 'CHANGELOG.md') $stage -Force
+    
+    $lic = Join-Path $projRoot 'LICENSE'
+    if (Test-Path $lic) { Copy-Item $lic (Join-Path $stage 'LICENSE') -Force }
 
     
     
@@ -315,7 +318,7 @@ $prereqLine
     try {
         $names = $zip.Entries | ForEach-Object { $_.FullName }
 if (Test-Path (Join-Path $stage '先读我.txt')) { $rmBody = [System.IO.File]::ReadAllText((Join-Path $stage '先读我.txt'), [System.Text.Encoding]::UTF8); if ($rmBody.IndexOf('尚未实测') -lt 0) { Warn2 'packed readme lacks the never-run disclaimer ✗' } else { Info '包内说明含『尚未实测』该句 ✓' } }
-	foreach ($need in @('Oikonomia.dll', 'Suzerain.PatchBus.dll', 'README.md', 'CHANGELOG.md', 'install.ps1', 'install.bat', '先读我.txt')) {
+	foreach ($need in @('Oikonomia.dll', 'Suzerain.PatchBus.dll', 'README.md', 'CHANGELOG.md', 'LICENSE', 'install.ps1', 'install.bat', '先读我.txt')) {
             if ($names -notcontains $need) { Fail "$md 包缺少 $need" }
         }
         Info ("自检通过：$($names.Count) 个条目；" + [math]::Round((Get-Item $zipPath).Length / 1KB, 1) + " KB -> " + $zipPath)
