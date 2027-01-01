@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.31** — **2027-01-01**
+Snapshot version: **2.18.0-CommunityTechnologyPreview.32** — **2027-01-01**
 
 ---
 
@@ -252,6 +252,14 @@ administrator rights: the installer first probes the target directory for
 write access and, when it is not writable, re-launches itself elevated
 through a UAC prompt. If it still reports **access denied**, right-click
 `install.bat` and choose **Run as administrator**.
+
+The bundles also carry a log collector (in the bundle; the source is
+`Oikonomia/tools/collect-report.ps1`). The `env.txt` it writes now records
+the BepInEx start-up pieces as well — `winhttp.dll`, `doorstop_config.ini`,
+`.doorstop_version`, the dotnet file count, the two BepInEx core assemblies,
+and the size plus SHA-256 of the unity-libs zip — and it collects `Player.log`
+from the game's `LocalLow` folder, so a single archive is enough to tell why
+no log line showed up.
 
 ### JSON Injector
 
@@ -526,6 +534,12 @@ Enabled = true            # 第 1 回合“两个项目同时开工”
 `C:\Program Files (x86)\...` —— 需要管理员权限：安装器会先探测目标目录是否可写，
 写不进去就通过 UAC 自提权重跑一遍。若仍然提示 **access denied**，
 请右键 `install.bat` → **以管理员身份运行**。
+
+同一批整合包里还有收集脚本（源码是 `Oikonomia/tools/collect-report.ps1`）。
+它写出的 `env.txt` 现在还会记下 BepInEx 的启动件 —— `winhttp.dll`、
+`doorstop_config.ini`、`.doorstop_version`、dotnet 文件数、BepInEx core 的两个 dll，
+以及 unity-libs zip 的大小 + SHA-256 —— 并会一并收走游戏 `LocalLow` 目录里的
+`Player.log`，所以一份压缩包就足以判断「为什么一条日志都没有」。
 
 ### JSON Injector
 

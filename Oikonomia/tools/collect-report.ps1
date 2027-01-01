@@ -72,6 +72,11 @@ foreach ($n in @('LogOutput.log', 'LogOutput.prev.log', 'LogOutput.1.log')) {
 }
 Say ("日志：" + ($(if ($copied.Count) { $copied -join ', ' } else { '（没找到 BepInEx\LogOutput.log）' })))
 
+$plog = Join-Path $env:USERPROFILE 'AppData\LocalLow\Torpor Games\Suzerain\Player.log'
+if (Test-Path $plog) {
+    try { Copy-Item $plog (Join-Path $work 'Player.log') -Force; Say 'Unity Player.log：已收' } catch { Say ('Unity Player.log 复制失败：' + $_.Exception.Message) }
+} else { Say 'Unity Player.log：没找到' }
+
 
 $cfgDir = Join-Path $game 'BepInEx\config'
 $cfg = Join-Path $cfgDir 'com.dell.suzerain.oikonomia.cfg'
@@ -142,6 +147,33 @@ foreach ($n in @('BepInEx\core\BepInEx.dll', 'BepInEx\core\0Harmony.dll')) {
         $env_info += ('  ' + $n + '  ver=' + $vi.FileVersion)
     }
 }
+$env_info += ''
+$env_info += '==== BepInEx 启动件（根目录；红迪反馈「一条日志都没有」时看这段）===='
+foreach ($n in @('winhttp.dll','doorstop_config.ini','.doorstop_version','GameAssembly.dll')) {
+    $p = Join-Path $game $n
+    if (Test-Path $p) {
+        $fi = Get-Item $p
+        $h = ''; try { $h = (Get-FileHash $p -Algorithm SHA256).Hash } catch { }
+        $env_info += ('  ' + $n + '  size=' + $fi.Length + '  sha256=' + $h)
+    } else { $env_info += ('  ' + $n + '  [缺失]') }
+}
+$dsc = Join-Path $game 'doorstop_config.ini'
+if (Test-Path $dsc) {
+    foreach ($l in (Get-Content $dsc)) {
+        if ($l -match '^\s*(enabled|target_assembly|ignore_disable_switch)\s*=') { $env_info += ('    ' + $l.Trim()) }
+    }
+}
+$dotnet = Join-Path $game 'dotnet'
+$env_info += ('  dotnet\ 文件数 = ' + $(if (Test-Path $dotnet) { (Get-ChildItem $dotnet -File -ErrorAction SilentlyContinue).Count } else { '[缺失]' }))
+foreach ($n in @('BepInEx\core\BepInEx.Unity.IL2CPP.dll','BepInEx\core\BepInEx.Core.dll','BepInEx\unity-libs\6000.3.27.zip')) {
+    $p = Join-Path $game $n
+    if (Test-Path $p) {
+        $fi = Get-Item $p
+        $h = ''; try { $h = (Get-FileHash $p -Algorithm SHA256).Hash } catch { }
+        $env_info += ('  ' + $n + '  size=' + $fi.Length + '  sha256=' + $h)
+    } else { $env_info += ('  ' + $n + '  [缺失]') }
+}
+$env_info += ('  BepInEx\LogOutput.log : ' + $(if (Test-Path (Join-Path $game 'BepInEx\LogOutput.log')) { '存在' } else { '[不存在]' }))
 $env_info += ''
 $env_info += '==== 存档目录（只列名字与时间，不含内容）===='
 $saveDir = Join-Path $env:USERPROFILE 'AppData\LocalLow\Torpor Games\Suzerain'
