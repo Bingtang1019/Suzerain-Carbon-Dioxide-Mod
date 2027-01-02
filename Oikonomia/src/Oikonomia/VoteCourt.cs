@@ -48,6 +48,12 @@ namespace Oikonomia
         
         internal const string ReformistVar = "BaseGame.Reform_Reformist_Path";
 
+        
+        
+        
+        
+        
+
         internal static void Install(ManualLogSource log)
         {
             _log = log;
@@ -73,7 +79,7 @@ namespace Oikonomia
                 try { dynMods = VoteAttitudeFeed.CourtMods(turnNo); } catch { }
                 o = VoteCourtPlan.Sync(decreeName, turnNo,
                     ReadBoolTri(EmergencyVar), ReadBoolTri(DictatorVar), ReadBoolTri(ReformistVar),
-                    ReadBribe(decreeName), ReadInt, WriteInt, dynMods);
+                    ReadBribe(decreeName), ReadInt, WriteInt, dynMods, ReadSupport());
                 string line = "[OI][vote][court] " + o.Message;
                 if (!o.Verified && o.Complete)
                 {
@@ -119,13 +125,16 @@ namespace Oikonomia
                 int[] dynMods = new int[0];
                 try { dynMods = VoteAttitudeFeed.CourtMods(turnNo); } catch { }
 
+                
+                CourtSupport sup = ReadSupport();
+
                 for (int i = 0; i < names.Length; i++)
                 {
                     string d = names[i];
                     if (string.IsNullOrEmpty(d)) continue;
                     DeclareNames(d);
                     CourtOutcome o = VoteCourtPlan.Sync(d, turnNo, em, di, re,
-                        ReadBribe(d), ReadInt, WriteInt, dynMods);
+                        ReadBribe(d), ReadInt, WriteInt, dynMods, sup);
                     if (!o.Complete) { skipped++; continue; }
                     if (o.Pass) pass++;
                     wrote += o.Wrote;
@@ -138,6 +147,12 @@ namespace Oikonomia
                     + " 紧急=" + (em.HasValue ? (em.Value ? "true" : "false") : "?")
                     + " 独裁=" + (di.HasValue ? (di.Value ? "true" : "false") : "?")
                     + " 民主=" + (re.HasValue ? (re.Value ? "true" : "false") : "?")
+                    
+                    + "｜支持旗 heron=" + FlagText(sup.Heron)
+                    + " isabel=" + FlagText(sup.Isabel)
+                    + " nia=" + FlagText(sup.Nia)
+                    + " hawkerReplaced=" + FlagText(sup.HawkerReplaced)
+                    + (sup.Known ? "" : "(读不到⇒按false)")
                     + "｜首条合宪=" + (yesFirst < 0 ? "?" : yesFirst.ToString(CultureInfo.InvariantCulture))
                     + "/" + VoteUiData.CourtSeats.ToString(CultureInfo.InvariantCulture)
                     + "（贿赂=" + bribe0.ToString(CultureInfo.InvariantCulture) + "）"
@@ -237,6 +252,45 @@ namespace Oikonomia
                 return null;
             }
             catch { return null; }
+        }
+
+        
+
+
+
+
+
+
+
+
+
+
+        private static CourtSupport ReadSupport()
+        {
+            var s = new CourtSupport();
+            s.Heron = ReadBoolTri(VoteCourtPlan.HeronConvincedVar);
+            s.Isabel = ReadBoolTri(VoteCourtPlan.IsabelConvincedVar);
+            s.Nia = OrTri(ReadBoolTri(VoteCourtPlan.NiaConvincedVarA),
+                ReadBoolTri(VoteCourtPlan.NiaConvincedVarB),
+                ReadBoolTri(VoteCourtPlan.NiaConvincedVarC));
+            bool? hawker = ReadBoolTri(VoteCourtPlan.HawkerInOfficeVar);
+            
+            s.HawkerReplaced = hawker.HasValue ? (bool?)(!hawker.Value) : null;
+            return s;
+        }
+
+        
+        private static bool? OrTri(bool? a, bool? b, bool? c)
+        {
+            if (a == true || b == true || c == true) return true;
+            if (a == false && b == false && c == false) return false;
+            return null;
+        }
+
+        
+        private static string FlagText(bool? v)
+        {
+            return v.HasValue ? (v.Value ? "true" : "false") : "?";
         }
 
         

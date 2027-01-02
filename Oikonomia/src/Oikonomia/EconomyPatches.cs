@@ -321,6 +321,10 @@ namespace Oikonomia
 
             
             
+            EndingTitle.Install(harmony, asm, ref ok, ref miss);
+
+            
+            
             
             InstallTransportTier(harmony, asm, ref ok, ref miss);
 
@@ -428,6 +432,10 @@ namespace Oikonomia
                 
                 ThreeMoreDecrees.Init(_log);
                 OpeningSituations.Init(_log);
+                
+                
+                
+                
                 CorruptionSituations.Init(_log);
                 
                 
@@ -455,6 +463,8 @@ namespace Oikonomia
                 {
                     _log.LogWarning("[OI][opening] 订阅「数据就绪」失败（已吞）：" + eOA.GetType().Name + ": " + eOA.Message);
                 }
+                
+                
                 try { VeinsInject.AddAfterDataReady(CorruptionSituations.OnAfterDataReady); }
                 catch (Exception eOC) { _log.LogWarning("[OI][corruption] 订阅「数据就绪」失败（已吞）：" + eOC.GetType().Name + ": " + eOC.Message); }
             }
@@ -959,7 +969,8 @@ namespace Oikonomia
                 try { ThreeMoreDecrees.OnTurnEnd(turn); } catch { }
                 
                 try { OpeningSituations.OnTurn(turn); } catch { }
-                try { CorruptionSituations.OnTurn(turn); } catch { }
+                
+                try { if (EconomyConfig.CorruptionOn) CorruptionSituations.OnTurn(turn); } catch { }
                 
                 
                 try { VoteGateCore.OnTurn(turn); } catch { }
@@ -1153,7 +1164,8 @@ namespace Oikonomia
                 try { ThreeMoreDecrees.OnGameLoaded(); } catch { }
                 
                 try { OpeningSituations.OnGameLoaded(); } catch { }
-                try { CorruptionSituations.OnGameLoaded(); } catch { }
+                
+                try { if (EconomyConfig.CorruptionOn) CorruptionSituations.OnGameLoaded(); } catch { }
                 
                 
                 try { EconRuleLatches.OnGameLoaded(); } catch { }
@@ -1650,7 +1662,9 @@ namespace Oikonomia
             try { ThreeMoreDecrees.OnTurnEnd(turn); } catch (Exception eT4) { _log.LogWarning("[OI][economy] ThreeMoreDecrees.OnTurnEnd 异常：" + eT4.GetType().Name); }
             
             try { OpeningSituations.OnTurn(turn); } catch (Exception eOS) { _log.LogWarning("[OI][economy] OpeningSituations.OnTurn 异常：" + eOS.GetType().Name); }
-            try { CorruptionSituations.OnTurn(turn); } catch (Exception eCS) { _log.LogWarning("[OI][economy] CorruptionSituations.OnTurn 异常：" + eCS.GetType().Name); }
+            
+            if (EconomyConfig.CorruptionOn)
+            { try { CorruptionSituations.OnTurn(turn); } catch (Exception eCS) { _log.LogWarning("[OI][economy] CorruptionSituations.OnTurn 异常：" + eCS.GetType().Name); } }
 
             
             

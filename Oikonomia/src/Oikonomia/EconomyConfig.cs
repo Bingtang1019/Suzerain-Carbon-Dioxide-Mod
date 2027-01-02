@@ -152,6 +152,10 @@ namespace Oikonomia
         public static ConfigEntry<bool> Mega2SyncBuilt;
         public static ConfigEntry<bool> ExtraTurnEnabled;
         
+        public static ConfigEntry<bool> EndingTitleEnabled;
+        
+        public static ConfigEntry<bool> CorruptionEnabled;
+        
         public static ConfigEntry<string> C2Engine;
         
         public static ConfigEntry<string> C2ConfirmText;
@@ -436,6 +440,11 @@ namespace Oikonomia
         public static bool Mega2SyncBuiltOn { get { return On(Mega2SyncBuilt); } }
         
         public static bool ExtraTurnOn { get { return On(ExtraTurnEnabled); } }
+        
+        public static bool EndingTitleOn { get { return On(EndingTitleEnabled); } }
+        
+
+        public static bool CorruptionOn { get { return On(CorruptionEnabled); } }
         
         public static bool T1BothOn { get { return On(T1Both); } }
         
@@ -805,6 +814,29 @@ namespace Oikonomia
                 + "本开关把 **step2 那一整步克隆到新的下一回合（T12）**，原 T11 只保留 step1 ⇒ Turns.Count 11→12，"
                 + "结局对话仍在 T11、选举演说到 T12。每次读档/进场景后重拆（LoadRuntimeData Postfix + "
                 + "InitializeTurnData Prefix）；幂等（演说 turn == 结局 turn+1 即已拆）。false = 不拆（零副作用）。");
+
+            EndingTitleEnabled = cfg.Bind("EndingTitle", "Enabled", true,
+                "★【2.18.1-CTP.1】结局称号（Ending Title）。结局屏那句 History will remember you as ... <TITLE> "
+                + "原版只按政治罗盘坐标给 16 种称号；本开关在**命中我们的经济记录规则**时把它换成我们的文本"
+                + "（写 BaseGame.Summary_Title + 覆写 compassSubtitle 的 TMP 文本）。"
+                + "规则 first-match，按序 P0..P6（P0 全条件 / P1 经济奇迹局势 / P2 六大巨构全建成 / "
+                + "P3 经济指标 ≥2 / P4 14 条贸易协议 ≥10 真 / P5 预算 ≤−10 / P6 预算 ≥0 且指标 ≥1）；"
+                + "都不中或变量读不到 ⇒ 一个字节都不动（原版 16 条照旧）。挂点 = CompassPanel.SetupCompass Postfix。"
+                + "false = 不挂钩子（零副作用）。");
+
+            CorruptionEnabled = cfg.Bind("Corruption", "Enabled", true,
+                "★【2.18.1-CTP.1】腐败与反腐败 ·「三轨六档」（第 A+B 层）。三轨 = 行政系统腐败 / 政治献金问题 / "
+                + "反腐败能力，各 6 档（档 1 = 最糟 … 档 6 = 最好）。**双层数值**："
+                + "Raw = Clamp01..06(开局基准 + Σ 当前生效推手)（基准 Admin=3 明推暗就 · Donation=2 政以贿成 · "
+                + "Capacity=1 千疮百孔；每回合/读档从原版 BaseGame.* 布尔**重算**，不累加、不用时钟）；"
+                + "Effective = ApplyLocks(Raw, hasSSP=Policy_Order_SecretStatePolice, "
+                + "hasACP=Policy_Order_AntiCorruptionPolice, isEmergency=Policy_Law_EmergencyDecree)。"
+                + "**锁表**：SSP（或紧急状态、无 ACP）⇒ 三轨锁 3/4/4（明推暗就·假公济私·差强人意）；"
+                + "ACP ⇒ 解除限制（六档全可走）；紧急+ACP ⇒ 三轨 min(Raw,5)（最高档 6 锁死）；"
+                + "无任何旗 ⇒ Capacity 也封顶 5。Effective 写进 BaseGame.OI_Corrupt_{Admin,Donation,Capacity}（Integer），"
+                + "并把 **18 个档位布尔** BaseGame.OI_Corrupt_*_{1..6} 按 Effective 置真（每轨恰好一个为真）⇒ "
+                + "驱动 18 条局势词条（SituationInject Defs 索引 43..60）。"
+                + "false = 什么都不写（不声明、不算、不写变量、不打日志）。");
 
 IsRadioProbe = cfg.Bind("Probe", "IsRadioProbe", false,
                 "只读探针（2.9.3）：在日志里打印决策页的 radio / 多选形状与选项集合，用于判断"

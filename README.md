@@ -9,7 +9,7 @@ This is a reference snapshot, not the upstream development
 repository. Source comments were stripped and the original docs were not
 copied. This README is the repository guide.
 
-Snapshot version: **2.18.0-CommunityTechnologyPreview.37** — **2027-01-02**
+Snapshot version: **2.18.1-CommunityTechnologyPreview.1** — **2027-01-02**
 
 ---
 
@@ -118,6 +118,12 @@ when you cannot afford it), a self-drawn full UI with faction art, court
 portraits taken from the game's own assets at runtime, hover states and 33
 tier-specific strings.
 
+The court reads three vanilla "support" flags as well: each one that is
+true lifts that seat's attitude to a floor of **1**, and when
+`ChiefJustice_OrsoHawker` is false (Hawker has been replaced) seat 0 gains
+another **+1**. All four flags are logged per seat, unreadable ones marked
+as such instead of silently treated as false.
+
 #### 7. Megaprojects, investments and multi-select decisions
 
 - **Turn 1 dual project** — a third option that funds **both** the H-3 highway
@@ -186,6 +192,29 @@ turn therefore stays on turn **11** while the election speech moves to turn
 every save load and scene change and is idempotent — the speech turn is always
 the ending turn plus one. Being an extra turn it is also an extra end-of-turn
 settlement. Set `Enabled = false` to leave the game flow untouched.
+
+#### 11. Ending title
+
+Vanilla picks the `<TITLE>` of the ending screen's *"History will remember
+you as …"* line from the political compass alone (16 texts). On top of that,
+`[EndingTitle] Enabled = true` (the default) swaps in a title decided by your
+economic record, first match wins: all-round record (`Dispensator
+Oeconomiae`) → the Sordish Miracle situation → all six megaprojects built →
+economy indicator ≥ 2 → at least 10 of the 14 trade agreements → budget ≤
+−10 → budget ≥ 0 with indicator ≥ 1. When no rule matches, or the variables
+cannot be read, **not a single byte is touched** and the 16 vanilla titles
+stay as they were.
+
+#### 12. Corruption — three tracks, six tiers
+
+`[Corruption] Enabled = true` (the default) replaces the three placeholder
+situations with **18 tier situations** — three tracks (administrative
+corruption, political donations, anti-corruption capacity) × six tiers —
+recomputed from the vanilla variables on every turn and on every save load
+rather than accumulated. Each track has a raw tier plus an effective tier:
+the Secret State Police and an emergency decree clamp them, the
+Anti-Corruption Police lifts the clamp, and all three tracks plus the 18
+tier booleans are written out for the situations to read.
 
 ### Suzerain-JSON Injector — external save editor
 
@@ -263,6 +292,12 @@ Enabled = true            # Turn 1 "build both projects"
 
 [ExtraTurn]
 Enabled = true            # split the election speech into a new turn (11 -> 12)
+
+[EndingTitle]
+Enabled = true            # ending title from the economic record
+
+[Corruption]
+Enabled = true            # three tracks x six tiers
 ```
 
 The release bundles ship an `install.bat` / `install.ps1` pair (the
@@ -462,6 +497,9 @@ Oikonomia 是 Suzerain 的 **BepInEx 6（IL2CPP）插件**，通过游戏自己�
 按**当前个人财富**扣，不够就静默跳过）、自绘的全套界面与派系美术、运行时取游戏
 自带素材做法院立绘、悬停态，以及 33 条分档文案。
 
+法院还会读三面原版「支持旗」：任一为真 ⇒ 该仓**态度下限锁 1**；`ChiefJustice_OrsoHawker` 为假
+（霍克已被换掉）⇒ 仓 0 再 **+1** 态度。四面旗逐面打进日志，读不到的会标出来，不静默当成假。
+
 #### 7. 巨构、投资与多选决策
 
 - **第一回合双选** —— 增加第三项，让 H-3 公路和 L-1 高铁**同时开工**，并自带一条
@@ -509,6 +547,21 @@ Language = zh        # zh | en —— 默认 zh
 （先克隆、再从原 turn 里删掉）。于是**结局回合仍是第 11 回合，选举演说被挪到第 12 回合**，
 `Turns` 从 11 个变成 12 个。拆分在每次读档 / 切场景后重新施加，且幂等 —— 演说回合恒为
 「结局回合 + 1」。多出来的回合也就多一次回合末结算。设 `Enabled = false` 则完全不碰游戏流程。
+
+#### 11. 结局称号
+
+原版结局屏那句「历史会记住你是…… <TITLE>」里的 `<TITLE>` 只看政治罗盘坐标（16 条）。
+`[EndingTitle] Enabled = true`（缺省）在此之上加一层**由经济记录决定的称号**，按顺序首个命中即用：
+全条件（`Dispensator Oeconomiae`）→ 经济奇迹词条 → 六个巨构全建成 → 经济指标 ≥ 2 →
+14 条贸易协议里 ≥ 10 条为真 → 预算 ≤ −10 → 预算 ≥ 0 且指标 ≥ 1。都不命中、或变量读不到时，
+**一个字节都不动**，原版 16 条称号照旧。
+
+#### 12. 腐败 —— 三轨六档
+
+`[Corruption] Enabled = true`（缺省）把三条占位局势换成 **18 条档位局势**
+（三轨：行政系统腐败 / 政治献金问题 / 反腐败能力，各 6 档），由一台**每回合 / 每次读档都从原版变量重算**
+的状态机驱动（不累加、不靠时钟）。每轨分「原始档」与「生效档」：秘密警察与紧急状态会把它们锁档，
+反腐败警察解除锁定；三轨的生效档与 18 个档位布尔一并写出去，供局势词条读取。
 
 ### Suzerain-JSON Injector —— 外部存档修改器
 
@@ -585,6 +638,12 @@ Enabled = true            # 第 1 回合“两个项目同时开工”
 
 [ExtraTurn]
 Enabled = true            # 把选举演说拆到新的 T12（Turns 11 → 12）
+
+[EndingTitle]
+Enabled = true            # 结局称号（按经济记录）
+
+[Corruption]
+Enabled = true            # 腐败三轨六档
 ```
 
 发布整合包里带 `install.bat` / `install.ps1` 一对安装脚本（源码在

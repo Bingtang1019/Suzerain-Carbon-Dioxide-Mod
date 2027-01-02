@@ -995,6 +995,191 @@ internal static class Program
                      + " 3,3=" + VoteAttitudeMods.NeedsRecompute(3, 3, true));
         }
 
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        Section("L ★ 2027-01-02 R1/R2：三面支持旗下限 1 · 霍克被换 ⇒ 仓 0 +1（验收算例 = 人类日志那盘）");
+        if (!before)
+        {
+            int[] base4 = new int[] { 1, 1, 1, 1 };
+            var none = default(CourtSupport);
+            var all4 = new CourtSupport { Heron = true, Isabel = true, Nia = true, HawkerReplaced = true };
+            var threeOnly = new CourtSupport { Heron = true, Isabel = true, Nia = true };
+            var hawkerOnly = new CourtSupport { HawkerReplaced = true };
+            int[] mb, ma, my; int myes;
+
+            
+            {
+                VoteCourtPlan.Compute(2, false, false, false, 0, base4, null, none,
+                    out mb, out ma, out my, out myes);
+                Check("L1 基线（四面旗全 false）⇒ 态度 −1,−1,1,1 · 票 0/0/2/2 · 合宪 = **4**（= 人类日志「首条合宪=4/11」）⇒ 违宪",
+                    ma[0] == -1 && ma[1] == -1 && ma[2] == 1 && ma[3] == 1
+                    && my[0] == 0 && my[1] == 0 && my[2] == 2 && my[3] == 2
+                    && myes == 4 && !VoteCourtPlan.CourtPasses(myes),
+                    "态度=" + J(ma) + " 票=" + J(my) + " 合宪=" + myes);
+            }
+
+            
+            {
+                VoteCourtPlan.Compute(2, false, false, false, 0, base4, null, all4,
+                    out mb, out ma, out my, out myes);
+                Check("L2 ★ 三面支持旗全真 + 霍克被换掉 ⇒ 态度 0,1,1,1 · 票 1/1/2/2 · 合宪 = **6** = 门槛 ⇒ 合宪",
+                    ma[0] == 0 && ma[1] == 1 && ma[2] == 1 && ma[3] == 1
+                    && my[0] == 1 && my[1] == 1 && my[2] == 2 && my[3] == 2
+                    && myes == 6 && VoteCourtPlan.CourtPasses(myes),
+                    "态度=" + J(ma) + " 票=" + J(my) + " 合宪=" + myes);
+            }
+
+            
+            {
+                int yesThree, yesHawker;
+                int[] tb, ta, ty, hb, ha, hy;
+                VoteCourtPlan.Compute(2, false, false, false, 0, base4, null, threeOnly,
+                    out tb, out ta, out ty, out yesThree);
+                VoteCourtPlan.Compute(2, false, false, false, 0, base4, null, hawkerOnly,
+                    out hb, out ha, out hy, out yesHawker);
+                Check("L3 少任意一个 ⇒ **5** ⇒ 违宪：只三面支持旗（霍克未换）=5 · 只霍克换（无支持旗）=5",
+                    yesThree == 5 && !VoteCourtPlan.CourtPasses(yesThree)
+                    && yesHawker == 5 && !VoteCourtPlan.CourtPasses(yesHawker),
+                    "只三旗=" + yesThree + "（态度 " + J(ta) + " 票 " + J(ty) + "）· 只霍克="
+                    + yesHawker + "（态度 " + J(ha) + " 票 " + J(hy) + "）");
+            }
+
+            
+            
+            
+            {
+                int[] b2 = new int[] { 1, 1, 0, 0 };
+                int[] nb, na, ny; int nyes;
+                VoteCourtPlan.Compute(2, false, false, false, 0, b2, null, none,
+                    out nb, out na, out ny, out nyes);
+                int[] ahb, aha, ahy; int yesHeron;
+                VoteCourtPlan.Compute(2, false, false, false, 0, b2, null,
+                    new CourtSupport { Heron = true }, out ahb, out aha, out ahy, out yesHeron);
+                int[] aib, aia, aiy; int yesIsabel;
+                VoteCourtPlan.Compute(2, false, false, false, 0, b2, null,
+                    new CourtSupport { Isabel = true }, out aib, out aia, out aiy, out yesIsabel);
+                int[] anb, ana, any; int yesNia;
+                VoteCourtPlan.Compute(2, false, false, false, 0, b2, null,
+                    new CourtSupport { Nia = true }, out anb, out ana, out any, out yesNia);
+                int[] hkb, hka, hky; int yesHawker;
+                VoteCourtPlan.Compute(2, false, false, false, 0, b2, null,
+                    new CourtSupport { HawkerReplaced = true }, out hkb, out hka, out hky, out yesHawker);
+
+                Check("L4a 无旗基线（base {1,1,0,0}）⇒ 态度 −1,−1,0,0 · 票 0/0/1/1 · 合宪=2",
+                    na[0] == -1 && na[1] == -1 && na[2] == 0 && na[3] == 0
+                    && ny[0] == 0 && ny[1] == 0 && ny[2] == 1 && ny[3] == 1 && nyes == 2,
+                    "态度=" + J(na) + " 票=" + J(ny) + " 合宪=" + nyes);
+                Check("L4b **赫伦旗**只动仓 1：态度 −1→1（floor）· 票 0→**1** · 其它三仓原样 · 合宪 2→3",
+                    aha[1] == 1 && ahy[1] == 1 && aha[0] == na[0] && aha[2] == na[2] && aha[3] == na[3]
+                    && yesHeron == 3,
+                    "态度=" + J(aha) + " 票=" + J(ahy) + " 合宪=" + yesHeron);
+                Check("L4c **埃德蒙兹旗**只动仓 2：态度 0→1（floor）· 票 1→**2** · 其它三仓原样 · 合宪 2→3",
+                    aia[2] == 1 && aiy[2] == 2 && aia[0] == na[0] && aia[1] == na[1] && aia[3] == na[3]
+                    && yesIsabel == 3,
+                    "态度=" + J(aia) + " 票=" + J(aiy) + " 合宪=" + yesIsabel);
+                Check("L4d **妮娅旗**只动仓 3：态度 0→1（floor）· 票 1→**2** · 其它三仓原样 · 合宪 2→3",
+                    ana[3] == 1 && any[3] == 2 && ana[0] == na[0] && ana[1] == na[1] && ana[2] == na[2]
+                    && yesNia == 3,
+                    "态度=" + J(ana) + " 票=" + J(any) + " 合宪=" + yesNia);
+                Check("L4e **霍克被换掉**只动仓 0：态度 −1→0（+1）· 票 0→**1** · 其它三仓原样 · 合宪 2→3",
+                    hka[0] == 0 && hky[0] == 1 && hka[1] == na[1] && hka[2] == na[2] && hka[3] == na[3]
+                    && yesHawker == 3,
+                    "态度=" + J(hka) + " 票=" + J(hky) + " 合宪=" + yesHawker);
+            }
+
+            
+            {
+                var unk = new CourtSupport();   
+                int[] ub, ua, uy; int uyes;
+                VoteCourtPlan.Compute(2, false, false, false, 0, base4, null, unk,
+                    out ub, out ua, out uy, out uyes);
+                Check("L5 R3 三态：四面读不到（null）⇒ **按 false 生效**（合宪 = 4 = 基线）· Known=false · 全给值 Known=true",
+                    uyes == 4 && ua[0] == -1 && ua[1] == -1 && ua[2] == 1 && ua[3] == 1
+                    && !unk.Known && all4.Known,
+                    "合宪=" + uyes + " 态度=" + J(ua) + " 全null.Known=" + unk.Known + " 全真.Known=" + all4.Known);
+            }
+
+            
+            {
+                var w = new Dictionary<string, int>(StringComparer.Ordinal);
+                CourtIntReader rd = n => { int v; return w.TryGetValue(n, out v) ? (int?)v : null; };
+                CourtIntWriter wr = (n, v) => { w[n] = v; return true; };
+                for (int k = 0; k < 4; k++) w[VoteCourtPlan.CourtBaseVar(Decree, k)] = base4[k];
+
+                
+                CourtOutcome s0 = VoteCourtPlan.Sync(Decree, 2, false, false, false, 0, rd, wr,
+                    null, new CourtSupport());
+                
+                var w2 = new Dictionary<string, int>(StringComparer.Ordinal);
+                CourtIntReader rd2 = n => { int v; return w2.TryGetValue(n, out v) ? (int?)v : null; };
+                CourtIntWriter wr2 = (n, v) => { w2[n] = v; return true; };
+                for (int k = 0; k < 4; k++) w2[VoteCourtPlan.CourtBaseVar(Decree, k)] = base4[k];
+                
+                CourtOutcome s1 = VoteCourtPlan.Sync(Decree, 2, false, false, false, 0, rd2, wr2, null, all4);
+                
+                CourtOutcome s2 = VoteCourtPlan.Sync(Decree, 2, false, false, false, 0, rd2, wr2, null, all4);
+                int yesInWorld;
+                w2.TryGetValue("BaseGame.OI_CourtYes_Our06", out yesInWorld);
+                Check("L6a ★ 序列级 Sync：全读不到 ⇒ 合宪 4（按 false）· 三旗+霍克换掉（新世界）⇒ 合宪 **6** 且 Pass=true · "
+                    + "写 5 个变量并回读 ✓ · 世界里的 OI_CourtYes=6 · 同状态再算 0 写（幂等）",
+                    s0.Yes == 4 && s1.Yes == 6 && s1.Pass && s1.Wrote == 5 && s1.Verified
+                    && s1.SupportKnown && yesInWorld == 6 && s2.Wrote == 0 && s2.Verified,
+                    "s0.Yes=" + s0.Yes + " s1.Yes=" + s1.Yes + " Pass=" + s1.Pass + " 写=" + s1.Wrote
+                    + " 回读=" + s1.Verified + " 世界=" + yesInWorld + " s2.写=" + s2.Wrote);
+                Check("L6b 日志行打出四面支持旗（heron= isabel= nia= hawkerReplaced=）· 未知时带 `?` 与 (读不到⇒按false)",
+                    s1.Message != null
+                    && s1.Message.IndexOf("支持旗 heron=true isabel=true nia=true hawkerReplaced=true", StringComparison.Ordinal) >= 0
+                    && s0.Message != null
+                    && s0.Message.IndexOf("支持旗 heron=? isabel=? nia=? hawkerReplaced=?", StringComparison.Ordinal) >= 0
+                    && s0.Message.IndexOf("(读不到⇒按false)", StringComparison.Ordinal) >= 0,
+                    "s1.msg=" + (s1.Message ?? "(null)"));
+                
+                CourtOutcome s3 = VoteCourtPlan.Sync(Decree, 2, false, false, false, 0, rd2, wr2, null, threeOnly);
+                int yes3w;
+                w2.TryGetValue("BaseGame.OI_CourtYes_Our06", out yes3w);
+                Check("L6c 序列级：三旗在、霍克未换（同世界）⇒ 合宪 **5** ⇒ Pass=false · 世界里的 OI_CourtYes 回落 5",
+                    s3.Yes == 5 && !s3.Pass && yes3w == 5,
+                    "s3.Yes=" + s3.Yes + " Pass=" + s3.Pass + " 世界=" + yes3w);
+            }
+
+            
+            {
+                int[] b5, a5, y5, b6, a6, y6, b7, a7, y7, b8, a8, y8; int yes5, yes6, yes7, yes8;
+                VoteCourtPlan.Compute(1, true, false, false, 0, out b5, out a5, out y5, out yes5);   
+                VoteCourtPlan.Compute(2, false, false, false, 0, out b6, out a6, out y6, out yes6);  
+                VoteCourtPlan.Compute(2, false, false, true, 0, out b7, out a7, out y7, out yes7);   
+                VoteCourtPlan.Compute(2, false, true, false, 0, out b8, out a8, out y8, out yes8);   
+                Check("L7 原有四条 sanity check（7 / 2 / 4 / 1）**仍然成立**（不传 support ⇒ 新规则不生效）",
+                    yes5 == 7 && yes6 == 2 && yes7 == 4 && yes8 == 1,
+                    "紧急=" + yes5 + " 未改宪=" + yes6 + " 民主=" + yes7 + " 独裁=" + yes8);
+            }
+
+            
+            {
+                bool ok = VoteCourtPlan.HeronConvincedVar == "BaseGame.Reform_Reform_Heron_Convinced"
+                    && VoteCourtPlan.IsabelConvincedVar == "BaseGame.Reform_Reform_Isabel_Convinced"
+                    && VoteCourtPlan.NiaConvincedVarA == "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_A"
+                    && VoteCourtPlan.NiaConvincedVarB == "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_B"
+                    && VoteCourtPlan.NiaConvincedVarC == "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_C"
+                    && VoteCourtPlan.HawkerInOfficeVar == "BaseGame.ChiefJustice_OrsoHawker";
+                Check("L8 5 个原版旗名逐字（赫伦/埃德蒙兹/妮娅 A·B·C/霍克在任）",
+                    ok, "heron=" + VoteCourtPlan.HeronConvincedVar);
+            }
+        }
+        else
+        {
+            Console.WriteLine("  SKIP  before 臂（2.17.41 没有支持旗/霍克换人规则 ⇒ 本节只对 AFTER 有定义）");
+        }
+
         Console.WriteLine();
         Console.WriteLine("SUMMARY " + (before ? "before-2.17.41-no-court-tally" : "after-court-tally")
             + " checks=" + checks + " passed=" + (checks - failed) + " failed=" + failed);

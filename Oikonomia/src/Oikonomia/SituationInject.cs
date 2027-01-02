@@ -521,11 +521,17 @@ namespace Oikonomia
                     DescriptionEn = "The modernised trunk grid has integrated all the newly added hydro, wind and solar units into the transmission system; available capacity now exceeds current load, and dispatch margin is ample. Industrial expansion no longer has to give way to a power bottleneck, and demand for imported fuel falls accordingly."
             },
             
+            
+            
+            
+            
+            
+            
             new SituationDef {
-                NameInDb   = "Law_Corruption_Admin",
+                NameInDb   = "Law_Corruption_Admin_1",
                 Title      = "行政系统腐败：无孔不入",
                 TitleEn    = "Corruption in the Administration: Pervasive",
-                EnabledVar = CorruptionSituations.SitAdmin,
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 1),
                 Severity   = "High",
                 OverviewCategory = "Law",
                 Description =
@@ -533,10 +539,55 @@ namespace Oikonomia
                     DescriptionEn = "Printing fees, parking fees, even seat fees — these open solicitations for money are not permitted by law and in principle. Yet they are the main source of income for most lower- and mid-ranking civil servants. This erodes public trust in the government and opens the door for smugglers, criminals, subversives and even terrorists to evade the law, threatening national security in turn."
             },
             new SituationDef {
-                NameInDb   = "Law_Corruption_Donation",
+                NameInDb   = "Law_Corruption_Admin_2",
+                Title      = "行政系统腐败：决疣溃痈",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 2),
+                Severity   = "High",
+                OverviewCategory = "Law",
+                Description =
+                    "在洛伦、贝吉亚乃至大霍尔索德的多数经办窗口，基层雇员虽多少顾忌明面查处，不再事事公开伸手，但借故拖延、反复退件与变相收费依然普遍。企业和市民大多已习惯将额外打点视作办事成本，部分海关与地方关卡的执法漏洞也持续被走私者利用，严重侵蚀税收与政府公信力。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Admin_3",
+                Title      = "行政系统腐败：明推暗就",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 3),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "大多数基层人员在公开场合会照章拒收钱物。但在实际的证照审批、税务核验与货检流程中，托熟人、塞小费与加急费仍是不成文的捷径。表面上行政秩序尚可维持，私下的寻租空间却依旧稳定存在，令普通民众对公平办事心存疑虑。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Admin_4",
+                Title      = "行政系统腐败：燕过留痕",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 4),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "随着收据核销、编号登记与窗口公示逐步推开，直接当面索贿的现象显著减少，更多的是转而通过虚报差旅、转包采购或私下收受节礼以获益。这类做法虽更隐蔽，却往往会在票据与往来账目中留下可供追查的线索。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Admin_5",
+                Title      = "行政系统腐败：癣疥之疾",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 5),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "索德兰多数重要部门与市镇窗口已能严格依章履职，市民办理登记、纳税和许可手续普遍不再需要额外打点。偶发的吃拿卡要虽不免损害局部观感，却已不足以影响整体行政运作。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Admin_6",
+                Title      = "行政系统腐败：弊绝风清",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackAdmin, 6),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "日常索贿和灰色收费已基本绝迹，跨境货运与商业注册均按规定流转。尽管官僚体系依然保留着繁琐的一面，但清廉可靠的日常行政正持续巩固市民对政府的信任。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Donation_1",
                 Title      = "政治献金问题：贪墨成风",
                 TitleEn    = "Political Donations: Embezzlement Rife",
-                EnabledVar = CorruptionSituations.SitDonation,
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 1),
                 Severity   = "High",
                 OverviewCategory = "Law",
                 Description =
@@ -544,15 +595,105 @@ namespace Oikonomia
                     DescriptionEn = "Private political donations are hardly a rarity in Sordland: luxury cars, villas, fine goods... Almost every MP has a few of them on his person or at home. The practice is so common that sometimes even a party leader needs a small show of \"respect\" to hold his own party together. At this rate, citizens will lose all trust in the Sordish system and no longer tolerate its failings."
             },
             new SituationDef {
-                NameInDb   = "Law_Corruption_Capacity",
+                NameInDb   = "Law_Corruption_Donation_2",
+                Title      = "政治献金问题：政以贿成",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 2),
+                Severity   = "High",
+                OverviewCategory = "Law",
+                Description =
+                    "大国民议会内的多数党团高度依赖金主资金支持。立法审议与内阁人事频繁受制于私下交易，普通选民的诉求正被边缘化，公众对代议体制的信任持续走低。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Donation_3",
+                Title      = "政治献金问题：因缘为市",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 3),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "公开的豪车与房产馈赠已受到舆论忌惮，索德兰政坛转而依赖更合规的利益置换。大型企业通过合法渠道资助选战、党刊与地方活动，换取工程招标中的优先照顾。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Donation_4",
+                Title      = "政治献金问题：假公济私",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 4),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "直接的现金献金在大国民议会内已基本绝迹。大额资金更多被包装为公益基金、顾问薪酬与政策研讨费用，少数议员则利用预算拨付、考察名额或地方配额悄然照顾旧日赞助者。只要不闹上头版或触及党纪底线，这类公私不分的偏袒往往被视作惯例而遭默许。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Donation_5",
+                Title      = "政治献金问题：投桃报李",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 5),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "各党竞选财务与献金来源已纳入申报，捐款上限和账目公开大幅压缩了暗箱空间。寡头仍会资助立场相近的议员开展宣讲或印制小册子，相关代表也会在听证会上代为发声，但大多限于公开的利益表达。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Donation_6",
+                Title      = "政治献金问题：门无私谒",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackDonation, 6),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "索德兰已建立严格的政党财务与游说登记制度，议员的资产变化、外部酬金及竞选资金皆须定期向公众披露。无论是国内寡头，还是来自异国他乡的商业代表或代言人，均无法再以私人献金左右大国民议会议程。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_1",
                 Title      = "反腐败能力：千疮百孔",
                 TitleEn    = "Anti-Corruption Capacity: Riddled with Holes",
-                EnabledVar = CorruptionSituations.SitCapacity,
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 1),
                 Severity   = "High",
                 OverviewCategory = "Law",
                 Description =
                     "索德兰没有任何针对腐败的立法或监督机构，反腐败能力的缺失所致使的制度性失明又反过来导致腐败问题的日益猖獗，唯一能约束官僚、政府雇员与国营企业领导的是很勉强的党纪和他们自己的良心。",
                     DescriptionEn = "The country has no anti-corruption legislation and no oversight body to enforce it. This lack of anti-corruption capacity has bred a form of institutional blindness, which in turn allows corrupt practices to spread unchecked. The only restraints on bureaucrats, civil servants and the heads of state-owned enterprises are a strained party discipline and their own consciences."
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_2",
+                Title      = "反腐败能力：弊车羸马",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 2),
+                Severity   = "High",
+                OverviewCategory = "Law",
+                Description =
+                    "索德兰虽已出台零星反腐条例并设临时稽查组，然而监察机关面对庞大人脉网络往往难以推进。现有监督框架名义上已经存在，却几乎没有实质威慑。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_3",
+                Title      = "反腐败能力：浮光掠影",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 3),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "相关部门已开始不时对官僚机构进行抽查，报纸上也不乏高调披露的贪渎案件。然而多数调查仍停留在账面比对与运动式整肃，往往只触及边缘人员，很少溯及高层决策链条。一旦舆论焦点转移，旧有的规避手法便会卷土重来，长期制度性纠偏依然缺位。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_4",
+                Title      = "反腐败能力：差强人意",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 4),
+                Severity   = "Medium",
+                OverviewCategory = "Law",
+                Description =
+                    "索德兰已建立成型的反腐法规、审计复核与司法追责程序，对中下层官僚形成了切实约束。不过调查权限仍受政治考量与人手不足的限制，一旦牵涉高层派系或核心机构，追责往往难以为继。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_5",
+                Title      = "反腐败能力：粲然可观",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 5),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "依托完备成文法、独立审计机构与专责侦查部门，索德兰的反腐体系已能稳定运转。权钱交易的违法成本明显上升，虽仍有少数领域待理顺，整体约束力已相当可靠。"
+            },
+            new SituationDef {
+                NameInDb   = "Law_Corruption_Capacity_6",
+                Title      = "反腐败能力：洞隐烛微",
+                EnabledVar = CorruptionSituations.TierVar(CorruptionCore.TrackCapacity, 6),
+                Severity   = "Low",
+                OverviewCategory = "Law",
+                Description =
+                    "立法、审计、侦查与司法彼此制衡，索德兰的反腐体系已具备高度的专业水准与独立性。哪怕是层层嵌套的转包合同或经由他国中转的异常资金也难以避开跨部门联合稽核。公共财政与公职操守正受到稳定的制度保障。"
             },
         };
 
@@ -616,9 +757,26 @@ namespace Oikonomia
         internal const int IdxPowerSupplyAdequate      = 41;
         internal const int IdxPowerSupplySurplus       = 42;
         
-        internal const int IdxCorruptionAdmin           = 43;
-        internal const int IdxCorruptionDonation        = 44;
-        internal const int IdxCorruptionCapacity        = 45;
+        
+        
+        internal const int IdxCorruptionAdmin1          = 43;
+        internal const int IdxCorruptionAdmin2          = 44;
+        internal const int IdxCorruptionAdmin3          = 45;
+        internal const int IdxCorruptionAdmin4          = 46;
+        internal const int IdxCorruptionAdmin5          = 47;
+        internal const int IdxCorruptionAdmin6          = 48;
+        internal const int IdxCorruptionDonation1       = 49;
+        internal const int IdxCorruptionDonation2       = 50;
+        internal const int IdxCorruptionDonation3       = 51;
+        internal const int IdxCorruptionDonation4       = 52;
+        internal const int IdxCorruptionDonation5       = 53;
+        internal const int IdxCorruptionDonation6       = 54;
+        internal const int IdxCorruptionCapacity1       = 55;
+        internal const int IdxCorruptionCapacity2       = 56;
+        internal const int IdxCorruptionCapacity3       = 57;
+        internal const int IdxCorruptionCapacity4       = 58;
+        internal const int IdxCorruptionCapacity5       = 59;
+        internal const int IdxCorruptionCapacity6       = 60;
 
         
         internal const int FirstRegionDef = 24;
@@ -935,6 +1093,7 @@ namespace Oikonomia
         {
             var d = Defs[i];
             var sb = new StringBuilder(512);
+            
             
             int idTail = i <= 42 ? (i + 1) : (i + 1 + 6);
             sb.Append("\"Id\":\"0x010000CA0000B1").Append(idTail.ToString("X2")).Append("\",");

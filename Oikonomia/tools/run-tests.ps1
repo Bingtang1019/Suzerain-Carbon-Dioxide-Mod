@@ -181,6 +181,9 @@ $suites = @(
     @{ Name = 'CompanyFix400Test'; Desc = '★ 2026-12-31 · bug⑤ 在 4.0.0 的读口 + 归属（CompanyFix400Core：双线闸 / 节点→簇 / 公司旗上升沿；带 -p:Before=true 红臂 = 读口没挂）' }
     
     @{ Name = 'VoteL10nTest'; Desc = '★ 2026-12-31 W4：表决面板英文化（zh 逐条 == 原中文字面量 · en 逐条 == 英文 · 全字符在原版 Lora SDF 覆盖集 · 9 档名两两不等 · 11 格名形状 · 33 条主文案 ≤6 全角宽 · 封条字估宽 ≤ 牌宽 · 20 个 Vote* SelfCheck 两语 0 条 · zh→en→zh 往返）' }
+    @{ Name = 'ExtraTurnTest'; Desc = '★ 2027-01-02：延长一回合 · 拆回合纯核（Turn_Endings_* 找结局 turn / 演说 turn / Decide 0|1|−1 / SpeechTurnNoAfterSplit）' }
+    @{ Name = 'EndingTitleTest'; Desc = '★ 2027-01-02：结局称号 L2 纯核（P0..P6 first-match / P0 的 budget>-10 原始谓词 / 边界 9↔10 · −9↔−10 · budget 0 / trade≥10）' }
+    @{ Name = 'CorruptionTest'; Desc = '★ 2027-01-02：腐败三轨六档纯核（ApplyLocks 真值表 6 行 / 三轨计分与封顶 / 丑闻三桶 / 阶梯 / 可达性 6 票）' }
 )
 
 $results = @()

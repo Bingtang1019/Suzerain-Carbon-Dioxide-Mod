@@ -52,6 +52,45 @@ namespace Oikonomia
         
         internal bool Verified;
         internal string Message;
+        
+
+
+
+        internal bool? HeronConvinced;
+        internal bool? IsabelConvinced;
+        internal bool? NiaConvinced;
+        
+        internal bool? HawkerReplaced;
+        
+        internal bool SupportKnown;
+    }
+
+    
+
+
+
+
+
+
+
+    internal struct CourtSupport
+    {
+        
+
+        internal bool? Heron;
+        
+
+        internal bool? Isabel;
+        
+        internal bool? Nia;
+        
+        internal bool? HawkerReplaced;
+
+        
+        internal bool Known
+        {
+            get { return Heron.HasValue && Isabel.HasValue && Nia.HasValue && HawkerReplaced.HasValue; }
+        }
     }
 
     
@@ -244,6 +283,29 @@ namespace Oikonomia
         
         
         
+        
+        
+        
+        
+        
+        
+        
+        
+        internal const string HeronConvincedVar = "BaseGame.Reform_Reform_Heron_Convinced";
+        
+        internal const string IsabelConvincedVar = "BaseGame.Reform_Reform_Isabel_Convinced";
+        
+        internal const string NiaConvincedVarA = "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_A";
+        
+        internal const string NiaConvincedVarB = "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_B";
+        
+        internal const string NiaConvincedVarC = "BaseGameIsolated.Turn07_A_Reformist_ConvinceCourt_NiaHub_C";
+        
+        internal const string HawkerInOfficeVar = "BaseGame.ChiefJustice_OrsoHawker";
+
+        
+        
+        
 
         
 
@@ -293,6 +355,45 @@ namespace Oikonomia
         }
 
         
+        
+        
+
+        
+        internal const int SupportFloorAttitude = 1;
+
+        
+        internal const int HawkerReplacedBonus = 1;
+
+        
+
+
+
+        internal static bool SupportFlagOn(int bloc4, CourtSupport support)
+        {
+            switch (bloc4)
+            {
+                case 1: return support.Heron == true;     
+                case 2: return support.Isabel == true;    
+                case 3: return support.Nia == true;       
+                default: return false;                    
+            }
+        }
+
+        
+        internal static int ApplySupportFloor(int bloc4, int attitude, CourtSupport support)
+        {
+            if (!SupportFlagOn(bloc4, support)) return attitude;
+            return attitude < SupportFloorAttitude ? SupportFloorAttitude : attitude;
+        }
+
+        
+        internal static int HawkerReplacedBonusFor(int bloc4, CourtSupport support)
+        {
+            if (bloc4 != 0) return 0;
+            return support.HawkerReplaced == true ? HawkerReplacedBonus : 0;
+        }
+
+        
         internal static int CourtBaseOf(int[] courtBase4, int bloc4)
         {
             if (courtBase4 == null || bloc4 < 0 || bloc4 >= courtBase4.Length) return 0;
@@ -325,10 +426,29 @@ namespace Oikonomia
         internal static int Attitude(int bloc4, int turnNo, bool emergency, bool dictator, bool reformist, int tier,
             int[] courtBase4, int[] dynMod4)
         {
+            return Attitude(bloc4, turnNo, emergency, dictator, reformist, tier, courtBase4, dynMod4,
+                default(CourtSupport));
+        }
+
+        
+
+
+
+
+
+
+
+
+
+        internal static int Attitude(int bloc4, int turnNo, bool emergency, bool dictator, bool reformist, int tier,
+            int[] courtBase4, int[] dynMod4, CourtSupport support)
+        {
             int dyn = (dynMod4 != null && bloc4 >= 0 && bloc4 < dynMod4.Length) ? dynMod4[bloc4] : 0;
-            return VoteModelPlan.ClampAttitude(
+            int att = VoteModelPlan.ClampAttitude(
                 Modifier(bloc4, turnNo, emergency, dictator, reformist)
-                + CourtBaseOf(courtBase4, bloc4) + VoteAttitudeMods.ClampCourt(dyn) + BribeBonus(bloc4, tier));
+                + CourtBaseOf(courtBase4, bloc4) + VoteAttitudeMods.ClampCourt(dyn) + BribeBonus(bloc4, tier)
+                + HawkerReplacedBonusFor(bloc4, support));
+            return ApplySupportFloor(bloc4, att, support);
         }
 
         
@@ -404,6 +524,19 @@ namespace Oikonomia
             int[] courtBase4, int[] dynMod4,
             out int[] modifiers, out int[] attitudes, out int[] blocYes, out int yes)
         {
+            Compute(turnNo, emergency, dictator, reformist, tier, courtBase4, dynMod4, default(CourtSupport),
+                out modifiers, out attitudes, out blocYes, out yes);
+        }
+
+        
+
+
+
+
+        internal static void Compute(int turnNo, bool emergency, bool dictator, bool reformist, int tier,
+            int[] courtBase4, int[] dynMod4, CourtSupport support,
+            out int[] modifiers, out int[] attitudes, out int[] blocYes, out int yes)
+        {
             modifiers = new int[BlocCount];
             attitudes = new int[BlocCount];
             blocYes = new int[BlocCount];
@@ -411,8 +544,10 @@ namespace Oikonomia
             {
                 modifiers[b] = Modifier(b, turnNo, emergency, dictator, reformist);
                 int dyn = (dynMod4 != null && b < dynMod4.Length) ? VoteAttitudeMods.ClampCourt(dynMod4[b]) : 0;
-                attitudes[b] = VoteModelPlan.ClampAttitude(
-                    modifiers[b] + CourtBaseOf(courtBase4, b) + dyn + BribeBonus(b, tier));
+                int att = VoteModelPlan.ClampAttitude(
+                    modifiers[b] + CourtBaseOf(courtBase4, b) + dyn + BribeBonus(b, tier)
+                    + HawkerReplacedBonusFor(b, support));
+                attitudes[b] = ApplySupportFloor(b, att, support);
                 blocYes[b] = BlocYesSeats(b, attitudes[b]);
             }
             yes = 0;
@@ -437,7 +572,8 @@ namespace Oikonomia
 
         internal static CourtOutcome Sync(string decreeName, int turnNo,
             bool? emergency, bool? dictator, bool? reformist, int? bribeTier,
-            CourtIntReader reader, CourtIntWriter writer, int[] precomputedDynMods = null)
+            CourtIntReader reader, CourtIntWriter writer, int[] precomputedDynMods = null,
+            CourtSupport support = default(CourtSupport))
         {
             var o = new CourtOutcome();
             o.Modifier = new int[BlocCount];
@@ -448,6 +584,14 @@ namespace Oikonomia
             o.TurnNo = turnNo;
             o.Bribe = bribeTier.HasValue ? bribeTier.Value : 0;
             o.BribeKnown = bribeTier.HasValue;
+            
+            
+            
+            o.HeronConvinced = support.Heron;
+            o.IsabelConvinced = support.Isabel;
+            o.NiaConvinced = support.Nia;
+            o.HawkerReplaced = support.HawkerReplaced;
+            o.SupportKnown = support.Known;
 
             if (string.IsNullOrEmpty(decreeName))
             {
@@ -509,7 +653,7 @@ namespace Oikonomia
 
             int yes;
             int[] modifiers, att, blocYes;
-            Compute(turnNo, o.Emergency, o.Dictator, o.Reformist, o.Bribe, o.CourtBase, dynMods,
+            Compute(turnNo, o.Emergency, o.Dictator, o.Reformist, o.Bribe, o.CourtBase, dynMods, support,
                 out modifiers, out att, out blocYes, out yes);
             o.Modifier = modifiers;
             o.Att = att;
@@ -675,6 +819,12 @@ namespace Oikonomia
               .Append(" 修正=").Append(AttList(o.Modifier))
               .Append(" 动态=").Append(AttList(o.DynMod))
               .Append(o.DynKnown ? "" : "(读不到⇒按0)")
+              
+              .Append("｜支持旗 heron=").Append(FlagText(o.HeronConvinced))
+              .Append(" isabel=").Append(FlagText(o.IsabelConvinced))
+              .Append(" nia=").Append(FlagText(o.NiaConvinced))
+              .Append(" hawkerReplaced=").Append(FlagText(o.HawkerReplaced))
+              .Append(o.SupportKnown ? "" : "(读不到⇒按false)")
               .Append(" 态度=").Append(AttList(o.Att))
               .Append(" 票=").Append(YesList(o.BlocYes))
               .Append(" ⇒ 合宪=").Append(o.Yes.ToString(CultureInfo.InvariantCulture))
@@ -984,6 +1134,103 @@ namespace Oikonomia
                 CourtOutcome bos6 = Sync("Decree_OI_Our06", 2, false, false, false, 0, brd, bwr);
                 if (bos6.Yes != 2) errs.Add("Our06 走 Sync⇒合宪票=" + bos6.Yes + "（法案基础值按 0 时，修正 −2,−2,0,0 ⇒ 应 2）");
                 if (bos6.CourtBaseKnown) errs.Add("Our06 法案基础值变量缺 ⇒ CourtBaseKnown 应 = false（按 0，且不拦写）");
+            }
+
+            
+            
+            
+            
+            
+            {
+                int[] base4 = new int[] { 1, 1, 1, 1 };   
+                var none = default(CourtSupport);
+                int[] b, a, y; int yes;
+
+                
+                Compute(2, false, false, false, 0, base4, null, out b, out a, out y, out yes);
+                if (a[0] != -1 || a[1] != -1 || a[2] != 1 || a[3] != 1)
+                    errs.Add("支持旗基线⇒态度=" + AttList(a) + "（应 −1,−1,1,1）");
+                if (y[0] != 0 || y[1] != 0 || y[2] != 2 || y[3] != 2)
+                    errs.Add("支持旗基线⇒票=" + YesList(y) + "（应 0/0/2/2）");
+                if (yes != 4) errs.Add("支持旗基线⇒合宪票=" + yes + "（人类日志：4）");
+                if (CourtPasses(yes)) errs.Add("基线 4 票应判违宪（门槛 6）");
+
+                
+                var all4 = new CourtSupport { Heron = true, Isabel = true, Nia = true, HawkerReplaced = true };
+                Compute(2, false, false, false, 0, base4, null, all4, out b, out a, out y, out yes);
+                if (a[0] != 0 || a[1] != 1 || a[2] != 1 || a[3] != 1)
+                    errs.Add("三旗+霍克换掉⇒态度=" + AttList(a) + "（应 0,1,1,1）");
+                if (y[0] != 1 || y[1] != 1 || y[2] != 2 || y[3] != 2)
+                    errs.Add("三旗+霍克换掉⇒票=" + YesList(y) + "（应 1/1/2/2）");
+                if (yes != 6) errs.Add("三旗+霍克换掉⇒合宪票=" + yes + "（应 6 = 门槛）");
+                if (!CourtPasses(yes)) errs.Add("三旗+霍克换掉 6 票应判合宪");
+
+                
+                var threeOnly = new CourtSupport { Heron = true, Isabel = true, Nia = true };
+                Compute(2, false, false, false, 0, base4, null, threeOnly, out b, out a, out y, out yes);
+                if (yes != 5) errs.Add("只三面支持旗（霍克未换）⇒合宪票=" + yes + "（应 5）");
+                if (CourtPasses(yes)) errs.Add("只三面支持旗 5 票应判违宪");
+                var hawkerOnly = new CourtSupport { HawkerReplaced = true };
+                Compute(2, false, false, false, 0, base4, null, hawkerOnly, out b, out a, out y, out yes);
+                if (yes != 5) errs.Add("只霍克换掉（无支持旗）⇒合宪票=" + yes + "（应 5）");
+                if (CourtPasses(yes)) errs.Add("只霍克换掉 5 票应判违宪");
+
+                
+                int[] base2 = new int[] { 1, 1, 0, 0 };
+                Compute(2, false, false, false, 0, base2, null, none, out b, out a, out y, out yes);
+                if (yes != 2) errs.Add("base {1,1,0,0} 无旗⇒合宪票=" + yes + "（应 2）");
+                var sHeron = new CourtSupport { Heron = true };
+                Compute(2, false, false, false, 0, base2, null, sHeron, out b, out a, out y, out yes);
+                if (a[1] != 1 || y[1] != 1 || yes != 3)
+                    errs.Add("只有赫伦旗⇒态度=" + AttList(a) + " 票=" + YesList(y) + " 合宪=" + yes + "（应 att[1]=1 · 票 1 · 3）");
+                var sIsabel = new CourtSupport { Isabel = true };
+                Compute(2, false, false, false, 0, base2, null, sIsabel, out b, out a, out y, out yes);
+                if (a[2] != 1 || y[2] != 2 || yes != 3)
+                    errs.Add("只有埃德蒙兹旗⇒态度=" + AttList(a) + " 票=" + YesList(y) + " 合宪=" + yes + "（应 att[2]=1 · 票 2 · 3）");
+                var sNia = new CourtSupport { Nia = true };
+                Compute(2, false, false, false, 0, base2, null, sNia, out b, out a, out y, out yes);
+                if (a[3] != 1 || y[3] != 2 || yes != 3)
+                    errs.Add("只有妮娅旗⇒态度=" + AttList(a) + " 票=" + YesList(y) + " 合宪=" + yes + "（应 att[3]=1 · 票 2 · 3）");
+                Compute(2, false, false, false, 0, base2, null, hawkerOnly, out b, out a, out y, out yes);
+                if (a[0] != 0 || y[0] != 1 || yes != 3)
+                    errs.Add("只有霍克被换掉⇒态度=" + AttList(a) + " 票=" + YesList(y) + " 合宪=" + yes + "（应 att[0]=0 · 票 1 · 3）");
+                
+                Compute(2, false, false, false, 0, base2, null, none, out b, out a, out y, out yes);
+                int a0none = a[0], a2none = a[2], a3none = a[3];
+                Compute(2, false, false, false, 0, base2, null, sHeron, out b, out a, out y, out yes);
+                if (a[0] != a0none || a[2] != a2none || a[3] != a3none)
+                    errs.Add("赫伦旗动了别的仓：" + AttList(a) + "（其它三仓应保持 " + a0none + "," + a2none + "," + a3none + "）");
+
+                
+                var unk = new CourtSupport();   
+                if (unk.Known) errs.Add("四面全 null 时 CourtSupport.Known 应 = false（R3：缺读数要能看出来）");
+                Compute(2, false, false, false, 0, base4, null, unk, out b, out a, out y, out yes);
+                if (yes != 4) errs.Add("支持旗全读不到⇒合宪票=" + yes + "（应 = 基线 4：null 按 false）");
+                if (all4.Known != true) errs.Add("四面全给值时 CourtSupport.Known 应 = true");
+
+                
+                var w1 = new Dictionary<string, int>(StringComparer.Ordinal);
+                CourtIntReader rd1 = n => { int v; return w1.TryGetValue(n, out v) ? (int?)v : null; };
+                CourtIntWriter wr1 = (n, v) => { w1[n] = v; return true; };
+                for (int k = 0; k < BlocCount; k++) w1[CourtBaseVar("Decree_OI_Our06", k)] = base4[k];
+                CourtOutcome so0 = Sync("Decree_OI_Our06", 2, false, false, false, 0, rd1, wr1, null, unk);
+                if (so0.Yes != 4) errs.Add("Sync 支持旗全读不到⇒合宪票=" + so0.Yes + "（应 4）");
+                if (so0.SupportKnown) errs.Add("Sync 支持旗全读不到⇒SupportKnown 应 = false");
+                
+                
+                var w2 = new Dictionary<string, int>(StringComparer.Ordinal);
+                CourtIntReader rd2 = n => { int v; return w2.TryGetValue(n, out v) ? (int?)v : null; };
+                CourtIntWriter wr2 = (n, v) => { w2[n] = v; return true; };
+                for (int k = 0; k < BlocCount; k++) w2[CourtBaseVar("Decree_OI_Our06", k)] = base4[k];
+                CourtOutcome so1 = Sync("Decree_OI_Our06", 2, false, false, false, 0, rd2, wr2, null, all4);
+                if (so1.Yes != 6) errs.Add("Sync 三旗+霍克换掉⇒合宪票=" + so1.Yes + "（应 6）");
+                if (!so1.Pass) errs.Add("Sync 三旗+霍克换掉 6 票应判合宪");
+                if (!so1.SupportKnown) errs.Add("Sync 四面旗全读到⇒SupportKnown 应 = true");
+                if (so1.Wrote != 5) errs.Add("Sync 三旗+霍克换掉（新世界）应写 5 个变量，实写 " + so1.Wrote);
+                if (!so1.Verified) errs.Add("Sync 三旗+霍克换掉回读不符");
+                int wroteYes;
+                if (!w2.TryGetValue("BaseGame.OI_CourtYes_Our06", out wroteYes) || wroteYes != 6)
+                    errs.Add("Sync 写进去的 OI_CourtYes_Our06 ≠ 6");
             }
             return errs;
         }
